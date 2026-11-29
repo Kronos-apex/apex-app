@@ -20968,7 +20968,7 @@ test('v640 🔒 CABLEADO: el coach estampa al entrar y al guardar Ajustes; el as
   const e = a3.slice(a3.indexOf('async function _enterCoachAuth('), a3.indexOf('\nasync function ', a3.indexOf('async function _enterCoachAuth(') + 10));
   // v688: la carga del arranque ganó opciones (tope de red); lo que se vigila es el ORDEN, no la aridad.
   assert.ok(/await _loadCoachClientsIntoDB\([^;]*\);[\s\S]{0,200}coachStampName\(\)/.test(e), '🔴 al entrar el coach ya no pone su nombre al día en las fichas');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const crudos = a4.split('\n').filter(l => /const coach=\(typeof getCoachName==='function'&&getCoachName\(\)\)/.test(l));
   assert.strictEqual(crudos.length, 0, '🔴 una pantalla del asesorado vuelve a leer el nombre local («Mi Coach» en su teléfono)');
   assert.ok((a4.match(/coachNameForClient\(\)/g) || []).length >= 4, 'las 4 pantallas que nombran al coach pasan por coachNameForClient');
@@ -21405,7 +21405,7 @@ test('v646 · el contexto cuenta solo las series HECHAS y resume la mejor carga'
 });
 test('🔒 CABLEADO v646 · la respuesta rápida lleva el contexto y el coach lo ve', () => {
   const fs = require('fs'), path = require('path');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const a1 = sinComentarios(_srcApp1());
   const a3 = sinComentarios(_srcApp3());
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i > 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
@@ -21488,7 +21488,7 @@ test('🔒 CABLEADO v648 · el coach estampa en el perfil y el celular del aseso
   const fs = require('fs'), path = require('path');
   const a1 = sinComentarios(_srcApp1());
   const a3 = sinComentarios(_srcApp3());
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i > 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
   const mark = cuerpo(a3, 'function markCoachRead(');
   assert.ok(/coachReadShouldStamp\(/.test(mark) && /c\.coachReadAt\s*=\s*ahora/.test(mark) && /sv\('ax_c'/.test(mark), '🔴 leer ya no le avisa al asesorado');
@@ -21541,7 +21541,7 @@ test('🔒 CABLEADO v649 · primero se sube, después existe el mensaje; y nada 
   const fs = require('fs'), path = require('path');
   const a1 = sinComentarios(_srcApp1());
   const a3 = sinComentarios(_srcApp3());
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i > 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
   [[a4, 'function clientSendMedia('], [a3, 'function coachSendMedia(']].forEach(([src, fn]) => {
     const b = cuerpo(src, fn);
@@ -21654,7 +21654,7 @@ test('🔒 CABLEADO v652 · toda pantalla pide la foto de perfil por el resolved
   const fs = require('fs'), path = require('path');
   const a1 = sinComentarios(_srcApp1());
   const a3 = sinComentarios(_srcApp3());
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const a5 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-5-salud.js'), 'utf8'));
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i > 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
   const res = cuerpo(a1, 'async function avatarUrlFor(');
@@ -21697,7 +21697,7 @@ test('🔒 CABLEADO v654 · las tres tarjetas comparten por la puerta única, en
     assert.ok(!/navigator\.share\(\{files:/.test(t), `🔴 ${f} comparte una imagen por su cuenta`);
   });
   assert.ok(/shareCanvasImage\(cv,'avi-progreso'/.test(sinComentarios(_srcApp3())), 'la tarjeta de progreso del coach no usa la puerta única');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   assert.ok(/shareCanvasImage\(cv,'avi-entreno'/.test(a4) && /shareCanvasImage\(cv,file,'Mi logro en AVI'\)/.test(a4), 'el cierre o los logros no usan la puerta única');
 });
 
@@ -22224,7 +22224,7 @@ test('🔒 v666 · «¿Cómo te sientes hoy?» lleva los íconos de la MARCA en 
   });
   assert.ok(/\.mood-emoji\.mood-ic\{background:var\(--ms\);color:var\(--mood-ink\)/.test(css), '🔴 el círculo dejó de pintarse con el color del ánimo');
   // CABLEADO: el selector pinta el ícono de la marca; sin el módulo de íconos, el emoji (nunca vacío).
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const f = a4.slice(a4.indexOf('function moodChooserHtml('), a4.indexOf('\nfunction moodBannerHtml('));
   assert.ok(/aviIcon\(m\.icon,26\)/.test(f) && /--ms:var\(--mood-\$\{m\.id\}\)/.test(f), '🔴 el selector no pinta el ícono de la marca con su color');
   assert.ok(/\$\{ic\|\|m\.emoji\}/.test(f) && /mood-emoji\$\{ic\?' mood-ic':''\}/.test(f), '🔴 sin el módulo de íconos el círculo quedaría vacío');
@@ -22465,7 +22465,7 @@ test('🔒 v668 · la gráfica de la rutina escribe el volumen como sus casillas
   draw(con2, [{ maxKg: 40, dateStr: 'a' }, { maxKg: 42.5, dateStr: 'b' }], '#0A7C5B', 'kg');
   assert.ok(/42\.5 kg/.test(con2.innerHTML), 'sin formateador cambió la etiqueta de los ejercicios');
   // Y la habitación de la rutina le pasa el SUYO.
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   assert.ok(/drawExProgChart\(ch,pts,IND,'kg',fv\);/.test(a4), '🔴 la habitación de la rutina dejó de pasar su formateador');
 });
 
@@ -23561,7 +23561,7 @@ test('planRenewVia: un AVI PRO renueva por WhatsApp (no tiene chat); quien tiene
 });
 test('🔒 R18 · ninguna banda de cuenta manda a un PRO a un chat que no tiene', () => {
   const fs = require('fs'), path = require('path');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   for (const f of ['renderRenewBand', 'renderLapsedBand', 'renderGraceBand']) {
     const i = a4.indexOf('function ' + f + '(');
     assert.ok(i > 0, f + ' tiene que existir');
@@ -23592,7 +23592,7 @@ test('🔒 R18 · la ventana «Más de AVI»: dos opciones, la de PRO se esconde
   assert.ok(/id="pu-opt-pro"[\s\S]{0,400}onclick="puPro\(\)"/.test(html), 'falta la opción de AVI PRO');
   assert.ok(/id="pu-opt-coach"[\s\S]{0,400}id="pu-cta" onclick="puConfirm\(\)"/.test(html), 'falta la opción del coaching');
   assert.ok(!/Un coach real, contigo/.test(html), 'volvió la ventana que solo vendía un coach');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const s = a4.slice(a4.indexOf('function showPremiumUpsell('), a4.indexOf('\nfunction _puState('));
   assert.ok(/planUpsellOptions\(c\)/.test(s) && /pro\.style\.display=ops\.includes\('pro'\)\?'':'none'/.test(s),
     'la ventana no esconde la opción de PRO según el plan');
@@ -24004,7 +24004,7 @@ test('v703 · qué hace cada modo: sonido suena y vibra, vibración solo vibra, 
 });
 test('🔒 CABLEADO v703 · todo aviso (pitido o vibración) pasa por el ajuste', () => {
   const fs = require('fs'), path = require('path');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i >= 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
   ['function playRestEndBeep(', 'function playRestTick('].forEach(fn => {
@@ -24037,7 +24037,7 @@ test('v703 · elegir «Silencio» en el Perfil recuerda el modo de antes (QA Luc
 });
 test('🔒 CABLEADO v703 · el toque sobre un botón que se repinta no minimiza el descanso, y el compresor nace con el audio', () => {
   const fs = require('fs'), path = require('path');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i >= 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
   // QA Lucas H1: `closest('button')` sobre el <span> que «Silenciar» acaba de reemplazar da null.
@@ -24263,7 +24263,7 @@ test('🔒 v705 · el buscador busca como la biblioteca y nunca se salta el filt
   assert.strictEqual((r.match(/_pkVacio\(/g) || []).length, 3, 'los 3 vacíos usan el mensaje que dice por qué (preferencias, cambiar, rutina/plantilla)');
   assert.ok(/function pkSearchAll\(\)\{\s*CUR\.pkFilter='all'; CUR\.pkEnv='all';/.test(a2), '🔴 «Buscar en todos» no quita los filtros');
   // Los botones de filtro marcan el músculo que de verdad se muestra (al cambiar un ejercicio).
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   assert.ok(/if\(cat===\(activo\|\|'all'\)\)/.test(a4) && /buildFilterBtns\('pk-f',pkFilter,CUR\.pkFilter\)/.test(a4),
     '🔴 al cambiar un ejercicio los botones vuelven a marcar «Todos» mientras la lista filtra por su músculo');
 });
@@ -24353,7 +24353,7 @@ test('🔒 v706 · el aviso viaja con su marca SOLO en ese mensaje y la persona 
   assert.ok(iCons !== -1 && iRet !== -1 && iCons < iRet, '🔴 la marca del aviso sobrevive a un envío abortado y se pega al próximo mensaje');
   assert.ok(/if\(act\)_msg\.act=act;/.test(env), '🔴 el mensaje del aviso sale sin su marca');
   assert.ok(/_cchatId=clientId; _cchatAct=null;/.test(a3) && /_cchatId=null; _cchatAct=null; \}/.test(a3), '🔴 abrir o cerrar el chat no limpia la marca');
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   assert.ok(/if\(m\.act==='nutplan'&&!mine&&typeof chatNutActNode==='function'\)con\.appendChild\(chatNutActNode\(\)\);/.test(a4), '🔴 la persona no ve el botón «Ver mi plan» bajo el aviso');
   assert.ok(/if\(m\.act==='nutplan'&&isC&&typeof chatNutActNode==='function'\)con\.appendChild\(chatNutActNode\(true\)\);/.test(a3), '🔴 el coach ve «tócalo aquí abajo» sin nada abajo');
   // El botón abre la comida de la persona y se arma sin innerHTML.
@@ -26227,7 +26227,7 @@ test('🔒 v728 · textos: a la persona sin diagnósticos ni promesas; al coach,
 test('🔒 v728 · las pantallas usan la vigencia y nadie más toca la nota ni los filtros', () => {
   const fs = require('fs'), path = require('path');
   const a3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
-  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const cuerpo = (src, nombre) => { const i = src.indexOf('function ' + nombre + '('); assert.ok(i >= 0, 'falta ' + nombre); return src.slice(i, src.indexOf('\n}', i)); };
   // Alta y edición de la ficha: la fecha sale de la nota de ANTES y la de AHORA.
@@ -29284,6 +29284,62 @@ test('🔴 v761 · la regla 2 de v594 sigue cubriendo TODA activación: WU_ACT_I
   // Y la regla muerde sobre el nombre nuevo: «Flexión inclinada en banco» es un empuje.
   assert.strictEqual(core.wuMovePattern('Flexión inclinada en banco'), 'empuje');
   assert.strictEqual(core.wuMovePattern('Peso muerto sin peso'), 'bisagra');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// v762 · EL CARDIO: CALORÍAS POR TIEMPO, MET POR ACTIVIDAD Y EL RITMO SIN EL CARDIO (roadmap del 28-oct; «sigue con lo del
+// cardio», 29-nov; los MET son el dictamen de Andrés Hyp del 29-nov)
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+const _k762 = (id, min, done = true) => ({ id, track: 'cardio', sets: [{ min, done }] });
+const _f762 = n => ({ id: 'e1', track: 'peso_reps', sets: Array.from({ length: n }, () => ({ done: true })) });
+
+test('🔴 v762 · calorías de la sesión POR TIEMPO: el cardio pesa sus minutos, no 1/N de los ejercicios', () => {
+  // El ejemplo del roadmap con la escaladora (MET 8): 60 min, 20 de cardio, 5 ejercicios de pesas, 70 kg.
+  const ses = [_f762(3), _f762(3), _f762(3), _f762(3), _f762(3), _k762('e135', 20)];
+  assert.strictEqual(core.sessionKcal(ses, 3600, 70), Math.round(70 * (8 * 1200 + 5 * 2400) / 3600), '🔴 la sesión mixta no se calcula por tiempo');
+  assert.notStrictEqual(core.sessionKcal(ses, 3600, 70), Math.round(70 * ((5 * 5 + 7) / 6)), 'SABOTAJE · daría lo mismo que el promedio por ejercicios');
+  // Solo cardio: el hueco del reloj fuera de los minutos va al MET de su cardio.
+  assert.strictEqual(core.sessionKcal([_k762('e20', 30)], 1900, 70), Math.round(70 * 4.5 * 1900 / 3600));
+  // El mismo tiempo en actividades distintas NO quema lo mismo.
+  assert.ok(core.sessionKcal([_k762('e135', 30)], 1800, 70) > core.sessionKcal([_k762('e20', 30)], 1800, 70), '🔴 la escaladora y caminar queman igual');
+  // Un cardio sin minutos anotados cuenta como un ejercicio más, al MET de su actividad.
+  assert.strictEqual(core.sessionKcal([_f762(3), _k762('e64', 0, false)], 3600, 70), Math.round(70 * (5 + 6) / 2));
+  // El reloj manda si dice menos que el cardio; sin duración no se inventa nada; sin peso, 70 kg.
+  assert.strictEqual(core.sessionKcal([_k762('e64', 30)], 600, 70), Math.round(70 * 6 * 600 / 3600));
+  assert.strictEqual(core.sessionKcal([_k762('e64', 30)], 0, 70), null);
+  assert.strictEqual(core.sessionKcal([_k762('e64', 30)], 1800, null), core.sessionKcal([_k762('e64', 30)], 1800, 70));
+  // La pantalla de cierre usa la función pura sobre el snapshot guardado, y el promedio viejo ya no existe.
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.ok(/kcal=sessionKcal\(\(entry\.exercises&&entry\.exercises\.length\)\?entry\.exercises/.test(a4), '🔴 el cierre no calcula con sessionKcal sobre el snapshot');
+  assert.ok(!/_sessionMET|_trackMET/.test(a4), '🔴 quedó vivo el promedio por número de ejercicios');
+});
+
+test('🔴 v762 · el MET de cada cardio es el del dictamen de Andrés Hyp, con respaldo 5 y la llanta en 6', () => {
+  const D = { e20: 4.5, e375: 5.5, e64: 6, e67: 5, e135: 8, e65: 6, e66: 9, e141: 3, e142: 4, e143: 3.8, e144: 5.5, e145: 5,
+    e248: 4.5, e249: 8, e372: 6, e373: 8, e374: 8, e381: 4.5 };
+  assert.deepStrictEqual({ ...core.CARDIO_MET }, D, '🔴 la tabla de MET no es la del dictamen');
+  Object.entries(D).forEach(([id, m]) => assert.strictEqual(core.exerciseMET({ id, track: 'cardio' }), m));
+  assert.strictEqual(core.exerciseMET({ id: 'e999', track: 'cardio' }), 5, '🔴 el respaldo del cardio no es 5');
+  assert.strictEqual(core.exerciseMET({ id: 'e382', track: 'reps' }), 6, '🔴 el volteo de llanta no vale 6');
+  assert.strictEqual(core.exerciseMET({ id: 'e1', track: 'peso_reps' }), 5);
+  assert.strictEqual(core.exerciseMET({ id: 'e2', type: 'HIIT' }), 8);
+  // Las 6 de «Cardio a tu ritmo» tienen su MET (no caen al respaldo).
+  core.QUICK_CARDIO_OPTIONS.forEach(o => assert.ok(core.CARDIO_MET[o.id], `🔴 «${o.label}» (${o.id}) no tiene MET propio`));
+});
+
+test('🔴 v762 · el ritmo personal no se infla con el cardio y la estimación suma sus minutos aparte', () => {
+  // 60 min: 15 series de fuerza + 20 min de bici al final. Antes: 3600/16 = 225 s por serie; ahora 2400/15 = 160.
+  const s = { durationSec: 3600, exercises: [_f762(15), _k762('e64', 20)] };
+  assert.strictEqual(core.personalSecsPerSet([s, s, s]), 160, '🔴 el cardio sigue inflando el ritmo personal');
+  // Una sesión casi toda de cardio no dice el ritmo de las pesas.
+  const casiCardio = { durationSec: 1500, exercises: [_f762(5), _k762('e64', 22)] };
+  assert.strictEqual(core.personalSecsPerSet([casiCardio, casiCardio, casiCardio]), null);
+  // La rutina: 15 series a 160 s + 20 min de cardio = 60 min (antes contaba el cardio como UNA serie: 43).
+  const r = { restSec: 90, exercises: [{ id: 'e1', track: 'peso_reps', sets: 15, reps: 10 }, { id: 'e64', type: 'Cardio', sets: 1, reps: 20 }] };
+  assert.strictEqual(core.estimateWorkoutMinutes(r, { secsPerSet: 160 }), 60, '🔴 la estimación no suma los minutos del cardio');
+  assert.strictEqual(core.estimateWorkoutMinutes({ exercises: [{ id: 'e64', track: 'cardio', sets: 1, reps: 25 }] }, {}), 25, 'una rutina de solo cardio dura sus minutos');
+  // CONTROL: sin cardio la estimación es la de siempre.
+  assert.strictEqual(core.estimateWorkoutMinutes({ restSec: 90, exercises: [{ id: 'e1', sets: 10, reps: 10 }] }, {}), Math.round(10 * (84 + 90) / 60));
 });
 
 // ══════════════════════════════════════════════════════

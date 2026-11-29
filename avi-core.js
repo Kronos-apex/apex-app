@@ -6559,6 +6559,78 @@ function healCardioDuration(history) {
   return { history: fixed ? out : arr, fixed };
 }
 
+// ── v762 · LAS CALORÍAS DE LA SESIÓN, POR TIEMPO Y CON EL MET DE CADA CARDIO ──────────────────────────────────────
+// Roadmap «🏃 CARDIO — lo que sigue a v723» (guardado por el PO el 28-oct; «sigue con lo del cardio», 29-nov).
+// 🔴 ANTES (`_sessionMET`, app-4): el MET de la sesión era el PROMEDIO por número de ejercicios. 20 min de cardio en una
+// sesión de 6 ejercicios pesaban 1/7, igual que una serie de curl. Y todo cardio valía 7: caminar a paso normal anda
+// por 3,5 y la escaladora por encima de 8. Medido el 28-oct: 93 sesiones mixtas con cardio (91 lo llevan al final).
+// AHORA: kcal = peso × (Σ MET de cada cardio × SUS minutos anotados + MET del resto × el tiempo que queda) / 3600.
+// · Los minutos del cardio son los que la persona marcó (`cardioDoneSec`, la misma fuente de la duración desde v723).
+// · El resto de la sesión vale el promedio de las modalidades que NO son cardio (lo de siempre: pesas 5, reps 4…).
+// · Una sesión de solo cardio: el hueco que el reloj mide fuera de los minutos (pasar de una máquina a otra) va al MET
+//   de su cardio, como antes. Un cardio sin minutos anotados cuenta como un ejercicio más, al MET de su actividad.
+// PURA: recibe el snapshot que guarda el historial ({id, track, sets:[{min, done}]}) y no lee nada global.
+const TRACK_MET = { cardio: 5, hiit: 8, peso_reps: 5, reps: 4, tiempo: 4 };
+const TRACK_MET_RESPALDO = 5.5;
+// El MET de cada actividad de cardio continuo, por id del catálogo. DICTAMEN DE ANDRÉS HYP (29-nov-2026), vinculante:
+// valores del Compendio de Actividades Físicas (Ainsworth 2011 / Herrmann 2024) para hacerlo «a su ritmo», REBAJADOS a
+// propósito donde el Compendio da rango: la cifra es un ESTIMADO y es mejor quedarse corto que prometer de más.
+// 🔴 La quema de la sesión NO se devuelve como comida (no se suma al gasto del día): hoy no se hace y no debe hacerse.
+const CARDIO_MET = {
+  e20: 4.5,   // Caminar o trotar: caminar a paso vivo 3,8-5,0; trotar 7,0. Una sola opción para los dos → 4,5 (el que trota queda corto, a propósito)
+  e375: 5.5,  // Caminata en cinta inclinada: caminar en subida suave 5,3 (con 6 % o más sube a 8,0)
+  e64: 6.0,   // Bicicleta estática: 100 W ligero 5,5 · 150 W moderado 7,0
+  e67: 5.0,   // Elíptica, esfuerzo moderado
+  e135: 8.0,  // Escaladora: stair-treadmill general 9,0, rebajado un punto
+  e65: 6.0,   // Remo ergómetro: general 4,8 · 100 W moderado 7,0
+  e66: 9.0,   // Salto a la cuerda, ritmo lento 8,8 (con pausas y tropiezos)
+  e141: 3.0,  // Marcha en el sitio: caminar 2,5 mph 3,0
+  e142: 4.0,  // Paso lateral: aeróbicos de bajo impacto 5,0, rebajado por suave
+  e143: 3.8,  // Talones atrás suave: calistenia moderada
+  e144: 5.5,  // Sombra de boxeo: POR ANALOGÍA con el saco (el Compendio no trae «sombra»)
+  e145: 5.0,  // Subir y bajar escalón: step con escalón bajo 5,5 · escaleras lento 4,0
+  e248: 4.5,  // Bicicleta reclinada: ritmo suave (pensada para sobrepeso o poca movilidad)
+  e249: 8.0,  // Bici indoor (spinning): clase 8,5, a su ritmo no llega
+  e372: 6.0,  // Ski erg: POR ANALOGÍA (remo moderado, esquí de fondo en máquina); la cifra más dudosa
+  e373: 8.0,  // Bicicleta de asalto: 175-200 W 8,5-10,5, rebajado
+  e374: 8.0,  // Escalador vertical: POR ANALOGÍA (stair-treadmill 9,0, escalada indoor 7,5)
+  e381: 4.5,  // Caminata con chaleco lastrado: caminar 3,5 mph más la carga
+};
+// Un cardio que no está en la lista: el moderado típico del Compendio (antes 7, que no se sostenía). No bajarlo de 4,5.
+const CARDIO_MET_RESPALDO = 5;
+// Ejercicios que NO son cardio por minutos pero tienen un gasto propio que no es el de su modalidad. El volteo de llanta
+// (reps) es entrenamiento de resistencia VIGOROSO (6,0), no el 4 de las repeticiones: vale porque su tiempo es el del
+// reloj de la sesión, con sus pausas reales.
+const EX_MET = { e382: 6.0 };
+function exerciseMET(ex) {
+  const t = ex && (ex.track || exTrack(ex));
+  if (t === 'cardio') return (ex && CARDIO_MET[ex.id]) || CARDIO_MET_RESPALDO;
+  if (ex && EX_MET[ex.id]) return EX_MET[ex.id];
+  return TRACK_MET[t] || TRACK_MET_RESPALDO;
+}
+function sessionKcal(exercises, durationSec, weightKg) {
+  const dur = Number(durationSec);
+  if (!Number.isFinite(dur) || dur <= 0) return null;
+  const w = Number(weightKg) > 0 ? Number(weightKg) : 70;
+  const exs = (Array.isArray(exercises) ? exercises : []).filter(Boolean);
+  if (!exs.length) return Math.round(TRACK_MET_RESPALDO * w * dur / 3600);
+  const esCardio = ex => (ex.track || exTrack(ex)) === 'cardio';
+  let cardioSec = 0, cardioMetSec = 0;
+  exs.forEach(ex => {
+    if (!esCardio(ex)) return;
+    const s = cardioDoneSec([Object.assign({}, ex, { track: 'cardio' })]);
+    cardioSec += s; cardioMetSec += s * exerciseMET(ex);
+  });
+  // Una sesión no dura menos que su cardio (v723); si el reloj dijera menos, manda el reloj y el cardio se escala.
+  if (cardioSec > dur) { cardioMetSec *= dur / cardioSec; cardioSec = dur; }
+  const prom = l => l.reduce((a, ex) => a + exerciseMET(ex), 0) / l.length;
+  const otros = exs.filter(ex => !esCardio(ex));
+  const sinMinutos = exs.filter(ex => esCardio(ex) && cardioDoneSec([Object.assign({}, ex, { track: 'cardio' })]) === 0);
+  const metResto = otros.length || sinMinutos.length ? prom(otros.concat(sinMinutos))
+    : (cardioSec > 0 ? cardioMetSec / cardioSec : TRACK_MET_RESPALDO);
+  return Math.round(w * (cardioMetSec + metResto * (dur - cardioSec)) / 3600);
+}
+
 // ── CARDIO A TU RITMO (v718) ──
 // Pedido del PO (23-oct-2026): en «¿Hoy quieres algo distinto?» solo había intervalos, y quien quería
 // caminar o montar bici 20-30 minutos seguidos no podía: el HIIT en Máquina topa el trabajo en 180 s.
@@ -11527,10 +11599,14 @@ function personalSecsPerSet(sessions) {
   (sessions || []).forEach(s => {
     const dur = Number(s && s.durationSec);
     if (!isFinite(dur) || dur < 300 || dur > 10800) return;   // ni un toque suelto ni la app olvidada abierta
+    // 🔴 v762 · el cardio contaba como UNA serie de 20-30 min: a quien cierra con cardio el ritmo le salía inflado y la
+    // app le estimaba rutinas más largas. Ahora sus minutos se restan de la duración y sus series no cuentan (los
+    // minutos del cardio los suma `estimateWorkoutMinutes` aparte, con los que pide la rutina).
+    const fuerza = dur - cardioDoneSec(s.exercises);
     let hechas = 0;
-    ((s.exercises) || []).forEach(e => ((e && e.sets) || []).forEach(st => { if (st && st.done) hechas++; }));
-    if (hechas < 5) return;                                    // una sesión de 2 series no dice el ritmo
-    vals.push(dur / hechas);
+    ((s.exercises) || []).forEach(e => { if (!e || e.track === 'cardio') return; (e.sets || []).forEach(st => { if (st && st.done) hechas++; }); });
+    if (hechas < 5 || fuerza < 300) return;                    // una sesión de 2 series (o casi toda cardio) no dice el ritmo
+    vals.push(fuerza / hechas);
   });
   if (vals.length < SECS_PER_SET_MIN_SESSIONS) return null;
   vals.sort((a, b) => a - b);
@@ -11543,12 +11619,17 @@ function estimateWorkoutMinutes(routine, opts) {
   const exs = (routine && routine.exercises) || [];
   if (!exs.length) return null;
   const rest = Number(routine.restSec) > 0 ? Number(routine.restSec) : 90;
-  let sets = 0;
-  exs.forEach(e => { const n = Number(e && e.sets); if (isFinite(n) && n > 0) sets += Math.min(n, 20); });
-  if (!sets) return null;
+  let sets = 0, cardioSeg = 0;
+  exs.forEach(e => {
+    const n = Number(e && e.sets); if (!isFinite(n) || n <= 0) return;
+    // v762 · un cardio dura los minutos que pide la rutina (sus «reps» son minutos), no lo de una serie de fuerza.
+    if (exTrack(e) === 'cardio') { const m = parseInt(e.reps); if (m > 0 && m <= _SANE_MAX.min) { cardioSeg += Math.min(n, 20) * m * 60; return; } }
+    sets += Math.min(n, 20);
+  });
+  if (!sets && !cardioSeg) return null;
   const sps = Number(opts && opts.secsPerSet);
   const porSerie = (isFinite(sps) && sps > 0) ? sps : (SET_WORK_SECONDS + rest);
-  const mins = Math.round((sets * porSerie) / 60);
+  const mins = Math.round((sets * porSerie + cardioSeg) / 60);
   return mins > 0 ? mins : null;
 }
 
@@ -15585,6 +15666,12 @@ if (typeof module !== 'undefined' && module.exports) {
     cardioLoggedMin,
     cardioDoneSec,
     healCardioDuration,
+    TRACK_MET,
+    CARDIO_MET,
+    CARDIO_MET_RESPALDO,
+    EX_MET,
+    exerciseMET,
+    sessionKcal,
     QUICK_CARDIO_OPTIONS,
     quickCardioRoutine,
     quickWorkoutFit,

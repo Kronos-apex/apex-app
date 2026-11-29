@@ -3146,16 +3146,9 @@ function wfRate(n){
   document.querySelectorAll('#wf-faces .wf-face').forEach((b,i)=>b.classList.toggle('sel',WF_FEELINGS[i].v===n));
   const lbl=document.getElementById('wf-feeling-lbl');if(lbl)lbl.textContent=`¡Gracias! · ${feelingLabel(n)}`;
 }
-// MET aproximado por modalidad (para estimar calorías quemadas). Antes era 5.5 fijo para TODA
-// la sesión → subestimaba cardio/HIIT y sobreestimaba isométricos. Ahora se promedia según la
-// modalidad real de los ejercicios. Sigue siendo una estimación. Auditoría 2026-06-30 (menor).
-function _trackMET(track){ return ({cardio:7,hiit:8,peso_reps:5,reps:4,tiempo:4})[track]||5.5; }
-function _sessionMET(routine){
-  const exs=(routine&&routine.exercises)||[];
-  if(!exs.length)return 5.5;
-  let sum=0; exs.forEach(e=>{ sum+=_trackMET(exTrack(e)); });
-  return sum/exs.length;
-}
+// v762 · Las calorías de la sesión las calcula `sessionKcal` (avi-core, pura): por TIEMPO (el cardio pesa sus minutos,
+// no 1/N de los ejercicios) y con el MET de cada actividad de cardio (dictamen de Andrés Hyp). Antes vivían aquí
+// `_trackMET`/`_sessionMET`, que promediaban por número de ejercicios y daban 7 a todo cardio.
 // Rondas/series CERRADAS por ejercicio, en el orden de routine.exercises. Lo necesita
 // hiitProtocolSec, que es pura y no puede leer las banderas de sesión.
 function _roundsDoneByEx(routine){
@@ -3196,7 +3189,8 @@ function showWorkoutFinish(routine,stats){
     const proto=hiitProtocolSec(routine,_roundsDoneByEx(routine));
     durationSec=proto!=null?proto:reloj;
     const w=parseFloat(_entrenoPesoDe(c))||70;      // kg; fallback 70 si no hay peso
-    kcal=Math.round(_sessionMET(routine)*w*(durationSec/3600)); // MET según la modalidad de la sesión
+    // v762 · sobre el snapshot GUARDADO (sus minutos de cardio marcados), no sobre la rutina: es la misma fuente de la duración.
+    kcal=sessionKcal((entry.exercises&&entry.exercises.length)?entry.exercises:(routine.exercises||[]),durationSec,w);
     entry.durationSec=durationSec; entry.kcal=kcal;
     // Récords logrados este día → se guardan en la sesión para mostrarlos luego en
     // la "habitación" de detalle (el historial viejo no los tiene; se omiten sin romper).

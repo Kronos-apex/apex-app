@@ -52,7 +52,8 @@ Fuente: `docs/calentamiento-2026-10-23/` (Coach Pro, Valery, consolidado y el di
   guiado (zona caliente): hoy es UNA fila `w0` al 50 %. El candado 6 de Laura va con esta versión.
 - ✅ **Decidido (24-oct):** `wr1` y `we3` salieron del todo (con `wa2`); sus listas a mano las pierden solas.
 
-### 🏃 CARDIO — lo que sigue a v723 (radar del 28-oct, guardado a pedido del PO)
+### ✅ 🏃 CARDIO — lo que sigue a v723 → HECHO en v762 (29-nov): las tres mejoras de abajo. Pendiente de producto: Andrés Hyp recomienda partir «Caminar o trotar» en «Caminar» (4,0) y «Trotar» (7,0).
+### (texto original del radar del 28-oct)
 v723 arregló la duración (el inicio ya no se sella al TERMINAR el primer cardio). Quedan tres mejoras, en este orden:
 - **Calorías de una sesión MIXTA por TIEMPO, no por número de ejercicios.** `_sessionMET` (app-4) promedia el MET de
   cada ejercicio por igual: 20 min de cardio en una sesión de 6 ejercicios pesan 1/7. Lo correcto: MET del cardio ×
