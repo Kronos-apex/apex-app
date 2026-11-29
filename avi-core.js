@@ -1343,20 +1343,26 @@ function correctiveFor(limKeys, lib, place, opts) {
 // 🔒 `we3` y `wa2` salieron de la biblioteca (decisión del PO, 24-oct) y con ellas de estas listas: un id
 //    que no existe es una protección que no protege (candado 3 de Laura).
 // 🔒 `wg1` y `wg2` no entran en NINGUNA lista (su candado 5): el bloque general existe siempre.
+// 🔴 v761 · `wb1` hereda las casillas de `wr3` (balanceo de pierna y movilidad de isquios, de pie) y `wb2` las de `wc5` (la patada
+//    lateral que reemplaza). `wg4` SALTOS DE TIJERA es IMPACTO: cae en rodilla, lumbar, tobillo, aductor, abductor, cuello
+//    y abdomen/piso pélvico (como los saltos del entreno), y en embarazo y presión (la regla de los HIIT). 🔒 Y SIEMPRE
+//    por id: su nombre ya lo cazaba el regex en siete zonas, pero embarazo y presión solo caen por aquí, y un nombre
+//    se corrige un día. Su respaldo es `wg2` (la marcha), que ninguna zona excluye. Falta el dictamen de Laura sobre
+//    `hueso`: hasta que lo dicte, la tijera NO cae ahí (el entreno tampoco quita los saltos por esa condición).
 const WARMUP_ZONE_EXCL_IDS = {
-  lumbar: ['we5', 'wai3', 'wac3', 'wc3', 'wr3'],
-  rodilla: ['wr2', 'wai1', 'wai2', 'wc3', 'wc2'],
+  lumbar: ['we5', 'wai3', 'wac3', 'wc3', 'wr3', 'wb1', 'wg4'],
+  rodilla: ['wr2', 'wai1', 'wai2', 'wc3', 'wc2', 'wg4'],
   // v644 · `we4` plancha de hombros y `wa1` lagartija: CIERRE EN CADENA, el peso del cuerpo sobre el
   // hombro y el manguito cargado en la posición baja — el mismo mecanismo por el que `we4` ya salía
   // de cuello y de muñeca, que nadie había mirado para el hombro.
   hombro: ['wh3', 'we4', 'wa1', 'wa5', 'wa6', 'wah2'],
-  aductor: ['wc2', 'wc3', 'wc5', 'wai2', 'wag1', 'wag2'],
-  abductor: ['wc2', 'wc3', 'wc5', 'wai2', 'wag1', 'wag2'],
+  aductor: ['wc2', 'wc3', 'wc5', 'wai2', 'wag1', 'wag2', 'wb2', 'wg4'],
+  abductor: ['wc2', 'wc3', 'wc5', 'wai2', 'wag1', 'wag2', 'wb2', 'wg4'],
   // v644 · `we5` rollitos: rodar el peso del tronco mete carga axial VARIABLE sobre las cervicales.
-  cuello: ['we4', 'wa1', 'wac1', 'we5', 'wa5', 'wa6'],
+  cuello: ['we4', 'wa1', 'wac1', 'we5', 'wa5', 'wa6', 'wg4'],
   // v644 · `wr2` sentadilla de movilidad lenta: dorsiflexión BAJO CARGA, el mismo patrón por el que
   // su hermana `wai1` ya estaba fuera de esta zona.
-  tobillo: ['wai1', 'wai2', 'wai4', 'wt2', 'wr2', 'wc2', 'wag2'],
+  tobillo: ['wai1', 'wai2', 'wai4', 'wt2', 'wr2', 'wc2', 'wag2', 'wg4'],
   // 🔒 `we4 «Plancha de hombros»` habla del hombro en el nombre y es peso corporal completo sobre las
   // muñecas en extensión máxima. El arquetipo del gesto que hay que quitar, escondido bajo un nombre
   // de escápula, y EN EL CALENTAMIENTO.
@@ -1372,14 +1378,14 @@ const WARMUP_ZONE_EXCL_IDS = {
   // `core_central`: la plancha corta, la plancha de hombros y los rollitos. 🔒 `wac2` (dead bug) NO
   // está, a propósito (rectificación de Laura del 5-nov): su texto pide exhalar y parar ante un bulto,
   // y en el entreno `e72` se queda; quitarlo aquí sería incoherente.
-  core_central: ['wac1', 'we4', 'we5'],
+  core_central: ['wac1', 'we4', 'we5', 'wg4'],
   hueso: ['we5', 'wac3'],
   // `presion`: el colgado y la plancha corta (`we4` cae además por el nombre, «plancha»).
-  presion: ['wa6', 'wac1'],
+  presion: ['wa6', 'wac1', 'wg4'],
   // `embarazo`: boca arriba (rollitos, puente, dead bug, rotación tumbado, respiración 360°), boca abajo
   // (Y-T) y la plancha de hombros. Aquí `wac2` SÍ cae: la razón ya no es la población invisible sino
   // la posición. 6 de 12 recetas quedan con una activación menos: un hueco no lastima a nadie.
-  embarazo: ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4'],
+  embarazo: ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4', 'wg4'],
 };
 // Zonas DECLARADAS por esa persona para las que ESTE calentamiento está contraindicado. Puras.
 // Alimentan la marca del selector manual del coach: cuando él arma el calentamiento a mano NO se
@@ -4629,7 +4635,7 @@ const WU_PATTERNS = [
   ['sentadilla', /\bsentadill|\bsquat\b/i],
   ['zancada', /\bdesplante|\bzancada|\bestocada|\blunge\b|\bb[úu]lgara/i],
   ['bisagra', /peso muerto|bisagra de cadera|buenos d[íi]as/i],
-  ['empuje', /flexi[óo]n de pecho|\blagartija|push.?up/i],
+  ['empuje', /flexi[óo]n de pecho|flexi[óo]n inclinada|\blagartija|push.?up/i],
   ['plancha', /\bplancha\b/i],
   ['talones', /\btalones\b|pantorrilla/i],
 ];
@@ -4724,38 +4730,72 @@ function wuTake(pool, n, rot) {
 //    NUEVA en una cadena necesita su casilla en la matriz de ella antes de entrar.
 // 🔒 Los cortes del PO (24-oct, sobre la página que vio): GP_A sin `wr2` y GP_B sin el par 90/90 o
 //    estocada, para que los días de glúteo queden en 7 movimientos con el cardio.
+// ── v761 · EL CALENTAMIENTO NUEVO: POSICIÓN Y ORDEN FIJO (aprobado por el dueño el 28-nov, «calentamiento aprobado») ──
+// Cada pieza de la biblioteca lleva `pos`: 'cardio' | 'piso' (colchoneta: cuatro apoyos, boca arriba o de lado) | 'pie'
+// (de pie, banco, barra, pared). TODO calentamiento que se pinte —el automático, el manual del coach y el que arma la
+// persona— sale en tres grupos y en este orden: 1 · cardio suave → 2 · la colchoneta, TODO SEGUIDO → 3 · de pie. Es
+// lo que pidió el dueño: «si toca hacer varios en la colchoneta, que estén seguidos, en lugar de estar parándose y
+// acostándose». Un grupo vacío no se pinta; dentro de cada grupo manda el orden de la lista.
+// 🔒 Las recetas se escriben YA por grupo, y cada cadena de alternas es del MISMO grupo: así una lesión que quita la
+//    primera pieza no mezcla colchoneta y de pie. Eso lo afirma la suite (no se «corrige» al ejecutar, v721).
+const WU_POS = ['cardio', 'piso', 'pie'];
+// Los rótulos del grupo (los de la maqueta aprobada): el número va primero y el apunte después.
+const WU_POS_ROTULO = {
+  cardio: { n: 1, titulo: 'CARDIO SUAVE', apunte: '' },
+  piso: { n: 2, titulo: 'EN LA COLCHONETA', apunte: 'todo seguido' },
+  pie: { n: 3, titulo: 'DE PIE', apunte: 'ya para entrenar' },
+};
+// Piezas RETIRADAS (raras o fuera de la lista aprobada). No se borran de la biblioteca —hay listas guardadas, del coach
+// y de las personas, que traen sus ids— pero no salen en recetas, ni en «Agregar», ni en «Cambiar»; una lista guardada
+// que traiga una se pinta con su REEMPLAZO. Si el reemplazo ya está en la lista, solo se quita (`wuListaVigente`).
+const WU_RETIRADAS = {
+  wah2: 'wa3', wh3: 'wh1', we4: 'wa1', wac5: 'we1', wc3: 'wc1', wc5: 'wb2', wa5: 'wah1', wac3: 'we5',
+  wr2: 'wai1', wr3: 'wb1', wa4: 'wh1', wm2: 'wm1', wm3: 'wm1',
+};
+// Las piezas de ACTIVACIÓN (las que entrenan al músculo, no solo lo sueltan): son a las que se les aplica la regla 2
+// de v594 (no repetir el primer ejercicio de la sesión si va sin carga). La suite exige que coincidan con los grupos
+// `activacion_*` de la biblioteca, para que una pieza nueva no nazca fuera de la regla.
+const WU_ACT_IDS = new Set(['wa1', 'wa3', 'wa6', 'wah1', 'wc4', 'wag1', 'wag2', 'wag3', 'wai1', 'wai2', 'wai3', 'wai4',
+  'wac1', 'wac2', 'wac4']);
+// La receta de cada tipo de sesión. `piso` y `pie` son listas de HUECOS; cada hueco es una cadena de alternas
+// (la primera que no cae por la zona de la persona gana, y si ninguna sirve el hueco queda VACÍO: jamás se cae a «una
+// pieza cualquiera del grupo», v721). Un hueco cuyo primer elemento es una lista `[['a','b']]` es un PAR que mueve el
+// desplazamiento del plan guardado (`wuRotForRoutine`, v644): lo ÚNICO que rota. `imp` suma huecos de pie si la sesión
+// trae saltos o trote. El cardio es el paso 1 de toda receta (`gen`).
+// 🔒 `wac2` (dead bug) va SIEMPRE al final de su grupo en el día de core (Laura §3.2: la app aún no lee diástasis).
 const WU_RECIPES = {
   EMPUJE:         { label: 'Empuje', gen: { min: 3 },
-                    mov: [['wh1'], ['wh3', 'wh2'], ['wm1']], act: [['wa3'], ['we4', 'wah1']] },
+                    piso: [[['we2', 'we1']]], pie: [['wh1'], ['wh2'], ['wa3'], ['wa1', 'wah1']] },
   TRACCION:       { label: 'Tirón', gen: { min: 3 },
-                    mov: [['we2'], ['wh1']], act: [['wa6', 'wah1'], [['wa3', 'wa5'], 'wa3']] },
+                    piso: [['we1', 'we2'], ['we2', 'we1']], pie: [['wh1'], ['wa3'], ['wah1'], ['wa6', 'wh2']] },
   PIERNA:         { label: 'Pierna', gen: { min: 4, maq: 'bici' },
-                    mov: [['wt2', 'wt1'], ['wc2', 'wc1'], [['wc3', 'wr3'], 'wc1']], act: [['wc4'], [['wc5', 'wag2'], 'wag3']] },
+                    piso: [['wc4', 'wag3'], ['wag1', 'wag3']], pie: [['wb1', 'wc1'], ['wb2', 'wc1'], ['wai1', 'wai4']] },
   TREN_SUP:       { label: 'Tren superior', gen: { min: 3 },
-                    mov: [['wh1'], ['we2'], ['wh3', 'wh2']], act: [['wa3'], ['we4', 'wah1']] },
+                    piso: [[['we2', 'we1']]], pie: [['wh1'], ['wh2'], ['wa3'], ['wah1']] },
   HOMBROS_BRAZOS: { label: 'Hombros y brazos', gen: { min: 3 },
-                    mov: [['wh1'], ['wh2'], ['wm1']], act: [['wa3'], [['wa5', 'wah1']]] },
+                    piso: [], pie: [['wh1'], ['wh2'], ['wa3'], [['wm1', 'wah1']]] },
   CARDIO_CORE:    { label: 'Cardio y core', gen: { min: 3 },
-                    mov: [['wc1'], ['we1', 'we2']], act: [['wac2', 'wac5']], imp: { en: 'mov', huecos: [['wt1'], ['wai4']] } },
+                    piso: [['we1', 'we2'], ['wac4', 'wac2'], ['wac2']], pie: [['wc1']], imp: [['wt1'], ['wai4']] },
   FULL_BODY:      { label: 'Cuerpo completo', gen: { min: 4 },
-                    mov: [['wc2', 'wc1'], ['wt2', 'wt1'], ['wh1']], act: [['wc4'], ['wa3']] },
+                    piso: [['we1', 'we2'], ['wc4', 'wag3']], pie: [['wb1', 'wc1'], ['wai1', 'wai4'], ['wh1'], ['wa3']] },
   GP_A:           { label: 'Glúteo y pierna', gen: { min: 5 },
-                    mov: [['wt2', 'wt1'], ['wc2', 'wc1'], ['wc3', 'wc1']], act: [['wc4'], ['wag1', 'wag3'], ['wag2', 'wag3']],
-                    reps: { wc4: '15 · 2 s arriba' } },
+                    piso: [['wc4', 'wag3'], ['wag1', 'wag3']], pie: [['wb1', 'wc1'], ['wb2', 'wc1'], ['wag2', 'wai4']],
+                    reps: { wc4: '15 · aprieta 2 s arriba' } },
   GP_B:           { label: 'Glúteo y pierna', gen: { min: 5 },
-                    mov: [['wt2', 'wt1'], ['wr3'], ['wc5']], act: [['wc4'], ['wai3'], ['wag3', 'wag1']] },
+                    piso: [['wc4', 'wag3'], ['wag1', 'wag3']], pie: [['wb1', 'wc1'], ['wb2', 'wc1'], ['wag2', 'wai4']] },
   TREN_SUP_F:     { label: 'Tren superior', gen: { min: 4, maq: 'elíptica' },
-                    mov: [['wh1'], ['we2'], ['wah2', 'wh2']], act: [['wa3'], ['wh2'], ['wa1', 'wah1']] },
+                    piso: [[['we2', 'we1']]], pie: [['wh1'], ['wh2'], ['wa3'], ['wah1']] },
   EMP_BRAZOS:     { label: 'Empuje y brazos', gen: { min: 3 },
-                    mov: [['wh1'], ['wh3', 'wh2'], ['wm1']], act: [['wa3'], ['wh2']] },
-  // 🔒 `wac2` NO va primero en el día de core de mujer (Laura §3.2): la app todavía no lee postparto
-  //    ni diástasis, y la respiración y el perro de caza sirven a las dos. `we5` no entra en ninguna.
+                    piso: [[['we2', 'we1']]], pie: [['wh1'], ['wh2'], ['wa3'], ['wa1', 'wah1']] },
   CORE_CARDIO:    { label: 'Core y cardio', gen: { min: 3 },
-                    mov: [['we1', 'we2'], ['we2'], ['wc1']], act: [['wac5'], ['wac4', 'wac2']], imp: { en: 'act', huecos: [['wt2', 'wt1'], ['wai4']] } },
+                    piso: [['we1', 'we2'], ['wac4', 'wac2'], ['wac2']], pie: [['wc1']], imp: [['wt2', 'wt1'], ['wai4']] },
 };
-// El cardio suave según DÓNDE entrena. 🔒 `wg2` cierra toda cadena del general: Laura lo dejó sin
-// exclusión en ninguna zona, así que el bloque general existe siempre (su candado 5).
-const WU_GEN_BY_PLACE = { gym: 'wg1', parque: 'wg3', casa: 'wg2', corporal: 'wg2' };
+// El cardio suave según DÓNDE entrena. 🔒 `wg2` cierra toda cadena del general: Laura lo dejó sin exclusión en ninguna
+// zona, así que el bloque general existe siempre (su candado 5). v761: en casa y con el cuerpo, los saltos de tijera
+// (`wg4`, impacto: lo cazan las zonas y la tijera cede a `wg2` por sí sola).
+const WU_GEN_BY_PLACE = { gym: 'wg1', parque: 'wg3', casa: 'wg4', corporal: 'wg4' };
+// La dosis propia del cardio de casa (no depende de la receta: son 2-3 minutos de saltos).
+const WU_GEN_REPS = { wg4: '2-3 min' };
 // Saltos o trote en la sesión → el día de core y cardio suma tobillo y talones (Coach Pro y Valery).
 // Mismo criterio que `GEN_HIIMPACT_RE` más trote y carrera; `\bsalt` y no `salt` (v547: «asalto»).
 const WU_IMPACT_RE = /\bsalt|jump|burpee|pliometr|plyo|sprint|skipping|\btrot|\bcorr(er|ida|iendo)\b|carrera|rodillas altas/;
@@ -4820,36 +4860,164 @@ function wuResolveRecipe(code, opts) {
   const sesPats = new Set(Array.isArray(o.sesPats) ? o.sesPats : []);
   const usados = new Set();
   const repsDe = id => (rec.reps && rec.reps[id]) || null;
-  const tomar = (cands, esAct) => {
+  const tomar = cands => {
     for (const id of cands) {
       if (usados.has(id)) continue;
       const p = lookup(id);
       if (!p) continue;
       if (lim && warmupContraindicated(p, lim)) continue;
-      if (esAct && sesPats.has(wuMovePattern(p.name))) continue;
+      if (WU_ACT_IDS.has(id) && sesPats.has(wuMovePattern(p.name))) continue;
       usados.add(id);
       return id;
     }
     return null;
   };
-  const resolver = (huecos, esAct) => {
+  const resolver = huecos => {
     const out = [];
     (huecos || []).forEach(h => {
       const cands = Array.isArray(h[0]) ? wuTake(h[0], h[0].length, o.rot).concat(h.slice(1)) : h.slice();
-      const id = tomar(cands, esAct);
+      const id = tomar(cands);
       if (id) out.push({ id, reps: repsDe(id) });
     });
     return out;
   };
-  const genId = tomar([WU_GEN_BY_PLACE[o.place] || 'wg1', 'wg2'], false);
-  const gen = genId ? { id: genId, reps: rec.gen.min + ' min' + (genId === 'wg1' && rec.gen.maq ? ' · ' + rec.gen.maq : '') } : null;
-  const mov = resolver(rec.mov, false);
-  const act = resolver(rec.act, true);
-  if (o.impacto && rec.imp) {
-    const extra = resolver(rec.imp.huecos, rec.imp.en === 'act');
-    (rec.imp.en === 'act' ? act : mov).push(...extra);
-  }
-  return { code: WU_RECIPES[code] ? code : 'FULL_BODY', label: rec.label, gen, mov, act };
+  const genId = tomar([WU_GEN_BY_PLACE[o.place] || 'wg1', 'wg2']);
+  const gen = genId ? { id: genId, reps: WU_GEN_REPS[genId] || (rec.gen.min + ' min' + (genId === 'wg1' && rec.gen.maq ? ' · ' + rec.gen.maq : '')) } : null;
+  const piso = resolver(rec.piso);
+  const pie = resolver(rec.pie);
+  if (o.impacto && rec.imp) pie.push(...resolver(rec.imp));
+  return { code: WU_RECIPES[code] ? code : 'FULL_BODY', label: rec.label, gen, piso, pie };
+}
+
+// ── v761 · LA LISTA DEL CALENTAMIENTO, EN TRES GRUPOS Y EDITABLE (todo PURO: la UI solo pinta y delega) ──────────────
+// `lookup(id)` devuelve la pieza de la biblioteca (vive en app-6); las piezas traen `pos`. Todas devuelven IDS ya en el
+// orden fijo (cardio → colchoneta → de pie), así que lo que se guarda y lo que se pinta es lo mismo.
+function wuPosDe(p) { return p && WU_POS.indexOf(p.pos) >= 0 ? p.pos : 'pie'; }
+// Reparte piezas en sus tres grupos conservando el orden relativo de la lista. Una pieza sin `pos` va de pie.
+function wuAgrupar(piezas) {
+  const g = { cardio: [], piso: [], pie: [] };
+  (Array.isArray(piezas) ? piezas : []).filter(Boolean).forEach(p => g[wuPosDe(p)].push(p));
+  return g;
+}
+// La lista guardada de cualquier lado (coach o persona) → ids VIGENTES: la retirada se cambia por su reemplazo, lo que ya
+// no existe se cae, lo repetido se quita, y sale en el orden fijo. 🔒 Es la única puerta por la que pasa una lista guardada.
+function wuListaVigente(ids, lookup) {
+  const fin = [];
+  (Array.isArray(ids) ? ids : []).forEach(id0 => {
+    const id = WU_RETIRADAS[id0] || id0;
+    if (fin.indexOf(id) >= 0 || !lookup(id)) return;
+    fin.push(id);
+  });
+  const g = wuAgrupar(fin.map(lookup));
+  return [].concat(g.cardio, g.piso, g.pie).map(p => p.id);
+}
+// Cuántos minutos «más o menos» dura: el cardio dice los suyos (3-5 min = 4) y cada pieza suma ~1,2.
+function wuMinutos(piezas) {
+  let m = 0;
+  (Array.isArray(piezas) ? piezas : []).filter(Boolean).forEach(p => {
+    const t = /(\d+)(?:\s*[-–]\s*(\d+))?\s*min/.exec(String(p.reps || ''));
+    m += (wuPosDe(p) === 'cardio' && t) ? (t[2] ? (parseInt(t[1], 10) + parseInt(t[2], 10)) / 2 : parseInt(t[1], 10)) : 1.2;
+  });
+  return Math.max(1, Math.round(m));
+}
+function _wuPorGrupo(ids, lookup) {
+  const g = { cardio: [], piso: [], pie: [] };
+  wuListaVigente(ids, lookup).forEach(id => g[wuPosDe(lookup(id))].push(id));
+  return g;
+}
+const _wuPlano = g => [].concat(g.cardio, g.piso, g.pie);
+// Acomoda UNA pieza dentro de SU grupo, en el puesto `idx` de ese grupo. Nunca la saca de su grupo.
+function wuReordenar(ids, lookup, id, idx) {
+  const g = _wuPorGrupo(ids, lookup);
+  const pos = lookup(id) ? wuPosDe(lookup(id)) : null;
+  if (!pos || g[pos].indexOf(id) < 0) return _wuPlano(g);
+  const sin = g[pos].filter(x => x !== id);
+  const k = Math.max(0, Math.min(isFinite(idx) ? Math.floor(idx) : 0, sin.length));
+  sin.splice(k, 0, id);
+  g[pos] = sin;
+  return _wuPlano(g);
+}
+function wuQuitar(ids, lookup, id) {
+  const g = _wuPorGrupo(ids, lookup);
+  WU_POS.forEach(k => { g[k] = g[k].filter(x => x !== id); });
+  return _wuPlano(g);
+}
+// Agrega una pieza AL FINAL DE SU GRUPO (si ya estaba, no hace nada).
+function wuAgregar(ids, lookup, id) {
+  const g = _wuPorGrupo(ids, lookup);
+  const p = lookup(id);
+  if (!p || p.retirada) return _wuPlano(g);
+  if (_wuPlano(g).indexOf(id) < 0) g[wuPosDe(p)].push(id);
+  return _wuPlano(g);
+}
+// Cambia `viejo` por `nuevo`: del MISMO grupo ocupa su puesto; de OTRO grupo se pasa sola al suyo (al final). Si `nuevo`
+// ya estaba en la lista, solo se quita `viejo`.
+function wuCambiar(ids, lookup, viejo, nuevo) {
+  const g = _wuPorGrupo(ids, lookup);
+  const pn = lookup(nuevo), pv = lookup(viejo);
+  if (!pn || pn.retirada || !pv) return _wuPlano(g);
+  const yaEsta = _wuPlano(g).indexOf(nuevo) >= 0;
+  const gv = wuPosDe(pv), gn = wuPosDe(pn);
+  if (yaEsta) { g[gv] = g[gv].filter(x => x !== viejo); return _wuPlano(g); }
+  const i = g[gv].indexOf(viejo);
+  if (i < 0) return _wuPlano(g);
+  if (gv === gn) g[gv][i] = nuevo;
+  else { g[gv].splice(i, 1); g[gn].push(nuevo); }
+  return _wuPlano(g);
+}
+// Las opciones de «Cambiar»: primero las del MISMO grupo (colchoneta/de pie) y dentro de ellas las del mismo propósito
+// (misma área de la biblioteca); después las de otro grupo. Sin las retiradas, sin las que ya están en la lista y —con
+// `lim`— sin las que chocan con las zonas de la persona (el mismo filtro de las recetas).
+// `lib` = la biblioteca por áreas. Devuelve [{ p, area, pos, mismoGrupo }].
+function wuOpcionesCambiar(lib, de, o) {
+  const op = o || {};
+  const ya = new Set(Array.isArray(op.ya) ? op.ya : []);
+  const lim = Array.isArray(op.lim) && op.lim.length ? op.lim : null;
+  let areaDe = null, posDe = null;
+  const todas = [];
+  Object.keys(lib || {}).forEach(area => (lib[area] || []).forEach(p => {
+    if (p.id === de) { areaDe = area; posDe = wuPosDe(p); }
+    todas.push({ p, area, n: todas.length });
+  }));
+  return todas
+    // Mismo PROPÓSITO: el cardio se cambia solo por cardio, y la movilidad o la activación nunca por cardio (cambiar los
+    // círculos de brazos por la marcha dejaba dos cardios y sin movilidad; la colchoneta y lo de pie sí se cruzan).
+    .filter(x => posDe == null || (posDe === 'cardio') === (wuPosDe(x.p) === 'cardio'))
+    .filter(x => !x.p.retirada && !ya.has(x.p.id) && x.p.id !== de && !(lim && warmupContraindicated(x.p, lim)))
+    .map(x => ({ p: x.p, area: x.area, pos: wuPosDe(x.p), mismoGrupo: posDe == null || wuPosDe(x.p) === posDe,
+      rank: (posDe != null && wuPosDe(x.p) !== posDe ? 2 : 0) + (x.area !== areaDe ? 1 : 0), n: x.n }))
+    .sort((a, b) => a.rank - b.rank || a.n - b.n)
+    .map(x => ({ p: x.p, area: x.area, pos: x.pos, mismoGrupo: x.mismoGrupo }));
+}
+// El catálogo de «Agregar», ya repartido en los tres grupos, con el mismo filtro. `ya` = lo que ya está en la lista.
+function wuOpcionesAgregar(lib, o) {
+  const op = o || {};
+  const g = { cardio: [], piso: [], pie: [] };
+  Object.keys(lib || {}).forEach(area => (lib[area] || []).forEach(p => {
+    if (p.retirada) return;
+    if (Array.isArray(op.lim) && op.lim.length && warmupContraindicated(p, op.lim)) return;
+    g[wuPosDe(p)].push({ p, area, ya: (op.ya || []).indexOf(p.id) >= 0 });
+  }));
+  return g;
+}
+// El mapa `warmupOwn` del perfil de la persona ({ idRutina: [ids] }): lo que ella personalizó, POR RUTINA. Devuelve el
+// mapa NUEVO (nunca toca el de entrada) con `ids` puesto en esa rutina, o la rutina quitada si `ids` es null; se podan
+// las rutinas que ya no existen y, si no queda nada, devuelve null para no inventar una clave vacía en el perfil.
+function wuOwnConGuardado(mapa, rid, ids, rutinas) {
+  const vivas = new Set((Array.isArray(rutinas) ? rutinas : []).filter(Boolean).map(r => r.id));
+  const out = {};
+  Object.keys(mapa && typeof mapa === 'object' ? mapa : {}).forEach(k => {
+    if (k !== rid && vivas.has(k) && Array.isArray(mapa[k])) out[k] = mapa[k].slice();
+  });
+  if (Array.isArray(ids) && rid) out[rid] = ids.slice();
+  return Object.keys(out).length ? out : null;
+}
+// Qué lista manda: lo que personalizó la persona > la lista manual del coach > la receta automática.
+// `propia` es el arreglo de la persona (puede venir vacío: no cuenta), `coach` la lista guardada de la rutina.
+function wuElegirLista(propia, coach, auto) {
+  if (Array.isArray(propia) && propia.length) return { fuente: 'asesorado', ids: propia };
+  if (Array.isArray(coach) && coach.length) return { fuente: 'coach', ids: coach };
+  return { fuente: 'app', ids: Array.isArray(auto) ? auto : [] };
 }
 
 // ── EL MISMO CERO DE MÁS, PERO EN LAS REPETICIONES (v593) ──────────────────────────────
@@ -7589,6 +7757,9 @@ function selfClientFromRow(row, opts) {
     // 🔒 v728 · la fecha de revisión de sus condiciones, por lo mismo: sin ella su ficha diría «no hay registro
     //    de cuándo se revisó» para siempre, por más que pulse «Sigue vigente».
     ...(p.limitReviewedAt ? { limitReviewedAt: p.limitReviewedAt } : {}),
+    // 🔒 v761 · el calentamiento que el coach armó para SU propio entreno viaja igual: sin esto lo que personaliza
+    //    se guardaría y al abrir de nuevo su ficha lo daría por no hecho (el mismo hueco de `prTombs`).
+    ...(p.warmupOwn ? { warmupOwn: p.warmupOwn } : {}),
     routines: Array.isArray(row.routines) ? row.routines : [],
     // NADA de negocio: sin payments, sin tier, sin suspended, sin wantsCoach.
   };
@@ -15350,6 +15521,23 @@ if (typeof module !== 'undefined' && module.exports) {
     wuTake,
     wuSessionPatterns,
     WU_RECIPES,
+    WU_POS,
+    WU_POS_ROTULO,
+    WU_RETIRADAS,
+    WU_ACT_IDS,
+    WU_GEN_REPS,
+    wuPosDe,
+    wuAgrupar,
+    wuListaVigente,
+    wuMinutos,
+    wuReordenar,
+    wuQuitar,
+    wuAgregar,
+    wuCambiar,
+    wuOpcionesCambiar,
+    wuOpcionesAgregar,
+    wuOwnConGuardado,
+    wuElegirLista,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,

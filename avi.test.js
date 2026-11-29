@@ -1943,13 +1943,13 @@ function _wuMotor() {
                 'wuRecipeCode', 'wuResolveRecipe', 'wuSessionImpact', 'wuRotForRoutine'];
   deps.forEach(d => assert.strictEqual(typeof core[d], 'function', `CONTROL · avi-core no exporta ${d}`));
   // 🔒 El separador es un SALTO DE LÍNEA, no un `;`: el trozo puede terminar en un comentario `//` (v594).
-  const m = new Function(...deps, src.slice(ini, fin) + '\n' + find + '\nreturn {WARMUP_LIBRARY, buildWarmup, wuOptsFor, findWarmupEx};')(
+  const m = new Function(...deps, src.slice(ini, fin) + '\n' + find + '\nreturn {WARMUP_LIBRARY, buildWarmup, wuOptsFor, findWarmupEx, WARMUP_IMG_IDS, warmupImgSrc};')(
     ...deps.map(d => core[d]));
   assert.strictEqual(typeof m.buildWarmup, 'function', 'CONTROL · la extracción no devolvió el motor');
   return m;
 }
 // Todo lo que el motor entrega, en orden: cardio suave, movilidad, activación.
-const _wuIds = w => [w.general, ...w.articulares, ...w.activaciones].filter(Boolean).map(e => e.id);
+const _wuIds = w => [w.general, ...w.piso, ...w.pie].filter(Boolean).map(e => e.id);
 
 test('🔴 el CALENTAMIENTO también respeta la lesión (ejecutado, no leído)', () => {
   // El filtro limpiaba el entreno y dejaba el calentamiento intacto: a quien declaraba hernia se
@@ -1959,18 +1959,18 @@ test('🔴 el CALENTAMIENTO también respeta la lesión (ejecutado, no leído)',
   const { WARMUP_LIBRARY, buildWarmup } = _wuMotor();
   const ids = _wuIds;
 
-  // v721 · el día de pierna B de una mujer es el que trae isquios de pie y bisagra sin peso: las dos
-  // piezas de su receta que la zona lumbar tiene que quitar (Laura, 23-oct).
+  // v761 · el día de pierna de una mujer trae el balanceo adelante y atrás (`wb1`, que hereda las casillas lumbares de la
+  // isquios de pie `wr3` a la que reemplaza): la pieza de su receta que la zona lumbar tiene que quitar (Laura, 23-oct).
   const rutina = [{ name: 'Peso Muerto Rumano con Barra', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' },
                   { name: 'Prensa de Pierna', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' }];
   const sinLim = buildWarmup(rutina, null, { sex: 'F' });
   // CONTROL DE DISCRIMINACIÓN: sin limitación las dos están. Si no, lo de abajo aprobaría por casualidad.
-  assert.ok(ids(sinLim).includes('wr3') && ids(sinLim).includes('wai3'), 'sin limitación el día de pierna B trae wr3 y wai3');
+  assert.ok(ids(sinLim).includes('wb1'), 'sin limitación el día de pierna B trae wb1');
 
   const lim = parseLimitations('Hernia discal L4-L5, dolor lumbar al flexionar').keys;
   assert.ok(lim.includes('lumbar'), 'la nota debe detectarse como lumbar');
   const conLim = buildWarmup(rutina, lim, { sex: 'F' });
-  ['we3', 'we5', 'wai3', 'wac3', 'wc3', 'wr3'].forEach(id =>
+  ['we3', 'we5', 'wai3', 'wac3', 'wc3', 'wr3', 'wb1'].forEach(id =>
     assert.ok(!ids(conLim).includes(id), `${id} está contraindicado en lumbar y sigue en el calentamiento`));
   assert.ok(ids(conLim).length >= 2, 'el calentamiento no puede quedar vacío tras filtrar');
 
@@ -18052,7 +18052,7 @@ test('🔒 CABLEADO v594: el calentamiento REAL deja de repetir el movimiento', 
   // v721 · con las recetas, el motor ya no junta dos grupos que se pisen; las dos reglas siguen
   // vivas dentro de `wuResolveRecipe` y se prueban donde de verdad pueden morder.
   const { buildWarmup: build } = _wuMotor();
-  const pats = wu => [...(wu.articulares || []), ...(wu.activaciones || [])]
+  const pats = wu => [...(wu.piso || []), ...(wu.pie || [])]
     .map(x => core.wuMovePattern(x.name)).filter(Boolean);
   const dup = l => l.length !== new Set(l).size;
 
@@ -18076,30 +18076,32 @@ test('🔒 CABLEADO v594: el calentamiento REAL deja de repetir el movimiento', 
   }))));
   assert.strictEqual(vistas, 96, 'CONTROL DE COBERTURA · no se recorrieron todas las combinaciones');
 
-  // 🔬 Regla 2 donde SOLO ella actúa: el tren superior de mujer trae la lagartija inclinada como
-  //    activación. Si la sesión ARRANCA con lagartijas sin carga, esa activación es literalmente su
-  //    primera serie: no va, y entra su alterna de la cadena (`wa1 > wah1`, Laura).
+  // 🔬 Regla 2 donde SOLO ella actúa: el empuje trae la flexión inclinada en banco (`wa1`) como activación. Si la sesión
+  //    ARRANCA con lagartijas sin carga, esa activación es literalmente su primera serie: no va, y entra su alterna de
+  //    la cadena (`wa1 > wah1`, Laura). v761: el nombre cambió (ya no dice «lagartija»), así que el patrón `empuje` tiene que
+  //    seguir cazándola por «flexión inclinada» o la regla se apagaría en silencio.
   const tren = s => build(s, null, { sex: 'F' });
   const conLagartija = tren([{ name: 'Lagartijas (Push-up)', muscle: 'pecho', type: 'Bodyweight', track: 'reps' },
-                             { name: 'Remo con Mancuerna', muscle: 'espalda', type: 'Compuesto', track: 'peso_reps' }]);
-  assert.strictEqual(conLagartija.recipe, 'TREN_SUP_F', 'CONTROL · la sesión no cayó en el tren superior de mujer');
-  assert.ok(!conLagartija.activaciones.some(x => core.wuMovePattern(x.name) === 'empuje'),
-    '🔴 la activación vuelve a mandar lagartijas a quien arranca la sesión con lagartijas');
-  assert.ok(conLagartija.activaciones.some(x => x.id === 'wah1'), 'el hueco de la lagartija no recibió su alterna');
+                             { name: 'Press Inclinado con Mancuernas', muscle: 'pecho', type: 'Compuesto', track: 'peso_reps' }]);
+  assert.strictEqual(conLagartija.recipe, 'EMP_BRAZOS', 'CONTROL · la sesión no cayó en el empuje de mujer');
+  assert.ok(!conLagartija.pie.some(x => core.wuMovePattern(x.name) === 'empuje'),
+    '🔴 la activación vuelve a mandar flexiones a quien arranca la sesión con lagartijas');
+  assert.ok(conLagartija.pie.some(x => x.id === 'wah1'), 'el hueco de la flexión inclinada no recibió su alterna');
   // CONTROL DE DISCRIMINACIÓN: arrancando con otra cosa, la lagartija SÍ va.
   const conPress = tren([{ name: 'Press de Banca con Barra', muscle: 'pecho', type: 'Compuesto', track: 'peso_reps' },
-                         { name: 'Remo con Mancuerna', muscle: 'espalda', type: 'Compuesto', track: 'peso_reps' }]);
-  assert.ok(conPress.activaciones.some(x => x.id === 'wa1'), 'sin lagartijas al arrancar, la lagartija de activación tiene que estar');
+                         { name: 'Aperturas con Mancuernas', muscle: 'pecho', type: 'Aislamiento', track: 'peso_reps' }]);
+  assert.ok(conPress.pie.some(x => x.id === 'wa1'), 'sin lagartijas al arrancar, la flexión inclinada de activación tiene que estar');
 
   // 🔒 Regla 3: con CARGA el mismo patrón se queda — ahí la versión sin peso es una aproximación.
-  //    El día B de pierna trae la bisagra sin peso: arrancando con peso muerto rumano CON barra se
-  //    queda, y arrancando con la bisagra SIN peso se va (y su hueco queda vacío: no tiene alterna).
-  const diaB = primero => build([primero, { name: 'Prensa de Pierna', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' }],
-    null, { sex: 'F' }).activaciones.map(x => x.id);
-  assert.ok(diaB({ name: 'Peso Muerto Rumano con Barra', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' }).includes('wai3'),
-    '🔴 con carga la bisagra sin peso es una aproximación legítima y se fue');
-  assert.ok(!diaB({ name: 'Patrón de Bisagra (Buenos Días sin peso)', muscle: 'piernas', type: 'Compuesto', track: 'reps' }).includes('wai3'),
-    '🔴 la activación repite el primer ejercicio de la sesión, que va sin carga');
+  //    v761: el día de pierna trae la sentadilla con peso corporal: arrancando con la sentadilla CON barra se queda, y
+  //    arrancando con la sentadilla SIN peso se va (y entra la siguiente de su cadena, la elevación de talones).
+  const diaP = primero => build([primero, { name: 'Prensa de Pierna', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' }],
+    null, { sex: 'M' }).pie.map(x => x.id);
+  assert.ok(diaP({ name: 'Sentadilla con Barra', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' }).includes('wai1'),
+    '🔴 con carga la sentadilla sin peso es una aproximación legítima y se fue');
+  const sinCarga = diaP({ name: 'Sentadilla de Peso Corporal', muscle: 'piernas', type: 'Bodyweight', track: 'reps' });
+  assert.ok(!sinCarga.includes('wai1'), '🔴 la activación repite el primer ejercicio de la sesión, que va sin carga');
+  assert.ok(sinCarga.includes('wai4'), 'el hueco de la sentadilla no recibió su alterna');
 });
 
 // ══════════════════════════════════════════════════════
@@ -20986,28 +20988,29 @@ test('🔴 wc3 (90/90) fuera del calentamiento de quien declara RODILLA — dict
   const { buildWarmup } = _wuMotor();
   const ids = _wuIds;
   const pierna = [{ name: 'Prensa de Pierna', muscle: 'piernas' }, { name: 'Sentadilla Goblet', muscle: 'piernas' }];
-  // El par del día de pierna es (90/90 | isquios de pie): con desplazamiento 0 sale el 90/90.
-  // CONTROL DE DISCRIMINACIÓN: sin limitación, wc3 y wc2 SÍ están. Si este assert cayera, el de abajo
-  // aprobaría por casualidad y no por el filtro.
+  // v761 · el 90/90 y la estocada ya no están en ninguna receta (el 90/90 salió; la estocada no está en la lista
+  // aprobada): lo que la rodilla tiene que seguir sin recibir es la SENTADILLA y lo demás de su lista, y lo que cede
+  // en su lugar es la cadena que se escribió del MISMO grupo. CONTROL DE DISCRIMINACIÓN: sin limitación, la
+  // sentadilla SÍ está; si este assert cayera, el de abajo aprobaría por casualidad y no por el filtro.
   const libre = ids(buildWarmup(pierna, null, { rot: 0 }));
-  assert.ok(libre.includes('wc3') && libre.includes('wc2'), 'sin limitación el día de pierna trae el 90/90 y la estocada');
+  assert.ok(libre.includes('wai1') && libre.includes('wb1') && libre.includes('wb2'), 'sin limitación el día de pierna trae la sentadilla y los dos balanceos');
 
   const limR = parseLimitations('Rodillas desgastadas, lesión de rodilla operada').keys;
   assert.ok(limR.includes('rodilla'), 'la nota real de estas dos personas debe leerse como rodilla');
   [0, 1, 2, 3].forEach(rot => {
     const conR = ids(buildWarmup(pierna, limR, { rot }));
-    assert.ok(!conR.includes('wc3'), '🔴 wc3 (90/90) sigue llegando a quien declara rodilla: flexión profunda + rotación tibiofemoral bajo el peso del tronco');
-    assert.ok(!conR.includes('wc2'), 'wc2 debe seguir fuera con rodilla');
-    // Y lo que entra es lo que dictó Laura, no lo que quede: la estocada cede a los círculos de
-    // cadera y el par cede a los isquios de pie (`(wc3 | wr3) > wc1`).
-    assert.ok(conR.includes('wc1') && conR.includes('wr3'), 'con rodilla, la cadena del día de pierna debe dar wc1 y wr3');
-    assert.ok(conR.length >= 4, 'el calentamiento no puede quedar vacío tras filtrar');
+    ['wc3', 'wc2', 'wr2', 'wai1', 'wai2', 'wg4'].forEach(id => assert.ok(!conR.includes(id),
+      '🔴 ' + id + ' sigue llegando a quien declara rodilla: flexión profunda bajo el peso del tronco (o impacto)'));
+    // Y lo que entra es la cadena de SU grupo: la sentadilla cede a la elevación de talones y los balanceos se quedan.
+    assert.ok(conR.includes('wai4') && conR.includes('wb1') && conR.includes('wb2'), 'con rodilla, la cadena del día de pierna debe dar wai4 y los dos balanceos');
+    assert.ok(conR.length >= 5, 'el calentamiento no puede quedar vacío tras filtrar');
   });
-  // El día de glúteo A de mujer lleva el 90/90 FIJO: con rodilla cede a wc1, que ya usó la estocada,
-  // así que el hueco queda VACÍO — jamás se cae a «cualquier pieza de cadera» (Laura §2).
-  const gpa = buildWarmup([{ name: 'Hip Thrust con Barra', muscle: 'gluteo', type: 'Compuesto' }], limR, { sex: 'F' });
+  // El día de glúteo A de mujer con aductor y tobillo: la caminata con banda y el talón caen, y el hueco queda VACÍO —
+  // jamás se cae a «cualquier pieza de pie» (Laura §2). El balanceo lateral cede a los círculos de cadera, de SU grupo.
+  const gpa = buildWarmup([{ name: 'Hip Thrust con Barra', muscle: 'gluteo', type: 'Compuesto' }], ['aductor', 'tobillo'], { sex: 'F' });
   assert.strictEqual(gpa.recipe, 'GP_A', 'CONTROL · el día de glúteo no cayó en la receta A');
-  assert.deepStrictEqual(gpa.articulares.map(e => e.id), ['wt2', 'wc1'], '🔴 el hueco del 90/90 se llenó con algo que Laura no dictó');
+  assert.deepStrictEqual(gpa.pie.map(e => e.id), ['wb1', 'wc1'], '🔴 el hueco de la caminata con banda se llenó con algo que Laura no dictó');
+  assert.deepStrictEqual(gpa.piso.map(e => e.id), ['wc4', 'wag3'], '🔴 la almeja cae por aductor y su alterna es del MISMO grupo (colchoneta)');
 });
 
 test('🔴 el aviso «ojo con su zona» también en la pantalla donde se ENTRENA, no solo en el editor', () => {
@@ -21041,8 +21044,11 @@ test('🔴 el aviso «ojo con su zona» también en la pantalla donde se ENTRENA
   // solo comprueba el principio de la expresión no vigila la expresión: se nombran las DOS fuentes.
   // v721 · la rama auto-derivada suma el cardio suave: las TRES fuentes van nombradas, o un aviso que
   // dejara fuera una de ellas aprobaría igual.
-  assert.ok(/_wuItems\s*=\s*custom\s*\|\|\s*\[\s*\.\.\.\(general\?\[general\]:\[\]\)\s*,\s*\.\.\.articulares\s*,\s*\.\.\.activaciones\s*\]/.test(cuerpo),
-    'el aviso no cubre las dos ramas (lista propia del coach y auto-derivada, con su cardio suave)');
+  // v761 · las tres fuentes (la persona, el coach y la receta) entran por UNA lista, `items`, que sale de `wuElegirLista`;
+  //        el aviso se calcula sobre ESA lista. Si saliera de otra, una de las tres ramas quedaría muda.
+  assert.ok(/_wuItems\s*=\s*items\s*;/.test(cuerpo) && /const items\s*=\s*_sel\.ids\.map\(_pieza\)/.test(cuerpo)
+    && /_sel\s*=\s*wuElegirLista\(_propia,\s*_coach,\s*_autoPiezas\.map\(p=>p\.id\)\)/.test(cuerpo),
+    'el aviso no cubre las tres ramas (lo de la persona, la lista del coach y la receta, con su cardio suave)');
   // Y un aviso sin estilo es un aviso invisible.
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(/\.wu-ex-warn\{[^}]*var\(--ort\)/.test(css), '.wu-ex-warn sin tinta --ort: el aviso queda ilegible o invisible');
@@ -21106,21 +21112,22 @@ test('🔴 ningún título de sección se pinta sin ejercicios debajo, y una lis
   const i = src.indexOf('function renderWarmup(');
   const cuerpo = src.slice(i, src.indexOf('\nfunction ', i + 10));
   assert.ok(cuerpo.length > 800 && /wu-section-title/.test(cuerpo), 'CONTROL DE COBERTURA · el recorte de renderWarmup no trae su cuerpo');
-  // Cada título va dentro de la guarda de SU lista (y no de la otra, que sería el mismo defecto).
-  // v721 · el título de Movilidad lleva su margen según haya cardio suave arriba: por eso `"[^`]*`
-  // y no `">` justo detrás de la clase.
-  assert.ok(/articulares\.length\?`<div class="wu-section-title"[^`]*Movilidad/.test(cuerpo),
-    '🔴 el título de Movilidad se pinta sin comprobar que tenga ejercicios');
-  assert.ok(/general\?`<div class="wu-section-title wu-gen-title"[^`]*Cardio suave/.test(cuerpo),
-    '🔴 el título del cardio suave se pinta sin comprobar que haya cardio suave');
-  assert.ok(/activaciones\.length\?`<div class="wu-section-title"[^`]*Activación/.test(cuerpo),
-    '🔴 el título de Activación se pinta sin comprobar que tenga ejercicios');
-  // Una lista propia sin ningún id vivo NO cuenta como lista propia, y sin nada que ofrecer no hay tarjeta.
-  assert.ok(/_customVivos&&_customVivos\.length\)\?_customVivos:null/.test(cuerpo.replace(/\s/g, '')) ||
-            /const custom=\(_customVivos&&_customVivos\.length\)\?_customVivos:null/.test(cuerpo),
-    '🔴 una lista propia con 0 ids vivos vuelve a contar como lista del coach');
-  assert.ok(/if\(!total\)\{\s*con\.innerHTML='';\s*return;\s*\}/.test(cuerpo),
+  // v761 · cada grupo se pinta SOLO si su lista trae algo (un grupo vacío no se pinta) y el rótulo sale del mismo lugar para
+  // los tres. El cardio (con su «Ya vengo caliente») es parte del grupo 1, no un título suelto.
+  assert.ok(/const _wuGrupo=\(k,primero\)=>\{\s*const lista=grupos\[k\];\s*if\(!lista\.length\)\s*return '';/.test(cuerpo),
+    '🔴 un grupo del calentamiento se pinta sin comprobar que tenga ejercicios');
+  assert.ok(/WU_POS\.map\(k=>\{\s*const h=_wuGrupo\(k,_prim\)/.test(cuerpo), '🔴 el calentamiento no pinta sus tres grupos desde WU_POS (cardio → colchoneta → de pie)');
+  assert.ok(/\$\{k==='cardio'\?_wuCaliente:''\}/.test(cuerpo), '🔴 «Ya vengo caliente» salió del grupo del cardio');
+  // Una lista guardada sin ningún id vivo NO cuenta como lista (ni la del coach ni la de la persona): cae a la siguiente, y
+  // sin nada que ofrecer no hay tarjeta. EJECUTADO con las funciones puras, no leído.
+  const _lk = id => ({ id, pos: 'pie' });
+  const vivos = core.wuListaVigente(['zz1', 'zz2'], id => (id === 'wh1' ? _lk(id) : null));
+  assert.deepStrictEqual(vivos, [], '🔴 una lista con ids que ya no existen sigue contando como lista');
+  assert.strictEqual(core.wuElegirLista(vivos, vivos, ['wg2', 'wh1']).fuente, 'app', '🔴 una lista muerta tapa a la receta: tarjeta con 0/0');
+  assert.ok(/if\(!total\)\{\s*con\.innerHTML='';\s*WU_CTX=null;\s*return;\s*\}/.test(cuerpo),
     '🔴 sin un solo movimiento se sigue pintando la tarjeta (insignia que pide calentar y nada con qué)');
+  assert.ok(/wuListaVigente\(_wuCli&&_wuCli\.warmupOwn&&_wuCli\.warmupOwn\[rid\],findWarmupEx\)/.test(cuerpo) && /wuListaVigente\(CUR\.activeRoutine&&CUR\.activeRoutine\.warmup,findWarmupEx\)/.test(cuerpo),
+    '🔴 una lista guardada (del coach o de la persona) se pinta sin pasar por wuListaVigente: lo retirado saldría tal cual');
   // Y el botón de video deja de ser el último emoji crudo dentro de un control de esta tarjeta.
   assert.ok(/wu-guide-btn[\s\S]{0,320}_gmIco\('play'/.test(cuerpo),
     'el botón de «cómo se hace» no usa el icono de la marca');
@@ -21184,12 +21191,12 @@ test('🔴 el calentamiento sigue al PLAN, no al calendario (v644)', () => {
   let pares = 0;
   Object.keys(core.WU_RECIPES).forEach(code => {
     const rec = core.WU_RECIPES[code];
-    const huecos = [...rec.mov, ...rec.act, ...((rec.imp && rec.imp.huecos) || [])];
+    const huecos = [...rec.piso, ...rec.pie, ...(rec.imp || [])];
     huecos.filter(h => Array.isArray(h[0])).forEach(h => {
       pares++;
       const salen = new Set([0, 1, 2, 3].map(rot => {
         const r = core.wuResolveRecipe(code, { rot, impacto: true, lookup: id => ({ id, name: id }) });
-        return [...r.mov, ...r.act].map(s => s.id).find(id => h[0].indexOf(id) >= 0);
+        return [...r.piso, ...r.pie].map(s => s.id).find(id => h[0].indexOf(id) >= 0);
       }));
       h[0].forEach(id => assert.ok(salen.has(id), `🔴 en ${code} la alterna «${id}» no sale con ningún desplazamiento`));
     });
@@ -21201,25 +21208,28 @@ test('🔴 el MOTOR usa el desplazamiento (no basta con que el cableado se lo pa
   // 🔴 Los dos sabotajes que devolvían `pool.slice(0,2)` DENTRO de `buildWarmup` salieron VERDES:
   // los candados de al lado prueban `wuTake` y prueban que renderWarmup le pasa el desplazamiento,
   // pero ninguno probaba que el motor lo USE. Se ejecuta el motor real y se compara su SALIDA.
-  // v721 · con recetas, el desplazamiento solo mueve los PARES. El día de pierna tiene uno en la
-  // movilidad (90/90 | isquios) y otro en la activación (patada lateral | caminata con banda).
+  // v761 · con recetas, el desplazamiento solo mueve los PARES, y hay uno en cada grupo: el empuje tiene el suyo en la
+  // colchoneta (rotación torácica | gato-vaca) y el día de hombros y brazos el suyo de pie (círculos de muñeca | jalón a
+  // la cara).
   const { buildWarmup } = _wuMotor();
-  const rutina = [{ id: 'e1', name: 'Sentadilla con Barra', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' },
-                  { id: 'e2', name: 'Prensa de Pierna', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps' }];
+  const empuje = [{ id: 'e1', name: 'Press de Banca', muscle: 'pecho', type: 'Compuesto', track: 'peso_reps' }];
+  const hombros = [{ id: 'e2', name: 'Press Militar', muscle: 'hombros', type: 'Compuesto', track: 'peso_reps' }];
   const ids = w => _wuIds(w).join(',');
   // 🔴 Las DOS mitades se afirman por SEPARADO: la primera versión comparaba la lista entera y los
-  // dos sabotajes salieron VERDES, porque revertir solo la movilidad dejaba la activación rotando
+  // dos sabotajes salieron VERDES, porque revertir solo una mitad dejaba la otra rotando
   // y el resultado seguía cambiando. Un candado sobre la unión no vigila a ninguno de los dos.
-  const mov = r => buildWarmup(rutina, null, { rot: r }).articulares.map(e => e.id).join(',');
-  const act = r => buildWarmup(rutina, null, { rot: r }).activaciones.map(e => e.id).join(',');
-  assert.ok(mov(0).length > 0 && act(0).length > 0, 'el motor no devolvió calentamiento');
-  assert.notStrictEqual(mov(0), mov(1), '🔴 la MOVILIDAD devuelve lo mismo con cualquier desplazamiento: el par no rota');
-  assert.notStrictEqual(act(0), act(1), '🔴 la ACTIVACIÓN devuelve lo mismo con cualquier desplazamiento: el par no rota');
-  // 🔒 Y lo FIJO no se mueve: rotar solo cambia la pieza del par, nunca el tobillo ni la estocada.
-  [0, 1, 2].forEach(r => assert.ok(/^wt2,wc2,/.test(mov(r)), '🔴 el desplazamiento movió una pieza fija de la receta'));
-  const r0 = ids(buildWarmup(rutina, null, { rot: 0 }));
+  const piso = r => buildWarmup(empuje, null, { rot: r, sex: 'M' }).piso.map(e => e.id).join(',');
+  const pie = r => buildWarmup(hombros, null, { rot: r, sex: 'M' }).pie.map(e => e.id).join(',');
+  assert.strictEqual(buildWarmup(empuje, null, { sex: 'M' }).recipe, 'EMPUJE', 'CONTROL · la sesión no cayó en el empuje');
+  assert.strictEqual(buildWarmup(hombros, null, { sex: 'M' }).recipe, 'HOMBROS_BRAZOS', 'CONTROL · la sesión no cayó en hombros y brazos');
+  assert.ok(piso(0).length > 0 && pie(0).length > 0, 'el motor no devolvió calentamiento');
+  assert.notStrictEqual(piso(0), piso(1), '🔴 la COLCHONETA devuelve lo mismo con cualquier desplazamiento: el par no rota');
+  assert.notStrictEqual(pie(0), pie(1), '🔴 lo de PIE devuelve lo mismo con cualquier desplazamiento: el par no rota');
+  // 🔒 Y lo FIJO no se mueve: rotar solo cambia la pieza del par, nunca los círculos de brazos ni la apertura.
+  [0, 1, 2].forEach(r => assert.ok(/^wh1,wh2,wa3,/.test(pie(r)), '🔴 el desplazamiento movió una pieza fija de la receta'));
+  const r0 = ids(buildWarmup(empuje, null, { rot: 0 }));
   // 🔒 Y el control que mantiene válidos los dictámenes: sin desplazamiento, lo de siempre.
-  assert.strictEqual(ids(buildWarmup(rutina, null)), r0, '🔴 sin desplazamiento el motor ya no devuelve lo del desplazamiento 0');
+  assert.strictEqual(ids(buildWarmup(empuje, null)), r0, '🔴 sin desplazamiento el motor ya no devuelve lo del desplazamiento 0');
 });
 
 test('🔴 tercera ronda de Laura: las 6 casillas que faltaban al dejar que cualquier pieza llegue a cualquiera', () => {
@@ -25139,7 +25149,7 @@ test('🔴 v720 · «Rotación torácica sentado» salió de TODOS los calentami
     const w = buildWarmup(s, null, { sex, place, rot });
     recetas.add(w.recipe);
     _wuIds(w).forEach(id => vistos.add(id));
-    assert.ok(![w.general, ...w.articulares, ...w.activaciones].filter(Boolean).some(e => esSentado(e.name)),
+    assert.ok(![w.general, ...w.piso, ...w.pie].filter(Boolean).some(e => esSentado(e.name)),
       `🔴 la receta ${w.recipe} volvió a pedir la rotación torácica sentado`);
   }))));
   // CONTROL DE COBERTURA: se pasó por todas las recetas y la rotación del suelo sí llega a alguien.
@@ -25166,6 +25176,10 @@ const _WU_MATRIZ_LAURA = {
   wai1: ['rodilla', 'tobillo'], wai2: ['rodilla', 'tobillo', 'aductor', 'abductor'], wai3: ['lumbar'], wai4: ['tobillo'],
   wac1: ['cuello'], wac3: ['lumbar'], wa5: ['hombro', 'cuello'], wa6: ['hombro', 'cuello', 'codo', 'muneca'],
   wag1: ['aductor', 'abductor'], wag2: ['tobillo', 'aductor', 'abductor'], wag3: ['muneca'], wac4: ['muneca'], wah2: ['hombro'],
+  // v761 · las tres piezas nuevas. `wb1` hereda las casillas de `wr3` y `wb2` las de `wc5` (las que reemplazan); `wg4` SALTOS DE
+  // TIJERA es impacto y cae donde caen los saltos del entreno (las condiciones —embarazo, presión, abdomen— se afirman en
+  // el candado de las condiciones).
+  wb1: ['lumbar'], wb2: ['aductor', 'abductor'], wg4: ['rodilla', 'lumbar', 'cuello', 'tobillo', 'aductor', 'abductor'],
 };
 // Las sesiones que hacen caer el motor en cada receta, para recorrerlas todas.
 const _WU_SESIONES = [
@@ -25182,7 +25196,7 @@ const _WU_SESIONES = [
 const _wuIdsDeReceta = code => {
   const rec = core.WU_RECIPES[code];
   const ids = new Set(Object.values(core.WU_GEN_BY_PLACE).concat('wg2'));
-  [...rec.mov, ...rec.act, ...((rec.imp && rec.imp.huecos) || [])]
+  [...rec.piso, ...rec.pie, ...(rec.imp || [])]
     .forEach(h => h.forEach(x => (Array.isArray(x) ? x : [x]).forEach(id => ids.add(id))));
   return ids;
 };
@@ -25263,10 +25277,12 @@ test('🔴 v721 · candado 3 de Laura: ningún id huérfano en las listas ni en 
   Object.keys(core.WU_RECIPES).forEach(code => _wuIdsDeReceta(code).forEach(id => {
     assert.ok(lib[id], `la receta ${code} nombra «${id}», que no existe en la biblioteca`);
   }));
-  // `wg4` (cuerda) y `wf1` (gusano) no entran hasta que la app lea postparto, osteopenia y presión (Laura §3);
-  // `wr1`, `we3` y `wa2` los sacó el PO (23 y 24-oct), y con ellos salen de sus listas a mano (v642: un id que
-  // ya no existe no se pinta).
-  ['wg4', 'wf1', 'wh4', 'wh5', 'wr1', 'we3', 'wa2'].forEach(id => assert.ok(!lib[id], `🔴 «${id}» volvió a la biblioteca`));
+  // `wf1` (gusano) no entra hasta que la app lea postparto, osteopenia y presión (Laura §3); `wr1`, `we3` y `wa2` los sacó el PO
+  // (23 y 24-oct), y con ellos salen de sus listas a mano (v642: un id que ya no existe no se pinta).
+  ['wf1', 'wh4', 'wh5', 'wr1', 'we3', 'wa2'].forEach(id => assert.ok(!lib[id], `🔴 «${id}» volvió a la biblioteca`));
+  // v761 · `wg4` se REUSA, y no es la cuerda de Laura: son los saltos de tijera. La cuerda sigue sin entrar (sin dictamen).
+  assert.strictEqual(lib.wg4 && lib.wg4.name, 'Saltos de tijera', '🔴 el id wg4 cambió de pieza: el candado de Laura hablaba de la cuerda');
+  assert.ok(!Object.values(lib).some(e => /cuerda/i.test(e.name)), '🔴 volvió la cuerda de saltar sin el dictamen de Laura');
 });
 
 test('🔴 v721 · candado 4 de Laura: con varias zonas a la vez el hueco queda VACÍO, nunca se cae al grupo', () => {
@@ -25281,12 +25297,11 @@ test('🔴 v721 · candado 4 de Laura: con varias zonas a la vez el hueco queda 
   }));
   // CONTROL: con tres zonas, alguna receta TIENE que perder piezas; si ninguna pierde, no se filtró nada.
   assert.ok(menos > 0, 'CONTROL · con lumbar, rodilla y tobillo ninguna receta perdió piezas');
-  // El día de pierna con las tres (tabla de Laura §2): el tobillo en pared cede a los círculos de
-  // tobillo, la estocada a los de cadera, el par 90/90 | isquios cae entero (su `wc1` ya está puesto,
-  // así que ese hueco queda VACÍO) y la caminata con banda cede a la patada lateral. Con los dos
-  // desplazamientos: el par de la activación da lo mismo por los dos lados.
+  // v761 · el día de pierna con las tres: el balanceo adelante y atrás cae por lumbar y cede a los círculos de cadera (de SU
+  // grupo), la sentadilla cae por rodilla y tobillo y su alterna, la elevación de talones, cae por tobillo: ese hueco queda
+  // VACÍO. La colchoneta (puente y almeja) y el balanceo lateral no tienen nada que ver con esas tres zonas y se quedan.
   [0, 1].forEach(rot => assert.deepStrictEqual(_wuIds(buildWarmup([{ name: 'Prensa', muscle: 'piernas' }], lim, { sex: 'M', rot })),
-    ['wg1', 'wt1', 'wc1', 'wc4', 'wc5'],
+    ['wg1', 'wc4', 'wag1', 'wc1', 'wb2'],
     '🔴 el día de pierna con lumbar, rodilla y tobillo no da lo que dictaron las cadenas de Laura'));
 });
 
@@ -25311,7 +25326,9 @@ test('🔴 v721 · candado 7 de Laura: el filtro da EXACTAMENTE su matriz, pieza
     assert.strictEqual(core.warmupContraindicated(e, [z]), quiere,
       `🔴 «${e.id} ${e.name}» en ${z}: Laura dictó ${quiere ? '❌' : '✅/🟡'} y el filtro dice lo contrario`);
   }));
-  assert.ok(casillas >= 400, `CONTROL DE COBERTURA · solo ${casillas} casillas`);
+  // v761 · el conteo se DERIVA (las retiradas no cuentan): una constante envejecía con cada pieza que entra o sale.
+  const vivas = Object.values(WARMUP_LIBRARY).flat().filter(e => !e.retirada).length;
+  assert.ok(vivas >= 25 && casillas === vivas * _WU_ZONAS.length, `CONTROL DE COBERTURA · ${casillas} casillas para ${vivas} piezas vivas`);
 });
 
 test('v721 · el cardio suave según dónde entrena, el impacto y la dosis propia de cada receta', () => {
@@ -25322,15 +25339,21 @@ test('v721 · el cardio suave según dónde entrena, el impacto y la dosis propi
   const gen = (s, o) => buildWarmup(s, null, o).general;
   assert.strictEqual(gen(pierna, { place: 'gym' }).id, 'wg1');
   assert.strictEqual(gen(pierna, { place: 'gym' }).reps, '4 min · bici', 'el día de pierna es bici 4 minutos (Coach Pro)');
-  assert.strictEqual(gen(pierna, { place: 'casa' }).id, 'wg2');
-  assert.strictEqual(gen(pierna, { place: 'corporal' }).id, 'wg2');
+  // v761 · en casa y con el cuerpo el cardio son los saltos de tijera (2-3 min); es IMPACTO, así que cede a la marcha (`wg2`) en cuanto
+  // una zona lo excluye. CONTROL: el mismo día, con rodilla declarada, NO da los saltos.
+  assert.strictEqual(gen(pierna, { place: 'casa' }).id, 'wg4');
+  assert.strictEqual(gen(pierna, { place: 'casa' }).reps, '2-3 min');
+  assert.strictEqual(gen(pierna, { place: 'corporal' }).id, 'wg4');
+  ['rodilla', 'tobillo', 'lumbar', 'aductor', 'abductor', 'cuello', 'core_central', 'embarazo', 'presion'].forEach(z =>
+    assert.strictEqual(buildWarmup(pierna, [z], { place: 'casa' }).general.id, 'wg2', '🔴 los saltos de tijera le llegan a quien declara ' + z));
+  assert.strictEqual(buildWarmup(pierna, ['hombro'], { place: 'casa' }).general.id, 'wg4', 'CONTROL · con hombro el cardio de casa SÍ son los saltos');
   assert.strictEqual(gen(pierna, { place: 'parque' }).id, 'wg3');
   assert.strictEqual(gen(pierna, {}).id, 'wg1', 'sin lugar declarado se asume gimnasio, como el generador');
   // La dosis de la receta va en una COPIA: la pieza de la biblioteca es compartida y no se toca.
   const gpa = buildWarmup([{ name: 'Hip Thrust', muscle: 'gluteo', type: 'Compuesto' }], null, { sex: 'F' });
-  assert.strictEqual(gpa.activaciones.find(e => e.id === 'wc4').reps, '15 · 2 s arriba', 'el puente del día A lleva su pausa de 2 s (Valery)');
+  assert.strictEqual(gpa.piso.find(e => e.id === 'wc4').reps, '15 · aprieta 2 s arriba', 'el puente del día A lleva su pausa de 2 s (Valery)');
   assert.strictEqual(WARMUP_LIBRARY.activacion_gluteo.find(e => e.id === 'wc4').reps, '15 reps', '🔴 la dosis de la receta pisó la pieza de la biblioteca');
-  assert.strictEqual(buildWarmup(pierna, null, {}).activaciones.find(e => e.id === 'wc4').reps, '15 reps',
+  assert.strictEqual(buildWarmup(pierna, null, {}).piso.find(e => e.id === 'wc4').reps, '15 reps',
     '🔴 el día de pierna heredó la pausa del día de glúteo A: la dosis de una receta se le pegó a todas');
   // Impacto: el día de core y cardio con saltos suma tobillo y talones; sin saltos, no.
   const core1 = [{ name: 'Plancha', muscle: 'core' }];
@@ -25343,7 +25366,7 @@ test('v721 · el cardio suave según dónde entrena, el impacto y la dosis propi
   assert.ok(core.wuSessionImpact([{ name: 'Trote en el lugar' }]) && core.wuSessionImpact([{ name: 'Burpees' }]));
   // 🔒 El día de core de mujer NO arranca con el dead bug (Laura §3.2: la app aún no lee diástasis).
   const cc = buildWarmup(core1, null, { sex: 'F' });
-  assert.deepStrictEqual(cc.activaciones.map(e => e.id), ['wac5', 'wac4'], '🔴 el día de core de mujer volvió a poner el dead bug primero');
+  assert.deepStrictEqual(cc.piso.map(e => e.id), ['we1', 'wac4', 'wac2'], '🔴 el día de core de mujer volvió a poner el dead bug antes que el perro de caza');
 });
 
 test('🔴 v721 · «Ya vengo caliente», la línea de la aproximación y lo retirado (cableado)', () => {
@@ -25355,7 +25378,7 @@ test('🔴 v721 · «Ya vengo caliente», la línea de la aproximación y lo ret
   const cuerpo = a6.slice(i, a6.indexOf('\nfunction ', i + 10));
   assert.ok(cuerpo.length > 800 && /wu-section-title/.test(cuerpo), 'CONTROL DE COBERTURA · no se recortó renderWarmup');
   // El botón nace oculto si el cardio ya está hecho, y su ✓ y el botón son la MISMA marca.
-  assert.ok(/id="wu-caliente"[^`]*data-gen="\$\{general\.id\}"[^`]*wuYaCaliente\('\$\{general\.id\}'\)[^`]*\$\{_wuGenHecho\?' hidden':''\}/.test(cuerpo),
+  assert.ok(/id="wu-caliente"[^`]*data-gen="\$\{_cardio\.id\}"[^`]*wuYaCaliente\('\$\{_cardio\.id\}'\)[^`]*\$\{_wuGenHecho\?' hidden':''\}/.test(cuerpo),
     '🔴 «Ya vengo caliente» no marca el cardio suave o no se esconde cuando ya está hecho');
   const t = a6.slice(a6.indexOf('function wuToggle('), a6.indexOf('\nfunction ', a6.indexOf('function wuToggle(') + 10));
   assert.ok(/cal\.dataset\.gen===id\)\s*cal\.hidden=done/.test(t), '🔴 quitar el ✓ del cardio no devuelve el botón (o ponerlo no lo quita)');
@@ -25367,15 +25390,18 @@ test('🔴 v721 · «Ya vengo caliente», la línea de la aproximación y lo ret
   // La aproximación solo se nombra si la sesión trae algo con peso.
   assert.ok(/_wuAprox=\(exercises\|\|\[\]\)\.some\(e=>exTrack\(e\)==='peso_reps'\)/.test(cuerpo), 'la línea de la aproximación sale aunque no haya nada con peso');
   assert.ok(/\$\{_wuAprox\}/.test(cuerpo), 'la línea de la aproximación no se pinta');
-  // 🔴 SIN EMOJIS (el PO eligió la opción C, 24-oct): cada fila lleva su NÚMERO, corrido entre bloques, y
-  //    ninguna de las cuatro pantallas del calentamiento vuelve a pintar el ícono de la pieza.
-  assert.ok(/<div class=\"wu-ex-num\">\$\{n\}<\/div>/.test(cuerpo) && !/ex\.icon/.test(cuerpo), '🔴 la tarjeta volvió a pintar el emoji de la pieza en vez de su número');
-  assert.ok(/_nAct=_nMov\+articulares\.length/.test(cuerpo), '🔴 la numeración se reinicia en cada bloque: el calentamiento es UNA secuencia');
+  // 🔴 SIN EMOJIS (el PO eligió la opción C, 24-oct) y, desde v761, SIN el número suelto de cada fila: el orden lo dicen los
+  //    rótulos de los tres grupos («1 · CARDIO SUAVE», «2 · EN LA COLCHONETA · todo seguido», «3 · DE PIE · ya para entrenar»,
+  //    los de la maqueta aprobada). Ninguna de las pantallas del calentamiento vuelve a pintar el ícono de la pieza.
+  assert.ok(!/ex\.icon/.test(cuerpo), '🔴 la tarjeta volvió a pintar el emoji de la pieza');
+  assert.ok(/\$\{r\.n\} · \$\{r\.titulo\}\$\{r\.apunte\?/.test(cuerpo), '🔴 los grupos no llevan su número y su título: el calentamiento es UNA secuencia en tres tiempos');
+  assert.deepStrictEqual(core.WU_POS, ['cardio', 'piso', 'pie'], '🔴 cambió el orden fijo del calentamiento');
+  assert.deepStrictEqual(core.WU_POS.map(k => core.WU_POS_ROTULO[k].n + ' · ' + core.WU_POS_ROTULO[k].titulo + (core.WU_POS_ROTULO[k].apunte ? ' · ' + core.WU_POS_ROTULO[k].apunte : '')),
+    ['1 · CARDIO SUAVE', '2 · EN LA COLCHONETA · todo seguido', '3 · DE PIE · ya para entrenar'], '🔴 los rótulos de los grupos no son los de la maqueta aprobada');
   ['function renderRfWarmup(', 'function openWarmPicker(', 'function renderDetailRoutines('].forEach(f => {
     const k = a3.indexOf(f);
     assert.ok(k > 0 && !/\$\{e?x?\.icon\}/.test(a3.slice(k, a3.indexOf('\nfunction ', k + 10))), `🔴 ${f}…) volvió a pintar el emoji de la pieza`);
   });
-  assert.ok(/\.wu-ex-num\{[^}]*var\(--gl\)[^}]*var\(--gt\)/.test(css), 'el número no lleva los tokens de la marca (se perdería en un tema)');
   // Las tres que sacó el PO ya no resuelven: sus listas a mano las pierden solas.
   const { findWarmupEx } = _wuMotor();
   assert.ok(!findWarmupEx('wr1') && !findWarmupEx('we3') && !findWarmupEx('wa2'), '🔴 volvió una pieza que el PO sacó');
@@ -25942,12 +25968,15 @@ test('🔒 v727 · candado 5 · el calentamiento de las condiciones: listas, bar
   const todas = Object.values(WARMUP_LIBRARY).flat();
   const pieza = id => todas.find(p => p.id === id);
   const L = core.WARMUP_ZONE_EXCL_IDS;
-  assert.deepStrictEqual(L.core_central, ['wac1', 'we4', 'we5']);
+  // v761 · `wg4` (saltos de tijera, impacto) entra a abdomen/piso pélvico, presión y embarazo, por id.
+  assert.deepStrictEqual(L.core_central, ['wac1', 'we4', 'we5', 'wg4']);
   assert.deepStrictEqual(L.hueso, ['we5', 'wac3']);
-  assert.deepStrictEqual(L.presion, ['wa6', 'wac1']);
-  assert.deepStrictEqual(L.embarazo, ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4']);
+  assert.deepStrictEqual(L.presion, ['wa6', 'wac1', 'wg4']);
+  assert.deepStrictEqual(L.embarazo, ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4', 'wg4']);
   _COND.forEach(z => L[z].forEach(id => assert.ok(pieza(id), `${z} nombra ${id}, que no existe en la biblioteca`)));
-  assert.ok(!pieza('wf1') && !pieza('wg4'), '🔴 wf1 o wg4 entraron a la biblioteca sin pasar por las listas de las condiciones');
+  assert.ok(!pieza('wf1'), '🔴 wf1 entró a la biblioteca sin pasar por las listas de las condiciones');
+  // v761 · `wg4` SÍ entró, y entró por las listas: los saltos no le llegan a quien declara abdomen, presión ni embarazo.
+  assert.ok(pieza('wg4') && ['core_central', 'presion', 'embarazo'].every(z => L[z].includes('wg4')), '🔴 los saltos de tijera entraron sin estar en las listas de las condiciones');
   _COND.forEach(z => ['wg1', 'wg2', 'wg3', 'wa1', 'wac4'].forEach(id => assert.ok(!L[z].includes(id), `${id} no puede estar en la lista de ${z}`)));
   // La rectificación de Laura, en sus dos mitades, acoplada al texto de la pieza.
   assert.ok(!L.core_central.includes('wac2') && L.embarazo.includes('wac2'), 'el dead bug del calentamiento: fuera de embarazo, dentro de abdomen');
@@ -25957,7 +25986,7 @@ test('🔒 v727 · candado 5 · el calentamiento de las condiciones: listas, bar
     'wg1 dejó de ser el cardio suave de todas las condiciones');
 
   // ORÁCULO escrito a mano (la tabla clínica de Laura), independiente de las listas del código.
-  const PROHIBIDO = { core_central: ['wac1', 'we4', 'we5'], hueso: ['we5', 'wac3'], presion: ['wa6', 'wac1', 'we4'], embarazo: ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4'] };
+  const PROHIBIDO = { core_central: ['wac1', 'we4', 'we5', 'wg4'], hueso: ['we5', 'wac3'], presion: ['wa6', 'wac1', 'we4', 'wg4'], embarazo: ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4', 'wg4'] };
   const VIEJAS = ['rodilla', 'lumbar', 'hombro', 'aductor', 'abductor', 'cuello', 'tobillo', 'muneca', 'codo', 'pecho', 'isquios'];
   const NUEVAS = [['core_central'], ['hueso'], ['presion'], ['embarazo', 'core_central']];
   const conjuntos = [];
@@ -25965,7 +25994,7 @@ test('🔒 v727 · candado 5 · el calentamiento de las condiciones: listas, bar
   conjuntos.push([['core_central', 'presion'], []], [['core_central', 'hueso'], []], [['core_central', 'hueso', 'presion'], ['lumbar', 'rodilla']],
     [['core_central'], ['lumbar', 'rodilla', 'tobillo']], [['embarazo', 'core_central', 'presion', 'hueso'], []], [['embarazo', 'core_central'], VIEJAS]);
   const lookup = id => pieza(id) || null;
-  const ids = r => [r.gen && r.gen.id, ...r.mov.map(s => s.id), ...r.act.map(s => s.id)].filter(Boolean);
+  const ids = r => [r.gen && r.gen.id, ...r.piso.map(s => s.id), ...r.pie.map(s => s.id)].filter(Boolean);
   const barrer = () => {
     let viol = 0, casos = 0; const asc = new Set(); const sinBase = [];
     for (const code of Object.keys(core.WU_RECIPES)) for (const place of ['gym', 'casa']) for (const impacto of [false, true])
@@ -25976,7 +26005,7 @@ test('🔒 v727 · candado 5 · el calentamiento de las condiciones: listas, bar
         const got = ids(r);
         nuevas.forEach(z => got.forEach(id => { if (PROHIBIDO[z].includes(id)) viol++; }));
         got.filter(id => !ids(base).includes(id)).forEach(id => asc.add(id));
-        if (!r.gen || !r.mov.length) sinBase.push(`${code}/${place}/${nuevas}+${viejas}`);
+        if (!r.gen || !(r.piso.length + r.pie.length)) sinBase.push(`${code}/${place}/${nuevas}+${viejas}`);
       }
     return { viol, casos, asc: [...asc].sort(), sinBase };
   };
@@ -25984,13 +26013,17 @@ test('🔒 v727 · candado 5 · el calentamiento de las condiciones: listas, bar
   assert.ok(m.casos >= 12 * 2 * 2 * 50, `CONTROL DE COBERTURA · solo ${m.casos} casos`);
   assert.strictEqual(m.viol, 0, `🔴 ${m.viol} piezas prohibidas en el barrido de recetas`);
   assert.deepStrictEqual(m.sinBase.slice(0, 3), [], '🔴 una receta quedó sin cardio suave o sin movilidad');
-  assert.deepStrictEqual(m.asc, ['wah1'], `🔴 ascendió una pieza que Laura no barrió: ${m.asc.join(', ')} (clase del 20-sep)`);
+  // v761 · las que ascienden son ALTERNAS de cadena de piezas que YA tenían su casilla en la matriz de Laura: la patada atrás en
+  // cuatro apoyos (❌ solo en muñeca) cuando el puente cae por embarazo, la marcha (`wg2`, que NINGUNA zona excluye) cuando los
+  // saltos de tijera caen, y la rotación externa con banda (sin ninguna ❌) cuando el colgado cae. Pieza nueva que ascienda =
+  // pieza sin dictamen: esta lista cae y se le pregunta a Laura ANTES de tocarla.
+  assert.deepStrictEqual(m.asc, ['wag3', 'wg2', 'wh2'], `🔴 ascendió una pieza que Laura no barrió: ${m.asc.join(', ')} (clase del 20-sep)`);
   // CONTROL DE DISCRIMINACIÓN: vaciando las listas por id de las condiciones, el oráculo SÍ ve violaciones.
   const guard = {}; _COND.forEach(z => { guard[z] = L[z]; L[z] = []; });
   let ctrl;
   try { ctrl = barrer(); } finally { _COND.forEach(z => { L[z] = guard[z]; }); }
   assert.ok(ctrl.viol > 0, 'CONTROL · sin las listas por id el barrido no ve ninguna violación: no discrimina');
-  assert.deepStrictEqual(L.embarazo, ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4'], 'CONTROL · las listas no se restauraron');
+  assert.deepStrictEqual(L.embarazo, ['we5', 'wc4', 'wac2', 'wac3', 'wac5', 'wa5', 'we4', 'wg4'], 'CONTROL · las listas no se restauraron');
 });
 
 test('🔒 v727 · candado 8 · los textos: etiquetas, nada de diagnósticos ni promesas, y el criterio de PARAR', () => {
@@ -28905,6 +28938,349 @@ test('🔒 v759 · la tile de la ficha se llama «Desde el lunes» (no «Esta se
   assert.strictEqual(r.semana.hechos, 1, 'control: el lunes cuenta y el domingo anterior no (la ventana es desde el lunes, no 7 días)');
   // SABOTAJE: con la etiqueta vieja la comprobación cae
   assert.notStrictEqual(etiqueta(linea.replace('Desde el lunes', 'Esta semana')), 'Desde el lunes', '🔴 el sabotaje no cambia nada: el candado no discrimina');
+});
+
+// ══════════════════════════════════════════════════════
+// v761 · EL CALENTAMIENTO NUEVO (aprobado por el dueño el 28-nov: «calentamiento aprobado»)
+// ══════════════════════════════════════════════════════
+// Tres grupos en orden fijo (cardio → colchoneta seguida → de pie), 11 piezas raras o repetidas fuera y 3 dentro, y la
+// persona puede dejar el de la app o armar el suyo (cambiar, quitar, agregar, acomodar dentro de su grupo). Plan:
+// `docs/plan-v761-calentamiento.md`; maqueta: `DOCUMENTOS/maquetas/2026-11-28-calentamiento/`. Cada candado se probó
+// saboteando (ver el historial de la versión).
+
+// Todo lo que declara una persona: las 11 zonas más las 4 condiciones, solas y de a dos.
+const _WU761_LIMS = [[], ..._WU_ZONAS.map(z => [z]), ..._COND.map(z => [z]), ['embarazo', 'core_central'], ['rodilla', 'lumbar'], ['aductor', 'tobillo', 'hombro']];
+// Sesiones que caen en las 12 recetas (los dos sexos); la última lleva saltos para que corra el impacto.
+const _WU761_SESIONES = _WU_SESIONES.concat([[{ name: 'Press de Banca', muscle: 'pecho' }, { name: 'Jalón', muscle: 'espalda' }, { name: 'Prensa', muscle: 'piernas' }],
+  [{ name: 'Burpees', muscle: 'cardio' }, { name: 'Plancha', muscle: 'core' }]]);
+
+test('🔴 v761 · candado 1: toda receta sale en TRES grupos en orden fijo — nunca una pieza de pie antes de una de colchoneta, ni cardio que no sea la primera', () => {
+  const { buildWarmup, findWarmupEx } = _wuMotor();
+  const rank = { cardio: 0, piso: 1, pie: 2 };
+  let entregas = 0; const recetas = new Set();
+  _WU761_LIMS.forEach(lim => _WU761_SESIONES.forEach(s => ['M', 'F'].forEach(sex => ['gym', 'casa', 'parque', 'corporal'].forEach(place => [0, 1, 2].forEach(rot => {
+    const w = buildWarmup(s, lim, { sex, place, rot });
+    recetas.add(w.recipe);
+    if (w.general) assert.strictEqual(findWarmupEx(w.general.id).pos, 'cardio', `🔴 el cardio de ${w.recipe} no es una pieza de cardio`);
+    // El grupo de cada lista es EL SUYO: una receta con una pieza de pie entre las de colchoneta rompe «todo seguido».
+    w.piso.forEach(e => assert.strictEqual(findWarmupEx(e.id).pos, 'piso', `🔴 ${w.recipe} pone «${e.id}» (de pie o cardio) entre las de la colchoneta`));
+    w.pie.forEach(e => assert.strictEqual(findWarmupEx(e.id).pos, 'pie', `🔴 ${w.recipe} pone «${e.id}» (de la colchoneta o cardio) entre las de pie`));
+    // Y la secuencia que se pinta: ningún rango baja.
+    const seq = [w.general, ...w.piso, ...w.pie].filter(Boolean).map(e => rank[findWarmupEx(e.id).pos]);
+    assert.deepStrictEqual(seq, seq.slice().sort((a, b) => a - b), `🔴 ${w.recipe} no va en el orden cardio → colchoneta → de pie`);
+    assert.ok(!w.general || seq[0] === 0, 'el cardio no es el primero');
+    entregas += seq.length;
+  })))));
+  assert.strictEqual(recetas.size, Object.keys(core.WU_RECIPES).length, 'CONTROL DE COBERTURA · no se visitaron las 12 recetas');
+  assert.ok(entregas > 20000, `CONTROL DE COBERTURA · solo ${entregas} entregas`);
+  // La propiedad también se afirma SOBRE LOS DATOS (v721: se afirma, no se «corrige» al ejecutar): cada cadena de cada receta
+  // es de UN solo grupo, para que una lesión que quita la primera pieza no mezcle colchoneta y de pie.
+  let cadenas = 0;
+  Object.keys(core.WU_RECIPES).forEach(code => {
+    const rec = core.WU_RECIPES[code];
+    [['piso', rec.piso], ['pie', rec.pie], ['pie', rec.imp || []]].forEach(([pos, huecos]) => huecos.forEach(h => {
+      cadenas++;
+      h.forEach(x => (Array.isArray(x) ? x : [x]).forEach(id => assert.strictEqual(findWarmupEx(id).pos, pos,
+        `🔴 la cadena de ${code} mezcla grupos: «${id}» no es «${pos}»`)));
+    }));
+  });
+  assert.ok(cadenas >= 30, `CONTROL DE COBERTURA · solo ${cadenas} cadenas`);
+  // Una lista guardada (coach o persona) mezclada también sale en el orden fijo.
+  const mezcla = core.wuListaVigente(['wa3', 'wc4', 'wg2', 'wh1', 'we1', 'wb1'], findWarmupEx);
+  assert.deepStrictEqual(mezcla.map(id => findWarmupEx(id).pos), ['cardio', 'piso', 'piso', 'pie', 'pie', 'pie'], '🔴 una lista guardada mezclada no sale en el orden fijo');
+  assert.deepStrictEqual(mezcla, ['wg2', 'wc4', 'we1', 'wa3', 'wh1', 'wb1'], 'dentro de cada grupo se respeta el orden de la lista');
+});
+
+test('🔴 v761 · candado 2: las 11 piezas raras salen — de recetas, de «Agregar», de «Cambiar» — y una lista guardada las pinta con su reemplazo', () => {
+  const { WARMUP_LIBRARY, findWarmupEx } = _wuMotor();
+  const RETIRADAS = ['wah2', 'wh3', 'we4', 'wac5', 'wc3', 'wc5', 'wa5', 'wac3', 'wr2', 'wr3', 'wa4', 'wm2', 'wm3'];
+  // Las 8 que el dueño tachó en la maqueta + las 3 que quedaron fuera de la lista aprobada + las 2 de muñeca que solo vivían para su test.
+  assert.deepStrictEqual(Object.keys(core.WU_RETIRADAS).sort(), RETIRADAS.slice().sort(), '🔴 cambió la lista de retiradas');
+  const todas = Object.values(WARMUP_LIBRARY).flat();
+  // En las DOS direcciones: toda retirada está marcada en la biblioteca y toda marcada tiene su reemplazo.
+  RETIRADAS.forEach(id => assert.strictEqual(findWarmupEx(id).retirada, true, `🔴 «${id}» no está marcada como retirada en la biblioteca`));
+  todas.filter(e => e.retirada).forEach(e => assert.ok(core.WU_RETIRADAS[e.id], `🔴 «${e.id}» está retirada y no tiene reemplazo`));
+  Object.entries(core.WU_RETIRADAS).forEach(([viejo, nuevo]) => {
+    assert.ok(findWarmupEx(nuevo) && !findWarmupEx(nuevo).retirada, `🔴 el reemplazo de «${viejo}» («${nuevo}») no existe o también está retirado`);
+    assert.strictEqual(core.WU_RETIRADAS[nuevo], undefined, `🔴 el reemplazo de «${viejo}» es otra retirada`);
+  });
+  // Ninguna receta (ni sus alternas ni su impacto) nombra una retirada.
+  Object.keys(core.WU_RECIPES).forEach(code => _wuIdsDeReceta(code).forEach(id =>
+    assert.ok(!findWarmupEx(id).retirada, `🔴 la receta ${code} nombra la retirada «${id}»`)));
+  // Ni «Agregar» ni «Cambiar» la ofrecen, con o sin lesión.
+  const ag = core.wuOpcionesAgregar(WARMUP_LIBRARY, { ya: [], lim: null });
+  const idsAg = ['cardio', 'piso', 'pie'].flatMap(k => ag[k].map(o => o.p.id));
+  RETIRADAS.forEach(id => assert.ok(!idsAg.includes(id), `🔴 «Agregar» ofrece la retirada «${id}»`));
+  assert.strictEqual(idsAg.length, todas.filter(e => !e.retirada).length, 'CONTROL · «Agregar» debe ofrecer TODAS las vivas');
+  todas.filter(e => !e.retirada).forEach(de => core.wuOpcionesCambiar(WARMUP_LIBRARY, de.id, { ya: [de.id], lim: null }).forEach(o =>
+    assert.ok(!RETIRADAS.includes(o.p.id), `🔴 «Cambiar ${de.id}» ofrece la retirada «${o.p.id}»`)));
+  // Una lista guardada con retiradas: se pintan con su reemplazo (o desaparecen si el reemplazo ya estaba).
+  assert.deepStrictEqual(core.wuListaVigente(['wr3', 'wc3', 'wah2'], findWarmupEx), ['wb1', 'wc1', 'wa3'], '🔴 una lista vieja no se pinta con los reemplazos');
+  assert.deepStrictEqual(core.wuListaVigente(['wb1', 'wr3', 'wh1'], findWarmupEx), ['wb1', 'wh1'], '🔴 si el reemplazo ya estaba en la lista, la retirada debía solo quitarse');
+  assert.deepStrictEqual(core.wuListaVigente(['wc5', 'wz9'], findWarmupEx), ['wb2'], 'un id que ya no existe se cae');
+});
+
+test('🔴 v761 · candado 3: las 3 piezas nuevas están en la matriz de Laura y caen donde deben; los saltos de tijera son IMPACTO', () => {
+  const { WARMUP_LIBRARY, findWarmupEx, buildWarmup } = _wuMotor();
+  const L = core.WARMUP_ZONE_EXCL_IDS;
+  ['wb1', 'wb2', 'wg4'].forEach(id => assert.ok(findWarmupEx(id) && !findWarmupEx(id).retirada, `CONTROL · «${id}» no está en la biblioteca`));
+  // Heredan las casillas de las que reemplazan: wb1 las de wr3 y wb2 las de wc5, en TODAS las listas por id.
+  Object.keys(L).forEach(z => {
+    assert.strictEqual(L[z].includes('wb1'), L[z].includes('wr3'), `🔴 «wb1» no hereda en ${z} lo que tenía «wr3»`);
+    assert.strictEqual(L[z].includes('wb2'), L[z].includes('wc5'), `🔴 «wb2» no hereda en ${z} lo que tenía «wc5»`);
+  });
+  // Y caen aunque se renombren (por id, como toda casilla ❌ de Laura).
+  assert.ok(core.warmupContraindicated({ id: 'wb1', name: 'Movimiento' }, ['lumbar']), '🔴 wb1 renombrado deja de caer en lumbar');
+  ['aductor', 'abductor'].forEach(z => assert.ok(core.warmupContraindicated({ id: 'wb2', name: 'Movimiento' }, [z]), `🔴 wb2 renombrado deja de caer en ${z}`));
+  // El impacto: cae donde caen los saltos del entreno (zonas y condiciones), por id, aunque se renombre.
+  ['rodilla', 'tobillo', 'lumbar', 'aductor', 'abductor', 'cuello', 'core_central', 'embarazo', 'presion'].forEach(z =>
+    assert.ok(core.warmupContraindicated({ id: 'wg4', name: 'Movimiento' }, [z]), `🔴 los saltos de tijera renombrados dejan de caer en ${z}`));
+  // CONTROL de discriminación: no cae donde un salto no estorba (el hombro, la muñeca, el codo), y los otros dos cardios siguen sin lista.
+  ['hombro', 'muneca', 'codo', 'pecho', 'isquios'].forEach(z => assert.ok(!core.warmupContraindicated(findWarmupEx('wg4'), [z]), `🔴 los saltos de tijera caen de más en ${z}`));
+  // Es el cardio de casa y del cuerpo; y su respaldo, la marcha, queda siempre.
+  assert.strictEqual(core.WU_GEN_BY_PLACE.casa, 'wg4'); assert.strictEqual(core.WU_GEN_BY_PLACE.corporal, 'wg4');
+  assert.strictEqual(core.WU_GEN_BY_PLACE.gym, 'wg1'); assert.strictEqual(core.WU_GEN_BY_PLACE.parque, 'wg3');
+  const dia = [{ name: 'Prensa de Pierna', muscle: 'piernas' }];
+  _WU761_LIMS.forEach(lim => ['casa', 'corporal'].forEach(place => {
+    const g = buildWarmup(dia, lim, { place }).general;
+    assert.ok(g, `🔴 con ${lim.join('+') || 'nada declarado'} el cardio de ${place} quedó vacío: wg2 debía cerrar la cadena`);
+    assert.ok(!core.warmupContraindicated(g, lim), `🔴 el cardio de ${place} es contraindicado para ${lim.join('+')}`);
+  }));
+  // Los textos de las nuevas siguen la regla de Laura §5 (no invitan al final del rango; llevan dosis y video).
+  ['wb1', 'wb2', 'wg4'].forEach(id => { const e = findWarmupEx(id); assert.ok(e.desc && e.reps && e.ytQuery && !/lo m[aá]s alto posible|hasta sentir|\brelaja/i.test(e.desc), `«${id}» sin texto válido`); });
+  // Los nombres que ve la persona (los de la maqueta aprobada).
+  const NOMBRES = { wh1: 'Círculos de brazos', wh2: 'Rotación externa con banda', wa3: 'Apertura con banda', wah1: 'Jalón a la cara con banda', wa1: 'Flexión inclinada en banco',
+    wa6: 'Colgarse de la barra', wai3: 'Peso muerto sin peso', wt2: 'Tobillo a la pared', we1: 'Gato-vaca', wac4: 'Perro de caza (bird dog)', wac2: 'Dead bug',
+    wai1: 'Sentadilla con peso corporal', wc4: 'Puente de glúteo', wb1: 'Balanceo de pierna adelante y atrás', wb2: 'Balanceo de pierna lateral', wg4: 'Saltos de tijera' };
+  Object.keys(NOMBRES).forEach(id => assert.strictEqual(findWarmupEx(id).name, NOMBRES[id], `🔴 el nombre de «${id}» no es el de la maqueta`));
+  // `we5` Rollitos se queda (el dueño: «ese me gusta»), en la colchoneta y como opción de Cambiar y Agregar.
+  assert.strictEqual(findWarmupEx('we5').pos, 'piso'); assert.ok(!findWarmupEx('we5').retirada, '🔴 los rollitos salieron');
+  assert.ok(core.wuOpcionesAgregar(WARMUP_LIBRARY, {}).piso.some(o => o.p.id === 'we5'), '🔴 los rollitos no se ofrecen en «Agregar»');
+});
+
+test('🔴 v761 · las recetas son las que se aprobaron, hueco por hueco (sin lesión)', () => {
+  const { buildWarmup } = _wuMotor();
+  const ids = (s, o) => { const w = buildWarmup(s, null, o); return [w.general.id, '|', ...w.piso.map(e => e.id), '|', ...w.pie.map(e => e.id)].join(' '); };
+  const S = {
+    pierna: [{ name: 'Prensa de Pierna', muscle: 'piernas', type: 'Compuesto' }],
+    gluteo: [{ name: 'Hip Thrust con Barra', muscle: 'gluteo', type: 'Compuesto' }],
+    empuje: [{ name: 'Press de Banca', muscle: 'pecho' }], traccion: [{ name: 'Jalón', muscle: 'espalda' }],
+    tren: [{ name: 'Press de Banca', muscle: 'pecho' }, { name: 'Remo', muscle: 'espalda' }], hombros: [{ name: 'Press Militar', muscle: 'hombros' }],
+    full: [{ name: 'Press', muscle: 'pecho' }, { name: 'Prensa', muscle: 'piernas' }], core: [{ name: 'Plancha', muscle: 'core' }],
+  };
+  // rot 0: el primero de cada par.
+  assert.strictEqual(ids(S.pierna, { sex: 'M', rot: 0 }), 'wg1 | wc4 wag1 | wb1 wb2 wai1');
+  assert.strictEqual(ids(S.gluteo, { sex: 'F', rot: 0 }), 'wg1 | wc4 wag1 | wb1 wb2 wag2', 'glúteo: la caminata lateral con banda en vez de la sentadilla');
+  assert.strictEqual(ids(S.empuje, { sex: 'M', rot: 0 }), 'wg1 | we2 | wh1 wh2 wa3 wa1');
+  assert.strictEqual(ids(S.empuje, { sex: 'F', rot: 0 }), 'wg1 | we2 | wh1 wh2 wa3 wa1');
+  assert.strictEqual(ids(S.traccion, { sex: 'M', rot: 0 }), 'wg1 | we1 we2 | wh1 wa3 wah1 wa6');
+  assert.strictEqual(ids(S.tren, { sex: 'M', rot: 0 }), 'wg1 | we2 | wh1 wh2 wa3 wah1');
+  assert.strictEqual(ids(S.tren, { sex: 'F', rot: 0 }), 'wg1 | we2 | wh1 wh2 wa3 wah1');
+  assert.strictEqual(ids(S.hombros, { sex: 'M', rot: 0 }), 'wg1 | | wh1 wh2 wa3 wm1', 'hombros y brazos: sin colchoneta');
+  assert.strictEqual(ids(S.full, { sex: 'M', rot: 0 }), 'wg1 | we1 wc4 | wb1 wai1 wh1 wa3');
+  assert.strictEqual(ids(S.core, { sex: 'M', rot: 0 }), 'wg1 | we1 wac4 wac2 | wc1');
+  assert.strictEqual(ids(S.core, { sex: 'F', rot: 0 }), 'wg1 | we1 wac4 wac2 | wc1');
+  // El puente del día A lleva su pausa; el del día de pierna, no.
+  assert.strictEqual(buildWarmup(S.gluteo, null, { sex: 'F' }).piso[0].reps, '15 · aprieta 2 s arriba');
+  assert.strictEqual(buildWarmup(S.pierna, null, { sex: 'M' }).piso[0].reps, '15 reps');
+  // En casa, el cardio son los saltos de tijera (2-3 min).
+  assert.strictEqual(buildWarmup(S.pierna, null, { sex: 'M', place: 'casa' }).general.reps, '2-3 min');
+});
+
+test('🔴 v761 · candado 4: precedencia asesorado > coach > receta, y «Volver al calentamiento de la app» borra SOLO lo de la persona', () => {
+  const { findWarmupEx } = _wuMotor();
+  const auto = ['wg1', 'wc4', 'wb1'], coach = ['wg2', 'we1', 'wh1'], propia = ['wg3', 'we2', 'wa3'];
+  assert.deepStrictEqual(core.wuElegirLista(propia, coach, auto), { fuente: 'asesorado', ids: propia });
+  assert.deepStrictEqual(core.wuElegirLista([], coach, auto), { fuente: 'coach', ids: coach }, '🔴 lo de la persona vacío no puede tapar al coach');
+  assert.deepStrictEqual(core.wuElegirLista(null, [], auto), { fuente: 'app', ids: auto });
+  assert.deepStrictEqual(core.wuElegirLista(undefined, undefined, undefined), { fuente: 'app', ids: [] });
+  // «Volver…» EJECUTADO: guardar y volver con las funciones reales de app-6 y un cliente de juguete.
+  const fs = require('fs'), path = require('path');
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  const tomar = n => { const i = a6.indexOf('function ' + n + '('); assert.ok(i > 0, `no encontré ${n}`); return a6.slice(i, a6.indexOf('\n}', i) + 2); };
+  const cli = { id: 'c1', routines: [{ id: 'r1' }, { id: 'r2' }], warmup: 'intocable', warmupOwn: { r2: ['wh1'], rGone: ['wh1'] } };
+  const llamadas = []; let repintado = 0;
+  const m = new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    tomar('wuGuardarPropia') + '\n' + tomar('wuVolverApp') + '\nreturn { wuGuardarPropia, wuVolverApp };')(
+    core, { clientId: 'c1' }, { clients: [cli] }, (k, v) => llamadas.push(k), () => { repintado++; }, () => {}, { rid: 'r1', exercises: [] });
+  m.wuGuardarPropia(['wg1', 'we1', 'wh1']);
+  assert.deepStrictEqual(cli.warmupOwn.r1, ['wg1', 'we1', 'wh1'], '🔴 lo que la persona arma no queda guardado por rutina');
+  assert.deepStrictEqual(cli.warmupOwn.r2, ['wh1'], '🔴 guardar una rutina pisó la personalización de OTRA');
+  assert.strictEqual(cli.warmupOwn.rGone, undefined, 'la personalización de una rutina que ya no existe se poda');
+  assert.ok(llamadas.includes('ax_c') && repintado === 1, '🔴 no se sincroniza (ax_c) o no se repinta');
+  m.wuVolverApp();
+  assert.strictEqual(cli.warmupOwn.r1, undefined, '🔴 «Volver al calentamiento de la app» no borró lo de la persona');
+  assert.deepStrictEqual(cli.warmupOwn.r2, ['wh1'], '🔴 «Volver…» borró también lo de OTRA rutina');
+  assert.strictEqual(cli.warmup, 'intocable', '🔴 «Volver…» tocó un campo que no es de la persona');
+  // …y al volver manda lo de abajo: el coach si lo hay, la receta si no (la precedencia de arriba, sobre lo ya guardado).
+  const sel = core.wuElegirLista(core.wuListaVigente(cli.warmupOwn.r1, findWarmupEx), core.wuListaVigente(['wg2', 'wh1'], findWarmupEx), auto);
+  assert.strictEqual(sel.fuente, 'coach');
+  // Último ejercicio quitado: la persona NO se queda con la tarjeta vacía (vuelve a lo de abajo).
+  const solo = { id: 'c1', routines: [{ id: 'r1' }], warmupOwn: { r1: ['wh1'] } };
+  const m2 = new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    tomar('wuGuardarPropia') + '\nreturn { wuGuardarPropia };')(core, { clientId: 'c1' }, { clients: [solo] }, () => {}, () => {}, () => {}, { rid: 'r1', exercises: [] });
+  m2.wuGuardarPropia([]);
+  assert.strictEqual(solo.warmupOwn, undefined, '🔴 quitar el último ejercicio dejó un calentamiento vacío guardado');
+});
+
+test('🔴 v761 · candado 5: lo del asesorado vive en un campo que él SÍ puede escribir, que se sincroniza, y NO en el del coach', () => {
+  const fs = require('fs'), path = require('path');
+  // (a) El campo viaja con el perfil por la misma puerta que habits o swapLog: clientToRow copia TODA clave que no sea id/routines/password.
+  const c = { id: 'u1', name: 'Ana Prueba', warmupOwn: { r1: ['wh1', 'we1'] }, routines: [{ id: 'r1', name: 'Pierna', warmup: ['wc1'] }] };
+  const fila = core.clientToRow(c, { coachId: 'coach1' });
+  assert.deepStrictEqual(fila.profile.warmupOwn, { r1: ['wh1', 'we1'] }, '🔴 warmupOwn no viaja en el perfil: no se sincroniza');
+  assert.deepStrictEqual(fila.routines[0].warmup, ['wc1'], 'CONTROL · la lista del coach sigue en SU columna (routines)');
+  assert.strictEqual(fila.routines[0].warmupOwn, undefined, '🔴 lo de la persona se coló en las rutinas, que son del coach');
+  assert.deepStrictEqual(core.rowToClient(fila).warmupOwn, { r1: ['wh1', 'we1'] }, '🔴 ida y vuelta: lo de la persona no regresa');
+  // (b) La regla de la base del 21-nov NO lo toca: solo devuelve a lo viejo estas cinco claves del perfil.
+  const sql = fs.readFileSync(path.join(__dirname, 'supabase', 'migrations', '20261121_user_data_campos_del_coach.sql'), 'utf8');
+  const claves = (sql.match(/v_claves constant text\[\] := array\[([^\]]*)\]/) || [])[1] || '';
+  assert.ok(claves.length > 10 && claves.includes("'payments'"), 'CONTROL · no se leyeron las claves que protege la base');
+  assert.ok(!/warmupOwn/.test(claves), '🔴 la base bloquearía lo que la persona guarda: «warmupOwn» NO puede estar entre las claves del coach');
+  // (c) Y se sincroniza de verdad: la fusión de tres vías (v623) conserva lo que ella escribió aunque el coach haya tocado otra cosa en la nube.
+  const m = core.mergeProfile3({ tier: 'libre' }, { tier: 'libre', warmupOwn: { r1: ['wh1'] } }, { tier: 'premium' });
+  assert.deepStrictEqual(m, { tier: 'premium', warmupOwn: { r1: ['wh1'] } }, '🔴 la fusión pierde lo de la persona o lo del coach');
+  // (d) El coach entrenando consigo mismo: la lista blanca de su fila lo deja pasar (si no, se perdería al reabrir).
+  const yo = core.selfClientFromRow({ profile: { name: 'Coach', warmupOwn: { r9: ['wh1'] } }, routines: [] });
+  assert.deepStrictEqual(yo.warmupOwn, { r9: ['wh1'] }, '🔴 el coach pierde su calentamiento personalizado al reabrir su ficha');
+  // …y «Volver al calentamiento de la app» del coach SÍ borra: la fusión con la copia guardada (que no conoce la clave) la dejaría resucitar
+  // si la vista simplemente no la trajera, así que la vista la pisa con `{}`.
+  const guardado = { name: 'Coach', warmupOwn: { r9: ['wh1'] } };
+  const vista = core.selfClientFromRow({ profile: guardado, routines: [] });
+  assert.ok(vista.isSelf, 'CONTROL · la vista del coach no es la propia');
+  const nuevoPerfil = Object.assign({}, core.clientToRow(Object.assign({}, vista, { warmupOwn: {} }), {}).profile);
+  assert.deepStrictEqual(core.mergeOwnProfile(guardado, nuevoPerfil).warmupOwn, {}, '🔴 «Volver…» del coach resucita su calentamiento desde la copia guardada');
+  const sinClave = Object.assign({}, core.clientToRow(vista, {}).profile); delete sinClave.warmupOwn;
+  assert.ok(core.mergeOwnProfile(guardado, sinClave).warmupOwn, 'CONTROL · si la vista la dejara FALTAR, la fusión sí la resucita (por eso se pisa con {})');
+  // (e) El código de la persona NUNCA escribe `routine.warmup`: está en `wuGuardarPropia` y escribe `warmupOwn`.
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const i = a6.indexOf('function wuGuardarPropia('); const f = a6.slice(i, a6.indexOf('\n}', i) + 2);
+  assert.ok(/c\.warmupOwn\s*=\s*nuevo/.test(f) && !/\.warmup\s*=/.test(f) && !/\.routines\s*=/.test(f), '🔴 lo de la persona se guarda donde no debe');
+  assert.ok(/else if\(c\.isSelf\)\s*c\.warmupOwn=\{\}/.test(f), '🔴 «Volver…» del coach entrenando consigo mismo no pisa la copia guardada');
+  assert.ok(/sv\('ax_c',DB\.clients\)/.test(f), '🔴 lo de la persona no se manda a sincronizar (ax_c)');
+  // (f) El mapa se poda y no inventa una clave vacía.
+  assert.strictEqual(core.wuOwnConGuardado({ r1: ['wh1'] }, 'r1', null, [{ id: 'r1' }]), null, 'sin nada que guardar no se inventa un {}');
+  assert.deepStrictEqual(core.wuOwnConGuardado(null, 'r1', ['wh1'], [{ id: 'r1' }]), { r1: ['wh1'] });
+});
+
+test('🔴 v761 · candado 6: «Cambiar» ofrece primero las del MISMO grupo y nunca una contraindicada; «acomodar» no saca a una pieza de su grupo', () => {
+  const { WARMUP_LIBRARY, findWarmupEx } = _wuMotor();
+  const lookup = findWarmupEx;
+  // Cambiar «Almeja con banda» (colchoneta, glúteo): primero las de la colchoneta (las del mismo propósito antes), después las de pie, marcadas.
+  const ops = core.wuOpcionesCambiar(WARMUP_LIBRARY, 'wag1', { ya: ['wc4', 'wag1'], lim: null });
+  const pos = ops.map(o => o.pos);
+  assert.deepStrictEqual(pos, pos.slice().sort((a, b) => (a === 'piso' ? 0 : 1) - (b === 'piso' ? 0 : 1)), '🔴 «Cambiar» mezcla las de pie entre las de la colchoneta');
+  assert.strictEqual(ops[0].p.id, 'wag3', '🔴 la primera opción no es del mismo grupo y propósito (patada atrás en cuatro apoyos)');
+  assert.ok(ops.find(o => o.p.id === 'wac4' && o.mismoGrupo) && ops.find(o => o.p.id === 'wag2' && !o.mismoGrupo), 'el perro de caza es de la colchoneta y la caminata lateral va marcada como de otro grupo');
+  assert.ok(ops.findIndex(o => o.p.id === 'wac4') < ops.findIndex(o => o.p.id === 'wag2'), '🔴 una de pie salió antes que una de la colchoneta');
+  assert.ok(!ops.some(o => o.p.id === 'wc4' || o.p.id === 'wag1'), '🔴 ofrece lo que ya está en la lista o la propia pieza');
+  // Mismo propósito (lo cazó la sonda de v761 en pantalla: cambiar los círculos de brazos por la marcha dejaba DOS cardios):
+  // el cardio solo se cambia por cardio y lo demás nunca por cardio.
+  Object.values(WARMUP_LIBRARY).flat().filter(e => !e.retirada).forEach(de => {
+    const o2 = core.wuOpcionesCambiar(WARMUP_LIBRARY, de.id, { ya: [], lim: null });
+    const esC = core.wuPosDe(de) === 'cardio';
+    assert.ok(o2.length > 0, `CONTROL · «Cambiar ${de.id}» no ofrece nada`);
+    assert.ok(o2.every(o => (o.pos === 'cardio') === esC), `🔴 «Cambiar ${de.id}» (${core.wuPosDe(de)}) mezcla cardio con movilidad: ${o2.filter(o => (o.pos === 'cardio') !== esC).map(o => o.p.id)}`);
+  });
+  // Nunca una contraindicada, para ninguna zona ni condición, con cualquier pieza de partida.
+  let revisadas = 0;
+  _WU761_LIMS.filter(l => l.length).forEach(lim => Object.values(WARMUP_LIBRARY).flat().filter(e => !e.retirada).forEach(de => {
+    core.wuOpcionesCambiar(WARMUP_LIBRARY, de.id, { ya: [], lim }).forEach(o => { revisadas++; assert.ok(!core.warmupContraindicated(o.p, lim), `🔴 «Cambiar ${de.id}» le ofrece «${o.p.id}» a quien declara ${lim.join('+')}`); });
+    const ag = core.wuOpcionesAgregar(WARMUP_LIBRARY, { ya: [], lim });
+    ['cardio', 'piso', 'pie'].forEach(k => ag[k].forEach(o => assert.ok(!core.warmupContraindicated(o.p, lim), `🔴 «Agregar» le ofrece «${o.p.id}» a quien declara ${lim.join('+')}`)));
+  }));
+  assert.ok(revisadas > 2000, `CONTROL DE COBERTURA · solo ${revisadas} ofertas`);
+  // CONTROL de discriminación: sin zona, SÍ se ofrecen (si no, el filtro sería haber vaciado la lista).
+  assert.ok(core.wuOpcionesCambiar(WARMUP_LIBRARY, 'wai1', { ya: [], lim: null }).some(o => o.p.id === 'wai2'), 'CONTROL · sin lesión el desplante sí se ofrece');
+  assert.ok(!core.wuOpcionesCambiar(WARMUP_LIBRARY, 'wai1', { ya: [], lim: ['rodilla'] }).some(o => o.p.id === 'wai2'), '🔴 con rodilla se ofrece el desplante');
+  // Acomodar: una pieza solo se mueve DENTRO de su grupo, en cualquier puesto que se le pida.
+  const base = ['wg1', 'wc4', 'wag1', 'we1', 'wb1', 'wb2', 'wai1'];
+  [-5, 0, 1, 2, 3, 99].forEach(idx => ['wc4', 'wag1', 'we1', 'wb1', 'wb2', 'wai1', 'wg1'].forEach(id => {
+    const r = core.wuReordenar(base, lookup, id, idx);
+    assert.deepStrictEqual(r.slice().sort(), base.slice().sort(), `🔴 acomodar ${id} perdió o duplicó piezas`);
+    assert.deepStrictEqual(r.map(x => lookup(x).pos), base.map(x => lookup(x).pos), `🔴 acomodar ${id} lo sacó de su grupo (puesto ${idx})`);
+  }));
+  assert.deepStrictEqual(core.wuReordenar(base, lookup, 'wai1', 0), ['wg1', 'wc4', 'wag1', 'we1', 'wai1', 'wb1', 'wb2'], 'el último de pie, arrastrado al primer puesto de SU grupo');
+  assert.deepStrictEqual(core.wuReordenar(base, lookup, 'wc4', 99), ['wg1', 'wag1', 'we1', 'wc4', 'wb1', 'wb2', 'wai1'], 'pasarse del final lo deja al final de su grupo, no de la lista');
+  // Cambiar de grupo: del mismo grupo ocupa el puesto; de otro, se pasa solo al final del suyo; si ya estaba, solo se quita.
+  assert.deepStrictEqual(core.wuCambiar(base, lookup, 'wag1', 'wag3'), ['wg1', 'wc4', 'wag3', 'we1', 'wb1', 'wb2', 'wai1']);
+  assert.deepStrictEqual(core.wuCambiar(base, lookup, 'wag1', 'wag2'), ['wg1', 'wc4', 'we1', 'wb1', 'wb2', 'wai1', 'wag2'], '🔴 elegir uno de pie no lo pasó al final de «de pie»');
+  assert.deepStrictEqual(core.wuCambiar(base, lookup, 'wag1', 'wc4'), ['wg1', 'wc4', 'we1', 'wb1', 'wb2', 'wai1'], 'si el nuevo ya estaba, solo se quita el viejo');
+  assert.deepStrictEqual(core.wuAgregar(base, lookup, 'wac4'), ['wg1', 'wc4', 'wag1', 'we1', 'wac4', 'wb1', 'wb2', 'wai1'], '🔴 lo agregado no cae al final de SU grupo');
+  assert.deepStrictEqual(core.wuAgregar(base, lookup, 'wc4'), base, 'agregar lo que ya está no duplica');
+  assert.deepStrictEqual(core.wuQuitar(base, lookup, 'we1'), ['wg1', 'wc4', 'wag1', 'wb1', 'wb2', 'wai1']);
+});
+
+test('🔴 v761 · cableado: la persona tiene Cambiar, Quitar, Agregar, arrastrar y Volver; el coach tiene Cambiar y acomodar; todo pasa por las funciones puras', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const a3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const cuerpoDe = (src, f) => { const i = src.indexOf('function ' + f + '('); assert.ok(i > 0, `no encontré ${f}`); return src.slice(i, src.indexOf('\nfunction ', i + 10)); };
+  const rw = cuerpoDe(a6, 'renderWarmup');
+  // Las filas de la persona.
+  assert.ok(/wu-cambiar[^`]*wuAbrirCambiar\('\$\{ex\.id\}'\)/.test(rw), '🔴 la fila no tiene «Cambiar»');
+  assert.ok(/wu-handle[^`]*onpointerdown="wuDragIniciar\(event,'\$\{ex\.id\}'\)"/.test(rw), '🔴 la fila no tiene la manija de arrastre');
+  assert.ok(/class="wu-add"[^`]*wuAbrirAgregar\(\)/.test(rw) && /wuVolverApp\(\)/.test(rw), '🔴 faltan «Agregar ejercicio» o «Volver al calentamiento»');
+  assert.ok(/_sel\.fuente==='asesorado'\?'<button/.test(rw), '🔴 «Volver» se ofrece aunque la persona no haya personalizado');
+  assert.ok(/const _edita=!!_wuCli&&CUR\.loggedAs!=='coach'/.test(rw), '🔴 el coach mirando puede editar lo de la persona');
+  assert.ok(/data-wurow="\$\{ex\.id\}"/.test(rw) && /data-wugrp="\$\{k\}"/.test(rw), 'las filas y los grupos no llevan sus marcas: el arrastre no encuentra con quién acomodarse');
+  // La hoja y sus acciones delegan en lo puro.
+  assert.ok(/wuOpcionesCambiar\(WARMUP_LIBRARY,id,\{ya:WU_ED\.ids\(\),lim\}\)/.test(cuerpoDe(a6, 'wuAbrirCambiar')), '🔴 «Cambiar» no usa wuOpcionesCambiar con el filtro de zonas');
+  assert.ok(/wuOpcionesAgregar\(WARMUP_LIBRARY,\{ya,lim:WU_ED\.lim\(\)\}\)/.test(cuerpoDe(a6, 'wuAbrirAgregar')), '🔴 «Agregar» no usa wuOpcionesAgregar con el filtro de zonas');
+  assert.ok(/WU_ED\.set\(wuCambiar\(WU_ED\.ids\(\),findWarmupEx,viejo,nuevo\)\)/.test(cuerpoDe(a6, 'wuElegirCambio')), '🔴 elegir no usa wuCambiar');
+  assert.ok(/wuQuitar\(WU_ED\.ids\(\),findWarmupEx,id\)/.test(cuerpoDe(a6, 'wuQuitarEj')), '🔴 «Quitar este ejercicio» no usa wuQuitar');
+  assert.ok(/WU_ED\.set\(wuAgregar\(WU_ED\.ids\(\),findWarmupEx,id\)\)/.test(cuerpoDe(a6, 'wuElegirAgregar')), '🔴 «Agregar» no usa wuAgregar');
+  assert.ok(/WU_ED\.set\(wuReordenar\(WU_ED\.ids\(\),findWarmupEx,d\.id,d\.to\)\)/.test(cuerpoDe(a6, 'wuDragSoltar')), '🔴 soltar la manija no usa wuReordenar');
+  assert.ok(/wu-cambiar|Quitar este ejercicio/.test(cuerpoDe(a6, 'wuAbrirCambiar')) && /class="wus-quitar"/.test(cuerpoDe(a6, 'wuAbrirCambiar')), '🔴 la hoja «Cambiar» no trae «Quitar este ejercicio»');
+  // La hoja existe y las manijas son táctiles: sin `touch-action:none` el dedo hace scroll en vez de arrastrar.
+  assert.ok(/id="m-wusheet"/.test(html) && /id="wus-title"/.test(html) && /id="wus-body"/.test(html) && /id="wus-foot"/.test(html), '🔴 falta la hoja de Cambiar y Agregar en index.html');
+  assert.ok(/\.wu-handle\{[^}]*touch-action:none/.test(css) && /\.wu-handle\{[^}]*min-height:36px/.test(css) && /\.wu-cambiar\{[^}]*min-height:36px/.test(css), '🔴 la manija o «Cambiar» miden menos de 36 px o no capturan el dedo');
+  assert.ok(!/transition:\s*all/.test(css.slice(css.indexOf('.wu-sum{'), css.indexOf('.wu-note{'))), '🔴 transition:all en el calentamiento');
+  // El coach: Cambiar y acomodar en su editor, con los MISMOS controles, y su lista pasa por la puerta de lo vigente.
+  const rf = cuerpoDe(a3, 'renderRfWarmup');
+  assert.ok(/wuAgrupar\(items\)/.test(rf) && /WU_POS\.map\(k=>/.test(rf), '🔴 el editor del coach no pinta los tres grupos');
+  assert.ok(/wuAbrirCambiar\('\$\{ex\.id\}',_rfWarmEd\(\)\)/.test(rf) && /wuDragIniciar\(event,'\$\{ex\.id\}',_rfWarmEd\(\)\)/.test(rf), '🔴 el coach no tiene Cambiar o la manija');
+  assert.ok(/wuListaVigente\(CUR\.routineWarmup,findWarmupEx\)/.test(cuerpoDe(a3, '_effWarmIds')), '🔴 la lista del coach no pasa por wuListaVigente (saldrían las retiradas)');
+  assert.ok(/wuQuitar\(/.test(cuerpoDe(a3, 'rfWarmDel')) && /wuAgregar\(/.test(cuerpoDe(a3, 'rfWarmAdd')), '🔴 quitar o agregar del coach no respetan el grupo');
+  assert.ok(/!e\.retirada/.test(cuerpoDe(a3, 'openWarmPicker')), '🔴 el selector del coach ofrece las retiradas');
+  assert.ok(/wuListaVigente\(r\.warmup,findWarmupEx\)/.test(cuerpoDe(a3, 'renderDetailRoutines')) && /WU_POS\.map/.test(cuerpoDe(a3, 'renderDetailRoutines')), '🔴 la vista previa de la ficha no usa lo vigente ni los tres grupos');
+  // EJECUTADO: lo que el coach ve de una lista vieja guardada.
+  const i = a3.indexOf('function _effWarmIds('); const fn = a3.slice(i, a3.indexOf('\n}', i) + 2);
+  const { findWarmupEx } = _wuMotor();
+  const eff = new Function('CUR', 'wuListaVigente', 'findWarmupEx', fn + '\nreturn _effWarmIds;')({ routineWarmup: ['wr3', 'wc3', 'wh1', 'wg2'] }, core.wuListaVigente, findWarmupEx);
+  assert.deepStrictEqual(eff(), ['wg2', 'wb1', 'wc1', 'wh1'], '🔴 el editor del coach muestra una lista vieja sin reemplazos ni orden');
+});
+
+test('🔴 v761 · el lugar de las fotos: media/warmup/{id}.jpg con lista explícita, cruzada en las DOS direcciones', () => {
+  const fs = require('fs'), path = require('path');
+  const { WARMUP_IMG_IDS, warmupImgSrc, findWarmupEx } = _wuMotor();
+  assert.ok(WARMUP_IMG_IDS instanceof Set, 'CONTROL · la lista explícita no está');
+  const dir = path.join(__dirname, 'media', 'warmup');
+  const archivos = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.jpg$/i.test(f)).map(f => f.replace(/\.jpg$/i, '')) : [];
+  // Un id registrado sin archivo pinta una imagen ROTA; un archivo sin registrar es una foto invisible (v502).
+  [...WARMUP_IMG_IDS].forEach(id => { assert.ok(findWarmupEx(id), `🔴 la lista de fotos nombra «${id}», que no es una pieza`); assert.ok(archivos.includes(id), `🔴 «${id}» está en la lista y no tiene archivo media/warmup/${id}.jpg`); });
+  archivos.forEach(id => assert.ok(WARMUP_IMG_IDS.has(id), `🔴 media/warmup/${id}.jpg existe y no está en la lista: la foto no se ve`));
+  // El mecanismo, con una pieza simulada (hoy ninguna tiene foto): con foto devuelve la ruta; sin ella, vacío = se ve lo de siempre.
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  const i = a6.indexOf('function warmupImgSrc(');
+  const f = new Function('WARMUP_IMG_IDS', a6.slice(i, a6.indexOf('\n', i)) + '\nreturn warmupImgSrc;')(new Set(['wh1']));
+  assert.strictEqual(f('wh1'), 'media/warmup/wh1.jpg'); assert.strictEqual(f('wh2'), '');
+  assert.strictEqual(warmupImgSrc('wh1'), '', 'CONTROL · hoy ninguna pieza trae foto');
+  const src = sinComentarios(a6);
+  assert.ok(/img=warmupImgSrc\(ex\.id\)/.test(src) && /wuImg:warmupImgSrc\(w\.id\)/.test(src) && /exImgSrc\(ex\)\s*\|\|\s*ex\.wuImg/.test(src), '🔴 la fila o la ficha no leen la foto de la pieza');
+});
+
+test('🔴 v761 · la regla 2 de v594 sigue cubriendo TODA activación: WU_ACT_IDS es exactamente lo de los grupos «activacion_*» de la biblioteca', () => {
+  const { WARMUP_LIBRARY } = _wuMotor();
+  const reales = Object.keys(WARMUP_LIBRARY).filter(k => /^activacion_/.test(k)).flatMap(k => WARMUP_LIBRARY[k].filter(e => !e.retirada).map(e => e.id));
+  assert.deepStrictEqual([...core.WU_ACT_IDS].sort(), reales.sort(), '🔴 una pieza de activación nace fuera de la regla de «no repetir el primer ejercicio» (o sobra una)');
+  // Y la regla muerde sobre el nombre nuevo: «Flexión inclinada en banco» es un empuje.
+  assert.strictEqual(core.wuMovePattern('Flexión inclinada en banco'), 'empuje');
+  assert.strictEqual(core.wuMovePattern('Peso muerto sin peso'), 'bisagra');
 });
 
 // ══════════════════════════════════════════════════════

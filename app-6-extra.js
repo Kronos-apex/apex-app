@@ -2473,101 +2473,114 @@ const WARMUP_LIBRARY = {
   // elige cuál según dónde entrena la persona. Textos de Laura (`laura.md` §5.2): el ritmo es
   // «conversar» y cada uno trae su condición de parada.
   general:[
-    {id:'wg1',name:'Cardio suave en máquina',reps:'3-5 min',desc:'Bici o elíptica (o caminadora plana si no tienes molestia en rodillas ni tobillos), a un ritmo en que puedas conversar. El último minuto sube un poco, sin ahogarte. Si te mareas o te falta el aire, baja el ritmo.',ytQuery:'calentamiento cardio suave bicicleta estática'},
-    {id:'wg2',name:'Marcha en el lugar con brazos',reps:'3-5 min',desc:'Marcha con los brazos al ritmo. Las rodillas suben hasta la mitad del muslo, no más; pisa suave y sin saltar.',ytQuery:'marcha en el lugar calentamiento'},
-    {id:'wg3',name:'Caminata rápida',reps:'5 min',desc:'Camina a paso firme y con los brazos sueltos, en terreno plano (en banda, sin inclinación). Debes poder hablar entrecortado, no cantar.',ytQuery:'caminata rápida calentamiento'},
+    {id:'wg1',pos:'cardio',name:'Cardio suave en máquina',reps:'3-5 min',desc:'Bici o elíptica (o caminadora plana si no tienes molestia en rodillas ni tobillos), a un ritmo en que puedas conversar. El último minuto sube un poco, sin ahogarte. Si te mareas o te falta el aire, baja el ritmo.',ytQuery:'calentamiento cardio suave bicicleta estática'},
+    {id:'wg2',pos:'cardio',name:'Marcha en el lugar con brazos',reps:'3-5 min',desc:'Marcha con los brazos al ritmo. Las rodillas suben hasta la mitad del muslo, no más; pisa suave y sin saltar.',ytQuery:'marcha en el lugar calentamiento'},
+    {id:'wg3',pos:'cardio',name:'Caminata rápida',reps:'5 min',desc:'Camina a paso firme y con los brazos sueltos, en terreno plano (en banda, sin inclinación). Debes poder hablar entrecortado, no cantar.',ytQuery:'caminata rápida calentamiento'},
+    // v761 · SALTOS DE TIJERA: el cardio de quien entrena en casa o con su cuerpo. Es IMPACTO: cae por zona (rodilla, tobillo, lumbar,
+    // aductor, abductor, cuello, abdomen y piso pélvico, embarazo y presión) y su respaldo es `wg2`, la marcha.
+    {id:'wg4',pos:'cardio',name:'Saltos de tijera',reps:'2-3 min',desc:'Salta abriendo piernas y brazos a la vez y vuelve a juntarlos. Cae suave, con las rodillas apenas dobladas y a un ritmo en que puedas conversar. Si sientes molestia en rodillas, tobillos o espalda, o te falta el aire, para y marcha en el lugar.',ytQuery:'saltos de tijera jumping jacks calentamiento'},
   ],
 
   // ── MOVILIDAD ARTICULAR ──
   hombros:[
-    {id:'wh1',name:'Círculos de hombro',reps:'10 c/lado',desc:'Brazos extendidos, traza círculos amplios hacia adelante y luego hacia atrás. Siente la articulación soltarse.',ytQuery:'círculos de hombro movilidad calentamiento'},
-    {id:'wh2',name:'Rotación de manguito rotador',reps:'15 c/lado',desc:'Codo doblado 90°, gira el antebrazo hacia arriba y hacia abajo sin mover el codo. Lento y controlado.',ytQuery:'rotación de manguito rotador ejercicio calentamiento'},
+    {id:'wh1',pos:'pie',name:'Círculos de brazos',reps:'10 c/lado',desc:'Brazos extendidos, traza círculos amplios hacia adelante y luego hacia atrás. Siente la articulación soltarse.',ytQuery:'círculos de hombro movilidad calentamiento'},
+    {id:'wh2',pos:'pie',name:'Rotación externa con banda',reps:'15 c/lado',desc:'Con una banda en las manos (o sin ella) y el codo doblado a 90° pegado al costado, gira el antebrazo hacia afuera y vuelve sin mover el codo. Lento y controlado.',ytQuery:'rotación de manguito rotador ejercicio calentamiento'},
     // v721 · Laura §5.3: «hasta sentir el pecho abrirse» invitaba a ir al final del rango.
-    {id:'wh3',name:'Apertura de pecho en pared',reps:'10 reps',desc:'Apoya el antebrazo en la pared a 90°. Gira el cuerpo alejándote solo hasta donde el pecho se estire suave, sin dolor en el hombro; mantén 2 s.',ytQuery:'estiramiento apertura de pecho en pared'},
+    {id:'wh3',pos:'pie',retirada:true,name:'Apertura de pecho en pared',reps:'10 reps',desc:'Apoya el antebrazo en la pared a 90°. Gira el cuerpo alejándote solo hasta donde el pecho se estire suave, sin dolor en el hombro; mantén 2 s.',ytQuery:'estiramiento apertura de pecho en pared'},
     // 🔴 v720 · `wh4` «Rotación torácica sentado» salió por pedido del PO (23-oct): la rotación torácica
     // que se usa es la del suelo (`we2`, pool de espalda). Ninguna lista propia la tenía (0 de 12).
     // 🔴 v721 · `wh5` «Círculos de muñeca» salió: era un duplicado de `wm1` (0 listas propias la tenían).
-    {id:'wah2',name:'Deslizamiento en pared',reps:'10',desc:'De pie con la espalda cerca de la pared y el mentón recogido, codos y manos pegados a ella en «W». Sube a «Y» y baja sin arquear la espalda baja. Llega solo hasta donde los brazos sigan pegados; si el hombro molesta, no lo hagas.',ytQuery:'wall slides deslizamiento en pared hombro'},
+    {id:'wah2',pos:'pie',retirada:true,name:'Deslizamiento en pared',reps:'10',desc:'De pie con la espalda cerca de la pared y el mentón recogido, codos y manos pegados a ella en «W». Sube a «Y» y baja sin arquear la espalda baja. Llega solo hasta donde los brazos sigan pegados; si el hombro molesta, no lo hagas.',ytQuery:'wall slides deslizamiento en pared hombro'},
   ],
 
   cadera:[
-    {id:'wc1',name:'Círculos de cadera de pie',reps:'10 c/dirección',desc:'Pies separados al ancho de hombros, manos en la cadera. Traza círculos grandes con la pelvis como si movieras un hula-hoop.',ytQuery:'círculos de cadera de pie movilidad'},
+    {id:'wc1',pos:'pie',name:'Círculos de cadera de pie',reps:'10 c/dirección',desc:'Pies separados al ancho de hombros, manos en la cadera. Traza círculos grandes con la pelvis como si movieras un hula-hoop.',ytQuery:'círculos de cadera de pie movilidad'},
     // Texto corregido por Laura (2026-08-02): «rota el torso» invitaba a girar DESDE LA CINTURA.
     // El giro es torácico y la pelvis queda quieta — así es tratamiento para un lumbar, no riesgo.
-    {id:'wc2',name:'Estocada con rotación',reps:'6 c/lado',desc:'Da un paso largo al frente. En la posición de estocada, gira desde el pecho —la cadera y la pelvis quedan quietas— y lleva el brazo al techo hasta donde llegue sin dolor (o la mano en la nuca). Si la espalda baja se queja, gira menos.',ytQuery:'estocada con rotación torácica movilidad'},
+    {id:'wc2',pos:'pie',name:'Estocada con rotación',reps:'6 c/lado',desc:'Da un paso largo al frente. En la posición de estocada, gira desde el pecho —la cadera y la pelvis quedan quietas— y lleva el brazo al techo hasta donde llegue sin dolor (o la mano en la nuca). Si la espalda baja se queja, gira menos.',ytQuery:'estocada con rotación torácica movilidad'},
     // v721 · Laura §5.1: ya no es una inclinación sobre la pierna delantera (flexión lumbar con la
     // rodilla doblada a fondo y cargada) sino la transición activa que pidió Coach Pro.
-    {id:'wc3',name:'Apertura de cadera (90/90)',reps:'6 cambios',desc:'Sentado en el suelo, las dos rodillas dobladas a 90°, una delante y otra detrás, el tronco ERGUIDO. Sin apoyar las manos si puedes, gira las rodillas hacia el otro lado y cambia de posición. Despacio, sin dejar caer la rodilla hasta el suelo ni forzar. Si sientes tirón o dolor en la rodilla, la cadera o la ingle, detente.',ytQuery:'movilidad de cadera 90 90 transiciones'},
+    {id:'wc3',pos:'piso',retirada:true,name:'Apertura de cadera (90/90)',reps:'6 cambios',desc:'Sentado en el suelo, las dos rodillas dobladas a 90°, una delante y otra detrás, el tronco ERGUIDO. Sin apoyar las manos si puedes, gira las rodillas hacia el otro lado y cambia de posición. Despacio, sin dejar caer la rodilla hasta el suelo ni forzar. Si sientes tirón o dolor en la rodilla, la cadera o la ingle, detente.',ytQuery:'movilidad de cadera 90 90 transiciones'},
     // v721 · Laura §5.1: sin «al frente y atrás» (la espalda baja se arquea al llevar la pierna atrás)
     // ni «lo más alto posible» (rota la pelvis). Hasta la cadera, con apoyo.
-    {id:'wc5',name:'Patada lateral de pie',reps:'12 c/lado',desc:'De pie, una mano apoyada en la pared y el tronco erguido. Lleva la pierna estirada hacia el lado hasta la altura de la cadera (no más), sin inclinar el cuerpo ni balancearte, y vuelve con control. Primero un lado, luego el otro.',ytQuery:'patada lateral de cadera glúteo medio de pie'},
+    {id:'wc5',pos:'pie',retirada:true,name:'Patada lateral de pie',reps:'12 c/lado',desc:'De pie, una mano apoyada en la pared y el tronco erguido. Lleva la pierna estirada hacia el lado hasta la altura de la cadera (no más), sin inclinar el cuerpo ni balancearte, y vuelve con control. Primero un lado, luego el otro.',ytQuery:'patada lateral de cadera glúteo medio de pie'},
+    // v761 · los dos balanceos reemplazan a la isquios de pie (`wr3`) y a la patada lateral (`wc5`), de las más usadas. Mano
+    // apoyada y hasta donde el movimiento fluya (Laura §5.1: nada «lo más alto posible»). Heredan las zonas de las que reemplazan.
+    {id:'wb1',pos:'pie',name:'Balanceo de pierna adelante y atrás',reps:'12 por lado',desc:'De pie, con una mano apoyada en la pared o en un soporte. Balancea la pierna estirada hacia adelante y hacia atrás, suelta y con control, sin arquear la espalda baja ni inclinar el tronco. Primero un lado y luego el otro.',ytQuery:'balanceo de pierna adelante y atrás calentamiento'},
+    {id:'wb2',pos:'pie',name:'Balanceo de pierna lateral',reps:'12 por lado',desc:'De pie, con una mano apoyada en la pared o en un soporte. Balancea la pierna estirada hacia el lado hasta donde el movimiento fluya (no más alto que la cadera), sin inclinar el cuerpo. Primero un lado y luego el otro.',ytQuery:'balanceo de pierna lateral calentamiento'},
   ],
 
   rodillas:[
-    {id:'wr2',name:'Sentadilla de movilidad lenta',reps:'10 reps',desc:'Baja la sentadilla muy despacio (4 segundos bajando, 4 subiendo). Sin peso. El objetivo es movilidad, no fuerza.',ytQuery:'sentadilla profunda movilidad lenta sin peso'},
+    {id:'wr2',pos:'pie',retirada:true,name:'Sentadilla de movilidad lenta',reps:'10 reps',desc:'Baja la sentadilla muy despacio (4 segundos bajando, 4 subiendo). Sin peso. El objetivo es movilidad, no fuerza.',ytQuery:'sentadilla profunda movilidad lenta sin peso'},
     // v721 · Laura §5.3: «hasta sentir el estiramiento» invitaba a ir al final del rango.
-    {id:'wr3',name:'Movilidad de isquiotibiales de pie',reps:'10 c/lado',desc:'De pie, extiende una pierna al frente apoyando el talón. Lleva la cadera atrás con la espalda larga, sin redondearla ni rebotar. Si hormiguea o tira, detente.',ytQuery:'movilidad de isquiotibiales de pie talón'},
+    {id:'wr3',pos:'pie',retirada:true,name:'Movilidad de isquiotibiales de pie',reps:'10 c/lado',desc:'De pie, extiende una pierna al frente apoyando el talón. Lleva la cadera atrás con la espalda larga, sin redondearla ni rebotar. Si hormiguea o tira, detente.',ytQuery:'movilidad de isquiotibiales de pie talón'},
   ],
 
   tobillos:[
-    {id:'wt1',name:'Círculos de tobillo',reps:'10 c/dirección',desc:'Sentado o de pie, levanta un pie y traza círculos amplios con el tobillo. Lento y completo. Cambia dirección y luego repite con el otro pie.',ytQuery:'círculos de tobillo movilidad calentamiento'},
-    {id:'wt2',name:'Movilidad tobillo en pared',reps:'10 c/lado',desc:'De pie frente a la pared a unos 10 cm. Dobla la rodilla hacia adelante intentando tocar la pared sin levantar el talón; la rodilla va en línea con el segundo dedo del pie. Aumenta la distancia progresivamente.',ytQuery:'movilidad de tobillo en pared dorsiflexión'},
+    {id:'wt1',pos:'pie',name:'Círculos de tobillo',reps:'10 c/dirección',desc:'Sentado o de pie, levanta un pie y traza círculos amplios con el tobillo. Lento y completo. Cambia dirección y luego repite con el otro pie.',ytQuery:'círculos de tobillo movilidad calentamiento'},
+    {id:'wt2',pos:'pie',name:'Tobillo a la pared',reps:'10 c/lado',desc:'De pie frente a la pared a unos 10 cm. Dobla la rodilla hacia adelante intentando tocar la pared sin levantar el talón; la rodilla va en línea con el segundo dedo del pie. Aumenta la distancia progresivamente.',ytQuery:'movilidad de tobillo en pared dorsiflexión'},
   ],
 
   munecas:[
-    {id:'wm1',name:'Círculos de muñeca',reps:'10 c/dirección',desc:'Entrelaza los dedos y traza círculos amplios con ambas muñecas. Lento y completo en ambas direcciones.',ytQuery:'círculos de muñeca calentamiento'},
-    {id:'wm2',name:'Estiramiento extensor de muñeca',reps:'30 seg c/lado',desc:'Extiende el brazo al frente, dobla la muñeca hacia abajo, jala los dedos suavemente con la otra mano. Mantén 30 segundos.',ytQuery:'estiramiento extensor de muñeca antebrazo'},
-    {id:'wm3',name:'Estiramiento flexor de muñeca',reps:'30 seg c/lado',desc:'Extiende el brazo, dobla la muñeca hacia arriba, jala los dedos hacia ti con la otra mano. Sientes el antebrazo interior.',ytQuery:'estiramiento flexor de muñeca antebrazo'},
+    {id:'wm1',pos:'pie',name:'Círculos de muñeca',reps:'10 c/dirección',desc:'Entrelaza los dedos y traza círculos amplios con ambas muñecas. Lento y completo en ambas direcciones.',ytQuery:'círculos de muñeca calentamiento'},
+    {id:'wm2',pos:'pie',retirada:true,name:'Estiramiento extensor de muñeca',reps:'30 seg c/lado',desc:'Extiende el brazo al frente, dobla la muñeca hacia abajo, jala los dedos suavemente con la otra mano. Mantén 30 segundos.',ytQuery:'estiramiento extensor de muñeca antebrazo'},
+    {id:'wm3',pos:'pie',retirada:true,name:'Estiramiento flexor de muñeca',reps:'30 seg c/lado',desc:'Extiende el brazo, dobla la muñeca hacia arriba, jala los dedos hacia ti con la otra mano. Sientes el antebrazo interior.',ytQuery:'estiramiento flexor de muñeca antebrazo'},
   ],
 
   espalda:[
     // v721 · Laura §5.1: fuera «masajeando y descomprimiendo» (una promesa terapéutica falsa) y
     // «rueda sobre la columna». Solo para listas a mano: ninguna receta la usa.
-    {id:'we5',name:'Rollitos sobre colchoneta',reps:'8',desc:'Acostado boca arriba sobre una colchoneta gruesa, abraza las rodillas y balancéate unos centímetros adelante y atrás, sin llegar a apoyar el cuello. Lento. Si sientes dolor o presión en la espalda o el cuello, detente.',ytQuery:'rollitos sobre colchoneta descompresión espalda baja'},
-    {id:'we1',name:'Cat-Cow (Gato-Vaca)',reps:'10 reps',desc:'En cuatro patas. Alterna entre arquear la espalda hacia arriba (gato) y hundirla hacia abajo (vaca). 1 segundo en cada posición.',ytQuery:'ejercicio gato vaca cat cow movilidad columna'},
-    {id:'we2',name:'Rotación torácica en el suelo',reps:'8 c/lado',desc:'Acostado de lado con rodillas dobladas. Extiende los brazos al frente. Rota el brazo de arriba hacia atrás abriendo el pecho. La cadera no se mueve.',ytQuery:'rotación torácica en el suelo movilidad'},
+    {id:'we5',pos:'piso',name:'Rollitos sobre colchoneta',reps:'8',desc:'Acostado boca arriba sobre una colchoneta gruesa, abraza las rodillas y balancéate unos centímetros adelante y atrás, sin llegar a apoyar el cuello. Lento. Si sientes dolor o presión en la espalda o el cuello, detente.',ytQuery:'rollitos sobre colchoneta descompresión espalda baja'},
+    {id:'we1',pos:'piso',name:'Gato-vaca',reps:'10 reps',desc:'En cuatro patas. Alterna entre arquear la espalda hacia arriba (gato) y hundirla hacia abajo (vaca). 1 segundo en cada posición.',ytQuery:'ejercicio gato vaca cat cow movilidad columna'},
+    {id:'we2',pos:'piso',name:'Rotación torácica en el suelo',reps:'8 c/lado',desc:'Acostado de lado con rodillas dobladas. Extiende los brazos al frente. Rota el brazo de arriba hacia atrás abriendo el pecho. La cadera no se mueve.',ytQuery:'rotación torácica en el suelo movilidad'},
     // v721 · Laura §5.3: «los brazos no se doblan» pedía bloquear el codo. Y los dos rótulos estaban
     // al revés: bajar el pecho entre los hombros es juntar los omóplatos (retracción), empujar el
     // suelo es separarlos (protracción).
-    {id:'we4',name:'Plancha de hombros',reps:'10 reps',desc:'En posición de lagartija alta, con los codos estirados pero sin bloquearlos, el abdomen firme y la cadera en línea. Deja que el pecho baje entre los hombros juntando los omóplatos (retracción) y luego empuja el suelo para separarlos (protracción).',ytQuery:'protracción retracción escapular plancha tutorial'},
+    {id:'we4',pos:'piso',retirada:true,name:'Plancha de hombros',reps:'10 reps',desc:'En posición de lagartija alta, con los codos estirados pero sin bloquearlos, el abdomen firme y la cadera en línea. Deja que el pecho baje entre los hombros juntando los omóplatos (retracción) y luego empuja el suelo para separarlos (protracción).',ytQuery:'protracción retracción escapular plancha tutorial'},
   ],
 
   // ── ACTIVACIÓN ──
   activacion_superior:[
     // v721 · Laura §5.3: Valery la usa inclinada; el texto da las tres alturas y la condición.
-    {id:'wa1',name:'Lagartija inclinada',reps:'10–15 reps',desc:'Manos en una pared o un banco (cuanto más alto, más fácil) o en el suelo si ya es fácil. Cuerpo recto de cabeza a talones; baja el pecho al apoyo y sube. La espalda baja no se hunde.',ytQuery:'flexiones inclinadas en banco principiantes'},
-    {id:'wa3',name:'Band pull-apart / apertura con banda',reps:'15 reps',desc:'Sostén una banda o toalla con los brazos extendidos al frente. Jala los extremos hacia afuera hasta los lados, con los hombros lejos de las orejas. Aprieta la espalda alta.',ytQuery:'band pull apart apertura con banda tutorial'},
-    {id:'wa4',name:'Balanceo de brazos cruzados',reps:'15 reps',desc:'Balancéa los brazos abiertos y luego crúzalos frente al pecho. Alterna cuál brazo queda por encima. Calienta la articulación del hombro.',ytQuery:'balanceo de brazos calentamiento hombros'},
-    {id:'wa5',name:'Elevaciones en Y y T',reps:'8 de cada una',desc:'Boca abajo con la frente apoyada (en la colchoneta o con el pecho sobre un banco inclinado), sin peso. Con el cuello largo, levanta los brazos en Y y bájalos; luego en T, con los pulgares arriba. El pecho no se despega del apoyo. Si el hombro o el cuello molestan, no lo hagas.',ytQuery:'elevaciones Y T boca abajo hombro'},
-    {id:'wa6',name:'Colgado activo en barra',reps:'2 × 15-20 s',desc:'Cuélgate con las manos al ancho de los hombros y los brazos estirados. Baja los hombros lejos de las orejas sin doblar los codos y respira normal, sin aguantar el aire. Si no llegas, deja los pies apoyados en el suelo o en un banco. Suelta si el hombro, el codo o la mano molestan.',ytQuery:'colgado activo escapular en barra'},
+    {id:'wa1',pos:'pie',name:'Flexión inclinada en banco',reps:'10–15 reps',desc:'Manos en una pared o un banco (cuanto más alto, más fácil) o en el suelo si ya es fácil. Cuerpo recto de cabeza a talones; baja el pecho al apoyo y sube. La espalda baja no se hunde.',ytQuery:'flexiones inclinadas en banco principiantes'},
+    {id:'wa3',pos:'pie',name:'Apertura con banda',reps:'15 reps',desc:'Sostén una banda o toalla con los brazos extendidos al frente. Jala los extremos hacia afuera hasta los lados, con los hombros lejos de las orejas. Aprieta la espalda alta.',ytQuery:'band pull apart apertura con banda tutorial'},
+    {id:'wa4',pos:'pie',retirada:true,name:'Balanceo de brazos cruzados',reps:'15 reps',desc:'Balancéa los brazos abiertos y luego crúzalos frente al pecho. Alterna cuál brazo queda por encima. Calienta la articulación del hombro.',ytQuery:'balanceo de brazos calentamiento hombros'},
+    {id:'wa5',pos:'piso',retirada:true,name:'Elevaciones en Y y T',reps:'8 de cada una',desc:'Boca abajo con la frente apoyada (en la colchoneta o con el pecho sobre un banco inclinado), sin peso. Con el cuello largo, levanta los brazos en Y y bájalos; luego en T, con los pulgares arriba. El pecho no se despega del apoyo. Si el hombro o el cuello molestan, no lo hagas.',ytQuery:'elevaciones Y T boca abajo hombro'},
+    {id:'wa6',pos:'pie',name:'Colgarse de la barra',reps:'2 × 15-20 s',desc:'Cuélgate con las manos al ancho de los hombros y los brazos estirados. Baja los hombros lejos de las orejas sin doblar los codos y respira normal, sin aguantar el aire. Si no llegas, deja los pies apoyados en el suelo o en un banco. Suelta si el hombro, el codo o la mano molestan.',ytQuery:'colgado activo escapular en barra'},
     // Solo como alterna (Laura §2): es la única de espalda alta que sirve a la vez con hombro, cuello y muñeca.
-    {id:'wah1',name:'Jalón facial liviano con banda',reps:'12-15',desc:'Banda a la altura de la cara. Jala hacia la nariz abriendo los codos a los lados, con los hombros lejos de las orejas. Liviano: si la banda te hace subir los hombros, es demasiado dura.',ytQuery:'face pull con banda calentamiento'},
+    {id:'wah1',pos:'pie',name:'Jalón a la cara con banda',reps:'12-15',desc:'Banda a la altura de la cara. Jala hacia la nariz abriendo los codos a los lados, con los hombros lejos de las orejas. Liviano: si la banda te hace subir los hombros, es demasiado dura.',ytQuery:'face pull con banda calentamiento'},
   ],
 
   // v721 · LA ACTIVACIÓN DE GLÚTEO, que no existía: ningún día de glúteo la traía (Valery). El puente
   // pasa aquí desde `cadera`: en las recetas va como activación, no como movilidad.
   activacion_gluteo:[
-    {id:'wc4',name:'Puente de glúteo activación',reps:'15 reps',desc:'Acuéstate boca arriba, rodillas dobladas. Sube las caderas apretando el glúteo hasta que hombros, cadera y rodillas queden en línea recta, sin arquear la espalda baja. Aguanta 1 s arriba. Baja lento. Exhala al subir.',ytQuery:'puente de glúteo activación tutorial'},
-    {id:'wag1',name:'Almeja con banda',reps:'12 c/lado',desc:'Acuéstate de lado con la cabeza sobre el brazo o una almohada, las rodillas dobladas y la banda sobre ellas. Abre la rodilla de arriba sin que la cadera ruede hacia atrás. Despacio. Si duele la ingle o la cadera, detente.',ytQuery:'almeja con banda clamshell glúteo medio'},
-    {id:'wag2',name:'Caminata lateral con banda',reps:'10 pasos c/lado',desc:'Banda sobre las rodillas (nunca en los tobillos), rodillas apenas dobladas —un cuarto de sentadilla— y el tronco erguido. Da pasos cortos de lado manteniendo la tensión; las rodillas no se cierran ni se van hacia adentro.',ytQuery:'caminata lateral con banda glúteo'},
-    {id:'wag3',name:'Patada atrás en cuatro apoyos',reps:'10 c/lado',desc:'En cuatro apoyos, con una toalla doblada bajo las rodillas, lleva una pierna doblada hacia atrás y arriba apretando el glúteo, solo hasta que el muslo quede en línea con la espalda. La espalda no se arquea y la cadera no gira.',ytQuery:'patada de glúteo en cuatro apoyos'},
+    {id:'wc4',pos:'piso',name:'Puente de glúteo',reps:'15 reps',desc:'Acuéstate boca arriba, rodillas dobladas. Sube las caderas apretando el glúteo hasta que hombros, cadera y rodillas queden en línea recta, sin arquear la espalda baja. Aguanta 1 s arriba. Baja lento. Exhala al subir.',ytQuery:'puente de glúteo activación tutorial'},
+    {id:'wag1',pos:'piso',name:'Almeja con banda',reps:'12 c/lado',desc:'Acuéstate de lado con la cabeza sobre el brazo o una almohada, las rodillas dobladas y la banda sobre ellas. Abre la rodilla de arriba sin que la cadera ruede hacia atrás. Despacio. Si duele la ingle o la cadera, detente.',ytQuery:'almeja con banda clamshell glúteo medio'},
+    {id:'wag2',pos:'pie',name:'Caminata lateral con banda',reps:'10 pasos c/lado',desc:'Banda sobre las rodillas (nunca en los tobillos), rodillas apenas dobladas —un cuarto de sentadilla— y el tronco erguido. Da pasos cortos de lado manteniendo la tensión; las rodillas no se cierran ni se van hacia adentro.',ytQuery:'caminata lateral con banda glúteo'},
+    {id:'wag3',pos:'piso',name:'Patada atrás en cuatro apoyos',reps:'10 c/lado',desc:'En cuatro apoyos, con una toalla doblada bajo las rodillas, lleva una pierna doblada hacia atrás y arriba apretando el glúteo, solo hasta que el muslo quede en línea con la espalda. La espalda no se arquea y la cadera no gira.',ytQuery:'patada de glúteo en cuatro apoyos'},
   ],
 
   activacion_inferior:[
-    {id:'wai1',name:'Sentadilla con peso corporal',reps:'15 reps',desc:'Sentadilla sin peso. Foco en profundidad y control. Prepara la rodilla, la cadera y el tobillo para la carga.',ytQuery:'sentadilla peso corporal técnica principiantes'},
-    {id:'wai2',name:'Desplante alterno',reps:'10 c/lado',desc:'Zancadas alternas sin peso. Activa el cuádricep y el glúteo de manera controlada.',ytQuery:'desplantes zancadas peso corporal tutorial'},
-    {id:'wai3',name:'Peso muerto con peso corporal',reps:'10 reps',desc:'Inclinación de cadera sin barra, con las manos en los muslos. Practica la bisagra de cadera y activa el femoral.',ytQuery:'bisagra de cadera peso muerto sin peso técnica'},
-    {id:'wai4',name:'Elevación de talones bilateral',reps:'15 reps',desc:'Sube de puntillas despacio y baja lento. Activa la pantorrilla y el tendón de Aquiles antes de la carga.',ytQuery:'elevación de talones pantorrilla de pie'},
+    {id:'wai1',pos:'pie',name:'Sentadilla con peso corporal',reps:'15 reps',desc:'Sentadilla sin peso. Foco en profundidad y control. Prepara la rodilla, la cadera y el tobillo para la carga.',ytQuery:'sentadilla peso corporal técnica principiantes'},
+    {id:'wai2',pos:'pie',name:'Desplante alterno',reps:'10 c/lado',desc:'Zancadas alternas sin peso. Activa el cuádricep y el glúteo de manera controlada.',ytQuery:'desplantes zancadas peso corporal tutorial'},
+    {id:'wai3',pos:'pie',name:'Peso muerto sin peso',reps:'10 reps',desc:'Inclinación de cadera sin barra, con las manos en los muslos. Practica la bisagra de cadera y activa el femoral.',ytQuery:'bisagra de cadera peso muerto sin peso técnica'},
+    {id:'wai4',pos:'pie',name:'Elevación de talones bilateral',reps:'15 reps',desc:'Sube de puntillas despacio y baja lento. Activa la pantorrilla y el tendón de Aquiles antes de la carga.',ytQuery:'elevación de talones pantorrilla de pie'},
   ],
 
   activacion_core:[
-    {id:'wac1',name:'Plancha isométrica corta',reps:'3 × 20 seg',desc:'Plancha frontal en antebrazos. Aprieta abdomen, glúteo y quads al mismo tiempo. 20 segundos, 3 veces. Respira; no aguantes el aire.',ytQuery:'cómo hacer plancha abdominal correctamente'},
-    {id:'wac2',name:'Deadbug',reps:'8 c/lado',desc:'Acostado boca arriba, brazos al techo, rodillas 90°. Extiende el brazo derecho y la pierna izquierda al mismo tiempo. Espalda pegada al suelo. Exhala al extender. Si ves un bulto en el centro del abdomen, detente.',ytQuery:'dead bug ejercicio core tutorial'},
-    {id:'wac3',name:'Rotación de cadera tumbado',reps:'8 c/lado',desc:'Acostado, rodillas juntas al pecho. Deja caer ambas rodillas a un lado y vuelve al centro. Espalda pegada al suelo. Activa oblicuos.',ytQuery:'rotación de columna tumbado movilidad lumbar'},
-    {id:'wac4',name:'Perro de caza (bird dog)',reps:'8 c/lado',desc:'En cuatro apoyos (toalla bajo las rodillas; puños o antebrazos si la muñeca molesta), estira un brazo al frente hasta la altura del hombro y la pierna contraria hacia atrás hasta alinearla con el tronco, sin mover la cadera. 2 s arriba y vuelve. Cambia de lado.',ytQuery:'bird dog perro de caza ejercicio'},
-    {id:'wac5',name:'Respiración 360°',reps:'5 respiraciones',desc:'Acuéstate boca arriba, rodillas dobladas, manos sobre las costillas. Inhala por la nariz: las costillas se abren a los lados y hacia atrás. Exhala largo por la boca soltando todo el aire. Sin forzar ni aguantar el aire.',ytQuery:'respiración 360 diafragmática costillas'},
+    {id:'wac1',pos:'piso',name:'Plancha isométrica corta',reps:'3 × 20 seg',desc:'Plancha frontal en antebrazos. Aprieta abdomen, glúteo y quads al mismo tiempo. 20 segundos, 3 veces. Respira; no aguantes el aire.',ytQuery:'cómo hacer plancha abdominal correctamente'},
+    {id:'wac2',pos:'piso',name:'Dead bug',reps:'8 c/lado',desc:'Acostado boca arriba, brazos al techo, rodillas 90°. Extiende el brazo derecho y la pierna izquierda al mismo tiempo. Espalda pegada al suelo. Exhala al extender. Si ves un bulto en el centro del abdomen, detente.',ytQuery:'dead bug ejercicio core tutorial'},
+    {id:'wac3',pos:'piso',retirada:true,name:'Rotación de cadera tumbado',reps:'8 c/lado',desc:'Acostado, rodillas juntas al pecho. Deja caer ambas rodillas a un lado y vuelve al centro. Espalda pegada al suelo. Activa oblicuos.',ytQuery:'rotación de columna tumbado movilidad lumbar'},
+    {id:'wac4',pos:'piso',name:'Perro de caza (bird dog)',reps:'8 c/lado',desc:'En cuatro apoyos (toalla bajo las rodillas; puños o antebrazos si la muñeca molesta), estira un brazo al frente hasta la altura del hombro y la pierna contraria hacia atrás hasta alinearla con el tronco, sin mover la cadera. 2 s arriba y vuelve. Cambia de lado.',ytQuery:'bird dog perro de caza ejercicio'},
+    {id:'wac5',pos:'piso',retirada:true,name:'Respiración 360°',reps:'5 respiraciones',desc:'Acuéstate boca arriba, rodillas dobladas, manos sobre las costillas. Inhala por la nariz: las costillas se abren a los lados y hacia atrás. Exhala largo por la boca soltando todo el aire. Sin forzar ni aguantar el aire.',ytQuery:'respiración 360 diafragmática costillas'},
   ],
 };
+
+// v761 · FOTOS DE LAS PIEZAS: el lugar ya está listo. Una pieza con foto va en esta lista EXPLÍCITA (como `EX_IMG_IDS`) y su
+// archivo es `media/warmup/{id}.jpg`; la fila y la ficha la muestran. Hoy ninguna tiene (llegan en otra versión) y se ve
+// lo de siempre. 🔒 La lista y la carpeta se afirman en las DOS direcciones: un id sin archivo pinta una imagen rota.
+const WARMUP_IMG_IDS=new Set([]);
+function warmupImgSrc(id){ return WARMUP_IMG_IDS.has(id)?'media/warmup/'+id+'.jpg':''; }
 
 // Arma el calentamiento de una sesión: UNA RECETA por tipo de entrenamiento (v721). La receta, sus
 // cadenas de alternas y las dos reglas de v594 viven PURAS en avi-core (`wuRecipeCode`,
@@ -2593,9 +2606,9 @@ function buildWarmup(exercises,limKeys,opts){
   // del cardio suave): se pinta esa sin tocar la pieza de la biblioteca, que es compartida.
   const pieza=s=>{ const ex=findWarmupEx(s.id); return (ex&&s.reps)?Object.assign({},ex,{reps:s.reps}):ex; };
   const general=r.gen?pieza(r.gen):null;
-  const articulares=r.mov.map(pieza).filter(Boolean);
-  const activaciones=r.act.map(pieza).filter(Boolean);
-  return {sessionLabel:r.label,recipe:r.code,general,articulares,activaciones};
+  const piso=r.piso.map(pieza).filter(Boolean);
+  const pie=r.pie.map(pieza).filter(Boolean);
+  return {sessionLabel:r.label,recipe:r.code,general,piso,pie};
 }
 // Lo que el motor necesita saber de la persona y del plan, en UN sitio: lo usan la pantalla donde
 // se entrena y el editor del coach, y si cada uno lo armara por su lado acabarían enseñando dos
@@ -2658,12 +2671,19 @@ function updateWarmupProgress(){
   }
 }
 
+// v761 · lo que la pantalla del calentamiento necesita para editarse sin volver a pedirlo: la sesión que se está
+// calentando, la lista vigente y las zonas de la persona. Lo arma `renderWarmup` en cada pintada.
+let WU_CTX=null;
+// Quién está entrenando y su rutina GUARDADA (nunca la que ya adaptó el ánimo: ver `wuRotForRoutine`).
+function _wuClienteActual(){
+  return (typeof DB!=='undefined'&&DB.clients)?DB.clients.find(x=>x.id===CUR.clientId)||null:null;
+}
 function renderWarmup(exercises){
   const con=document.getElementById('wu-wrap');
   if(!con)return;
   const rid=CUR.activeRoutine&&CUR.activeRoutine.id;
   // Limitaciones del asesorado que está entrenando → el calentamiento auto-derivado las respeta.
-  const _wuCli=(typeof DB!=='undefined'&&DB.clients)?DB.clients.find(x=>x.id===CUR.clientId):null;
+  const _wuCli=_wuClienteActual();
   // `limitationsFor` (no `parseLimitations`): el calentamiento respeta TAMBIÉN el dolor que la
   // persona reportó, no solo lo que escribió el coach. Es la ventana que quedó abierta en v424
   // con otra cara — entonces el calentamiento ignoraba las notas; hasta hoy ignoraba el dolor.
@@ -2674,22 +2694,28 @@ function renderWarmup(exercises){
   // guardada (un entrenamiento rápido, una rutina elegida a mano), se usa la que se está entrenando.
   const _wuRutId=CUR.activeRoutine&&CUR.activeRoutine.id;
   const _wuGuardada=(_wuCli&&(_wuCli.routines||[]).find(r=>r&&r.id===_wuRutId))||CUR.activeRoutine;
-  const {sessionLabel,general,articulares,activaciones}=buildWarmup(exercises,_wuLim,wuOptsFor(_wuCli,_wuGuardada));
-  // Calentamiento EDITABLE por el coach: si la rutina trae una lista propia (routine.warmup),
-  // se usa esa (lista plana); si no, se auto-deriva (movilidad + activación). Editable 2026-06-23.
-  const customIds=(CUR.activeRoutine&&CUR.activeRoutine.warmup)||null;
-  // 🔒 v642 · Una lista propia que NO RESUELVE NINGÚN id se trata como si no existiera. `findWarmupEx`
-  // devuelve undefined para un id que ya no está en la biblioteca (hoy no pasa: los 49 ids en uso
-  // existen los 49), y sin esto el `filter(Boolean)` dejaba un array VACÍO que seguía contando como
-  // «lista del coach»: tarjeta con «0/0», cuerpo en blanco y la insignia naranja que NUNCA pasa a
-  // verde, porque `updateWarmupProgress` con total 0 cae al `else`. Un camino sin salida. Caer al
-  // auto-derivado es además lo que el propio editor promete («Sin movimientos — la app auto-sugiere»).
-  const _customVivos=(customIds&&customIds.length)?customIds.map(id=>findWarmupEx(id)).filter(Boolean):null;
-  const custom=(_customVivos&&_customVivos.length)?_customVivos:null;
-  const total=custom?custom.length:((general?1:0)+articulares.length+activaciones.length);
+  const auto=buildWarmup(exercises,_wuLim,wuOptsFor(_wuCli,_wuGuardada));
+  const sessionLabel=auto.sessionLabel;
+  // Las piezas de la receta traen SU dosis (el cardio con sus minutos, el puente con su pausa): se conserva aunque
+  // la persona reacomode la lista.
+  const _autoPiezas=[auto.general,...auto.piso,...auto.pie].filter(Boolean);
+  const _pieza=id=>_autoPiezas.find(p=>p.id===id)||findWarmupEx(id);
+  // v761 · QUÉ LISTA MANDA: lo que la persona personalizó > la lista manual del coach (`routine.warmup`) > la receta.
+  // Las dos listas guardadas pasan por `wuListaVigente`: lo retirado se pinta con su reemplazo, y SIEMPRE en el orden
+  // fijo (cardio → colchoneta → de pie). 🔒 v642 · una lista que no resuelve NINGÚN id queda vacía y cae a la
+  // siguiente, así que no hay tarjeta muerta con «0/0» y una insignia que nunca pasa a verde.
+  const _propia=wuListaVigente(_wuCli&&_wuCli.warmupOwn&&_wuCli.warmupOwn[rid],findWarmupEx);
+  const _coach=wuListaVigente(CUR.activeRoutine&&CUR.activeRoutine.warmup,findWarmupEx);
+  const _sel=wuElegirLista(_propia,_coach,_autoPiezas.map(p=>p.id));
+  const items=_sel.ids.map(_pieza).filter(Boolean);
+  const total=items.length;
   // Sin un solo movimiento que ofrecer no se pinta la tarjeta: más vale nada que una tarjeta muerta
   // con una insignia que le pide calentar y una lista donde no hay con qué.
-  if(!total){ con.innerHTML=''; return; }
+  if(!total){ con.innerHTML=''; WU_CTX=null; return; }
+  // Editar solo lo puede hacer quien entrena (no el coach mirando) y sobre una rutina GUARDADA: la personalización
+  // vive por rutina, y un entrenamiento rápido no es una.
+  const _edita=!!_wuCli&&CUR.loggedAs!=='coach'&&!!rid&&(_wuCli.routines||[]).some(r=>r&&r.id===rid);
+  WU_CTX={exercises,rid,ids:items.map(p=>p.id),lim:_wuLim,fuente:_sel.fuente,edita:_edita};
   // Si la persona ya la había abierto, se repinta ABIERTA (ver toggleWarmup): así un repintado
   // del guiado no le cambia el alto de lo que está mirando.
   const _wuOpen=wuIsOpen(rid);
@@ -2710,7 +2736,7 @@ function renderWarmup(exercises){
   // (`warmupWarnZones`/`warmupWarnText`), jamás una segunda lista: así es como se separan.
   // 🔒 El aviso va también en la CABECERA porque la tarjeta llega COLAPSADA: un aviso escondido
   // detrás de un toque es un aviso que no existe.
-  const _wuItems=custom||[...(general?[general]:[]),...articulares,...activaciones];
+  const _wuItems=items;
   const _wuZonasDe=(ex)=>(typeof warmupWarnZones==='function')?warmupWarnZones(ex,_wuLim):[];
   const _wuTxt=(z)=>(typeof warmupWarnText==='function')?warmupWarnText(z,true):'';
   // v721 · el aviso lleva el ícono de alerta de la marca, no el emoji (el mismo del guiado, plan F4).
@@ -2723,21 +2749,27 @@ function renderWarmup(exercises){
   _wuItems.forEach(ex=>_wuZonasDe(ex).forEach(z=>{ if(_wuZonas.indexOf(z)<0)_wuZonas.push(z); }));
   const _wuAvisoCab=(()=>{ const t=_wuZonas.length?_wuTxt(_wuZonas):''; return t?`<div class="wu-warn-head">${_wuAlerta} ${esc(t)}</div>`:''; })();
 
-  // 🔴 v721 · NUMERADO, SIN EMOJIS (el PO eligió la opción C, 24-oct: «esos stickers de animalitos y
-  // ladrillos nos hacen ver novatos»). El número no es adorno: el calentamiento se hace EN ORDEN, así
-  // que dice por dónde va y qué sigue. Corre seguido entre bloques (cardio 1, movilidad 2-4…).
-  const exRow=(ex,n)=>{
+  // v761 · TRES GRUPOS EN ORDEN FIJO (maqueta aprobada del 28-nov): cada grupo lleva su rótulo «N · TÍTULO · apunte» y
+  // un grupo vacío no se pinta. La fila: la casilla, la foto (si hay), el nombre con su dosis, y a la derecha la guía,
+  // la manija ≡ (solo si hay con quién acomodarse en SU grupo) y «Cambiar».
+  const grupos=wuAgrupar(items);
+  const exRow=(ex,grupoN)=>{
     const d=rid&&wuIsDone(rid,ex.id); // estado persistido: queda marcado al salir y volver
+    const img=warmupImgSrc(ex.id);
     return `
-    <div id="wu-row-${ex.id}" class="wu-ex-row" onclick="wuToggle('${ex.id}')" style="opacity:${d?'.5':'1'}">
-      <div class="wu-ex-num">${n}</div>
+    <div id="wu-row-${ex.id}" class="wu-ex-row" data-wurow="${ex.id}" onclick="wuToggle('${ex.id}')" style="opacity:${d?'.5':'1'}">
+      <button id="wu-btn-${ex.id}" class="wu-check-btn" aria-label="Marcar ${esc(ex.name)}" onclick="event.stopPropagation();wuToggle('${ex.id}')" style="${d?'background:var(--g);border-color:var(--g)':''}">${d?'✓':''}</button>
+      ${img?`<img class="wu-ex-img" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:''}
       <div class="wu-ex-info">
         <div class="wu-ex-name">${esc(ex.name)}</div>
         <div class="wu-ex-reps">${esc(ex.reps)}</div>
         ${_wuAvisoFila(ex)}
       </div>
-      <button class="wu-guide-btn" aria-label="Ver cómo se hace: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')" style="background:none;border:none;cursor:pointer;flex-shrink:0;margin-right:2px;color:var(--t3);display:flex;align-items:center">${_gmIco('play',17,'🎥')}</button>
-      <button id="wu-btn-${ex.id}" class="wu-check-btn" onclick="event.stopPropagation();wuToggle('${ex.id}')" style="${d?'background:var(--g);border-color:var(--g)':''}">${d?'✓':''}</button>
+      <div class="wu-ex-acts">
+        <button class="wu-guide-btn" aria-label="Ver cómo se hace: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')">${_gmIco('play',17,'🎥')}</button>
+        ${_edita&&grupoN>1?`<button class="wu-handle" aria-label="Arrastra para acomodar ${esc(ex.name)}" title="Arrastra para acomodar" onclick="event.stopPropagation()" onpointerdown="wuDragIniciar(event,'${ex.id}')">≡</button>`:''}
+        ${_edita?`<button class="wu-cambiar" onclick="event.stopPropagation();wuAbrirCambiar('${ex.id}')">Cambiar</button>`:''}
+      </div>
     </div>`;
   };
 
@@ -2746,23 +2778,35 @@ function renderWarmup(exercises){
   // un «Mostrar»: una línea al final dice dónde está, solo si la sesión trae algo con peso.
   const _wuAprox=(exercises||[]).some(e=>exTrack(e)==='peso_reps')
     ?`<div class="wu-aprox-nota"><span class="wu-ic">${_gmIco('flame',14,'')}</span> Después, en tu primer ejercicio con peso, toca «Mostrar» en «Sets de calentamiento»: son tus series livianas antes de las de verdad.</div>`:'';
-  // Los títulos de bloque con el ícono de línea de la marca: corazón el cardio, hoja la movilidad, rayo
-  // la activación (los mismos de la ventana de entrenamientos rápidos).
-  const _wuTit=(ic,txt)=>`<span class="wu-ic">${_gmIco(ic,13,'')}</span>${txt}`;
-  // Numeración corrida: el cardio es el 1 y cada bloque sigue donde terminó el anterior.
-  const _nMov=general?2:1, _nAct=_nMov+articulares.length;
   // v721 · EL CARDIO SUAVE, paso 1 de toda receta. «Ya vengo caliente» lo da por hecho a quien llegó
   // caminando o en bici: salta SOLO este bloque, nunca la movilidad ni la aproximación (Laura §4).
   // Es la misma marca que su ✓ (`wuToggle`), así que no hay un segundo estado que se pueda separar.
-  const _wuGenHecho=!!(general&&rid&&wuIsDone(rid,general.id));
-  const _wuCaliente=general
-    ?`<button type="button" id="wu-caliente" class="wu-caliente" data-gen="${general.id}" onclick="event.stopPropagation();wuYaCaliente('${general.id}')"${_wuGenHecho?' hidden':''}>Ya vengo caliente</button>`:'';
+  const _cardio=grupos.cardio[0]||null;
+  const _wuGenHecho=!!(_cardio&&rid&&wuIsDone(rid,_cardio.id));
+  const _wuCaliente=_cardio
+    ?`<button type="button" id="wu-caliente" class="wu-caliente" data-gen="${_cardio.id}" onclick="event.stopPropagation();wuYaCaliente('${_cardio.id}')"${_wuGenHecho?' hidden':''}>Ya vengo caliente</button>`:'';
+  const _wuGrupo=(k,primero)=>{
+    const lista=grupos[k]; if(!lista.length) return '';
+    const r=WU_POS_ROTULO[k];
+    return `<div class="wu-grp" data-wugrp="${k}"><div class="wu-section-title wu-grp-title"${primero?'':' style="margin-top:14px"'}><span>${r.n} · ${r.titulo}${r.apunte?` <span class="wu-grp-apunte">· ${r.apunte}</span>`:''}</span>${k==='cardio'?_wuCaliente:''}</div>
+      ${lista.map(ex=>exRow(ex,lista.length)).join('')}</div>`;
+  };
+  let _prim=true;
+  const _cuerpo=WU_POS.map(k=>{ const h=_wuGrupo(k,_prim); if(h)_prim=false; return h; }).join('');
+  const _min=wuMinutos(items);
+  const _resumen=`<div class="wu-sum">${total} ejercicio${total!==1?'s':''} · unos ${_min} min · hazlos en este orden</div>`;
+  const _origen=_coach.length?'tu coach':'la app';
+  const _volver=_sel.fuente==='asesorado'?'<button type="button" class="wu-back" onclick="event.stopPropagation();wuVolverApp()">Volver al calentamiento de '+_origen+'</button>':'';
+  const _pie=_edita?`
+        <button type="button" class="wu-add" onclick="event.stopPropagation();wuAbrirAgregar()">＋ Agregar ejercicio</button>
+        <div class="wu-note">${_sel.fuente==='asesorado'?'Este es tu calentamiento. Queda guardado para tus próximos días de esta rutina.':'Puedes dejar el de '+_origen+' tal cual o armar el tuyo: agregar, quitar, cambiar y acomodar. Queda guardado para tus próximos días de esta rutina.'}</div>
+        ${_volver}`:'';
 
   con.innerHTML=`
     <div class="wu-card">
       <div class="wu-header" onclick="toggleWarmup()">
         <div>
-          <div class="wu-title"><span class="wu-ic">${_gmIco('flame',17,'')}</span>Calentamiento — ${esc(sessionLabel)}</div>
+          <div class="wu-title"><span class="wu-ic">${_gmIco('flame',17,'')}</span>Calentamiento — ${_sel.fuente==='asesorado'?'el tuyo':esc(sessionLabel)}</div>
           <div id="wu-status-badge" class="wu-badge">Calentar antes de empezar</div>
           ${_wuAvisoCab}
         </div>
@@ -2774,22 +2818,163 @@ function renderWarmup(exercises){
       <div class="wu-prog-bar"><div class="wu-prog-fill" id="wu-prog-fill"></div></div>
 
       <div id="wu-body" class="wu-body${_wuOpen?' open':''}">
-        ${custom
-          ? custom.map((ex,i)=>exRow(ex,i+1)).join('')
-          // 🔒 v642 · Cada título se pinta SOLO si su lista trae algo. El filtro de lesiones vacía una
-          // zona a propósito cuando todo lo suyo está contraindicado, y el título se pintaba igual:
-          // medido, con lumbar + tobillo declarados un día de pierna o de glúteo deja «⚡ Activación
-          // muscular» con CERO filas debajo. Hoy no le pasa a nadie (ninguna ficha declara esas dos),
-          // y por eso mismo se cierra ahora: cuando le pase a alguien, nadie va a estar mirando.
-          : `${general?`<div class="wu-section-title wu-gen-title"><span>${_wuTit('heart','Cardio suave')}</span>${_wuCaliente}</div>
-        ${exRow(general,1)}`:''}${articulares.length?`<div class="wu-section-title"${general?' style="margin-top:14px"':''}>${_wuTit('leaf','Movilidad articular')}</div>
-        ${articulares.map((ex,i)=>exRow(ex,_nMov+i)).join('')}`:''}${activaciones.length?`<div class="wu-section-title"${(general||articulares.length)?' style="margin-top:14px"':''}>${_wuTit('bolt','Activación muscular')}</div>
-        ${activaciones.map((ex,i)=>exRow(ex,_nAct+i)).join('')}`:''}`}
+        ${_resumen}
+        ${_cuerpo}
+        ${_pie}
         ${_wuAprox}
       </div>
     </div>`;
   updateWarmupProgress(); // refleja el calentamiento ya marcado (persistido)
 }
+
+// ══════════ v761 · EDITAR EL CALENTAMIENTO (la persona; el coach reusa la hoja y el arrastre) ══════════
+// UNA sola superficie de edición para los dos lados: `WU_ED` dice de dónde sale la lista, adónde se guarda y cómo se
+// repinta. La lógica de qué cambia vive PURA en avi-core (`wuCambiar`, `wuReordenar`…): aquí solo se pinta y se delega.
+let WU_ED=null;
+function _wuEdPersona(){
+  return {
+    ids:()=>WU_CTX?WU_CTX.ids.slice():[],
+    lim:()=>WU_CTX?WU_CTX.lim:null,        // la persona NO ve lo que choca con su zona
+    chip:()=>'',
+    ok:()=>true,
+    set:ids=>wuGuardarPropia(ids),
+    sinVacio:true,                          // la persona no se queda con la tarjeta vacía: vuelve al original
+  };
+}
+// Guarda la lista de la persona POR RUTINA en `warmupOwn` de SU perfil: un campo que ella sí puede escribir (la regla de
+// la base del 21-nov solo le quita payments, tier, suspended, courtesy y proTrialUntil) y que viaja por `ax_c` con el
+// resto de su perfil, igual que `habits` o `swapLog`. NO es `routine.warmup`: ese es del coach, y las rutinas viajan
+// enteras, así que lo de la persona se pisaría con cada guardado del coach (y al revés).
+function wuGuardarPropia(ids){
+  const c=_wuClienteActual(); if(!c||!WU_CTX||!WU_CTX.rid) return false;
+  const nuevo=wuOwnConGuardado(c.warmupOwn,WU_CTX.rid,(ids&&ids.length)?ids:null,c.routines);
+  // Sin nada que guardar se QUITA la clave del perfil. Una excepción: el coach entrenando consigo mismo (`isSelf`), cuya vista
+  // sale de una lista blanca y se fusiona con la copia guardada (`mergeOwnProfile`): si la clave simplemente faltara, la fusión la
+  // resucitaría desde la copia vieja, así que ahí se pisa con `{}` (no inventa nada: solo existe tras haber personalizado).
+  if(nuevo) c.warmupOwn=nuevo; else if(c.isSelf) c.warmupOwn={}; else delete c.warmupOwn;
+  if(typeof sv==='function') sv('ax_c',DB.clients);
+  renderWarmup(WU_CTX.exercises);
+  return true;
+}
+function wuVolverApp(){
+  if(!WU_CTX) return;
+  wuGuardarPropia(null);
+  if(typeof toast==='function') toast('Volviste al calentamiento original');
+}
+const _WU_POS_ETIQ={cardio:'cardio',piso:'colchoneta',pie:'de pie'};
+function _wuHoja(titulo,sub,cuerpo,pie){
+  document.getElementById('wus-title').textContent=titulo;
+  document.getElementById('wus-sub').textContent=sub||'';
+  document.getElementById('wus-body').innerHTML=cuerpo;
+  document.getElementById('wus-foot').innerHTML=pie||'';
+  om('m-wusheet');
+}
+function wuAbrirCambiar(id,ed){
+  WU_ED=ed||_wuEdPersona();
+  const viejo=findWarmupEx(id); if(!viejo) return;
+  const lim=WU_ED.lim();
+  const ops=wuOpcionesCambiar(WARMUP_LIBRARY,id,{ya:WU_ED.ids(),lim});
+  const pos=wuPosDe(viejo);
+  const fila=o=>`<div class="wus-row" onclick="wuElegirCambio('${id}','${o.p.id}')">
+      <div class="wus-info"><div class="wus-name">${esc(o.p.name)}</div><div class="wus-reps">${esc(o.p.reps)}${o.mismoGrupo?'':` · <b>${_WU_POS_ETIQ[o.pos]}</b>`}</div>${WU_ED.chip(o.p)}</div>
+      <span class="wus-elegir">Elegir</span></div>`;
+  const cuerpo=ops.length?ops.map(fila).join(''):'<div class="wu-note">No hay otro ejercicio que se pueda poner aquí.</div>';
+  const sub=pos==='cardio'?'Otras formas de calentar con cardio suave.':(pos==='piso'?'Primero salen los de la colchoneta, para que no te toque pararte.':'Primero salen los de pie, que son los que te dejan listo para entrenar.');
+  _wuHoja('Cambiar «'+viejo.name+'»',sub,
+    cuerpo+((pos!=='cardio'||(lim&&lim.length))?`<div class="wu-note">${pos!=='cardio'?'Si eliges uno de otro grupo, se pasa solo a ese grupo.':''}${lim&&lim.length?' No te mostramos los que chocan con tu lesión.':''}</div>`:''),
+    `<button type="button" class="wus-quitar" onclick="wuQuitarEj('${id}')">Quitar este ejercicio</button>`);
+}
+function wuElegirCambio(viejo,nuevo){
+  if(!WU_ED) return;
+  const p=findWarmupEx(nuevo);
+  if(!WU_ED.ok(p)) return;
+  cm('m-wusheet');
+  WU_ED.set(wuCambiar(WU_ED.ids(),findWarmupEx,viejo,nuevo));
+}
+function wuQuitarEj(id){
+  if(!WU_ED) return;
+  const resto=wuQuitar(WU_ED.ids(),findWarmupEx,id);
+  cm('m-wusheet');
+  // Si era el último, no se deja la tarjeta vacía: se vuelve al original (en la persona; el coach SÍ puede dejarla vacía).
+  if(!resto.length&&WU_ED.sinVacio&&typeof toast==='function') toast('Ese era el último: volviste al calentamiento original');
+  WU_ED.set(resto);
+}
+function wuAbrirAgregar(ed){
+  WU_ED=ed||_wuEdPersona();
+  const ya=WU_ED.ids();
+  const g=wuOpcionesAgregar(WARMUP_LIBRARY,{ya,lim:WU_ED.lim()});
+  const tit={cardio:'Cardio',piso:'En la colchoneta',pie:'De pie'};
+  const cuerpo=WU_POS.map(k=>g[k].length?`<div class="wus-grp">${tit[k]}</div>`+g[k].map(o=>{
+    const usado=o.ya;
+    return `<div class="wus-row${usado?' wus-usado':''}" data-wp="${o.p.id}" ${usado?'':`onclick="wuElegirAgregar('${o.p.id}')"`}>
+      <div class="wus-info"><div class="wus-name">${esc(o.p.name)}</div><div class="wus-reps">${esc(o.p.reps)}</div>${WU_ED.chip(o.p)}</div>
+      <span class="wus-elegir" data-wptick>${usado?'✓':'Agregar'}</span></div>`;}).join(''):'').join('');
+  _wuHoja('Agregar ejercicio','Lo que agregues cae al final de su grupo.',cuerpo,'');
+}
+function wuElegirAgregar(id){
+  if(!WU_ED) return;
+  const p=findWarmupEx(id);
+  if(!WU_ED.ok(p)) return;
+  cm('m-wusheet');
+  WU_ED.set(wuAgregar(WU_ED.ids(),findWarmupEx,id));
+}
+
+// ── Arrastrar con la manija ≡ (pointer events: sirve con el dedo y con el ratón) ──
+// SOLO dentro del grupo de la fila: las filas hermanas (`[data-wurow]`) comparten contenedor con las de su grupo y con
+// nadie más, así que no hay forma de sacarla. Mientras se arrastra, las demás se corren con `transform` (sin tocar el
+// DOM) para abrir el hueco; al soltar se calcula el puesto y se delega en `wuReordenar`. El cardio, que va solo, no
+// lleva manija.
+let WU_DRAG=null;
+function wuDragIniciar(ev,id,ed){
+  if(ev.button>0) return;
+  WU_ED=ed||_wuEdPersona();
+  const h=ev.currentTarget, row=h.closest('[data-wurow]'); if(!row) return;
+  const grp=row.parentElement;
+  const rows=[...grp.children].filter(x=>x.hasAttribute('data-wurow'));
+  if(rows.length<2) return;
+  ev.preventDefault(); ev.stopPropagation();
+  try{ h.setPointerCapture(ev.pointerId); }catch(_){}
+  const r0=row.getBoundingClientRect();
+  const i0=rows.indexOf(row);
+  WU_DRAG={id,row,rows,h,pid:ev.pointerId,y0:ev.clientY,top:r0.top,alto:r0.height,idx:i0,to:i0,
+    mids:rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2;})};
+  row.classList.add('wu-lift');
+  h.addEventListener('pointermove',wuDragMover);
+  h.addEventListener('pointerup',wuDragSoltar);
+  h.addEventListener('pointercancel',wuDragCancelar);
+}
+function wuDragMover(ev){
+  const d=WU_DRAG; if(!d||ev.pointerId!==d.pid) return;
+  const dy=ev.clientY-d.y0;
+  d.row.style.transform='translateY('+dy+'px) scale(1.02)';
+  const centro=d.top+d.alto/2+dy;
+  let to=0; d.rows.forEach((r,i)=>{ if(r!==d.row&&centro>d.mids[i]) to++; });
+  d.to=to;
+  d.rows.forEach((r,i)=>{
+    if(r===d.row) return;
+    let s=0;
+    if(i>d.idx&&i<=to) s=-d.alto;
+    else if(i<d.idx&&i>=to) s=d.alto;
+    r.style.transform=s?'translateY('+s+'px)':'';
+  });
+}
+function _wuDragLimpiar(){
+  const d=WU_DRAG; if(!d) return null;
+  d.h.removeEventListener('pointermove',wuDragMover);
+  d.h.removeEventListener('pointerup',wuDragSoltar);
+  d.h.removeEventListener('pointercancel',wuDragCancelar);
+  try{ d.h.releasePointerCapture(d.pid); }catch(_){}
+  d.rows.forEach(r=>{ r.style.transform=''; });
+  d.row.classList.remove('wu-lift');
+  WU_DRAG=null;
+  return d;
+}
+function wuDragSoltar(ev){
+  const d=WU_DRAG; if(!d||ev.pointerId!==d.pid) return;
+  _wuDragLimpiar();
+  if(d.to!==d.idx&&WU_ED) WU_ED.set(wuReordenar(WU_ED.ids(),findWarmupEx,d.id,d.to));
+}
+function wuDragCancelar(ev){ if(WU_DRAG&&ev.pointerId===WU_DRAG.pid) _wuDragLimpiar(); }
 
 // Abierto/cerrado de la tarjeta de calentamiento de la sesión. PERSISTE (v572).
 // 🔴 Vivía SOLO en el DOM, y el guiado repinta entero por cualquier cosa (mostrar los sets de
@@ -2908,7 +3093,8 @@ function findWarmupEx(id){
 function openWarmupDetail(id){
   const w = findWarmupEx(id);
   if(!w) return;
-  _showExSheet({ ...w, muscleLabel:'Calentamiento · movilidad', type:w.type||'Movilidad', sets:'—' }, CUR.loggedAs === 'coach', false); // calentamiento: no editable
+  // v761 · `wuImg`: la foto de la pieza si ya tiene (`WARMUP_IMG_IDS`); sin ella la ficha se ve como siempre.
+  _showExSheet({ ...w, muscleLabel:'Calentamiento · movilidad', type:w.type||'Movilidad', sets:'—', wuImg:warmupImgSrc(w.id) }, CUR.loggedAs === 'coach', false); // calentamiento: no editable
 }
 function _showExSheet(ex, isCoach, editable){
   const color = MC[ex.muscle] || '#888';
@@ -2916,7 +3102,7 @@ function _showExSheet(ex, isCoach, editable){
   // Icon block
   const iconEl = document.getElementById('exd-icon');
   const heroEl = document.getElementById('exd-hero');
-  const _exdImg = exImgSrc(ex);
+  const _exdImg = exImgSrc(ex) || ex.wuImg || '';
   const _exdVid = exVidSrc(ex);
   iconEl.style.border = '1.5px solid ' + color + '40';
   if(_exdImg){

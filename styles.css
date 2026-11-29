@@ -1686,6 +1686,30 @@ body.avi-train-onscreen #install-banner{visibility:hidden!important;opacity:0!im
 .wu-ex-warn{font-size:10.5px;font-weight:700;color:var(--ort);margin-top:2px;line-height:1.3}
 .wu-warn-head{font-size:11px;font-weight:700;color:var(--ort);margin-top:4px;line-height:1.3}
 .wu-check-btn{width:36px;height:36px;border-radius:50%;border:2px solid var(--br2);background:transparent;cursor:pointer;font-size:14px;font-weight:800;color:white;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out);padding:0}
+/* v761 · calentamiento en tres grupos, editable. Todo con tokens; la manija y los botones miden >=36px de alto. */
+.wu-sum{font-size:12px;color:var(--t2);margin:0 0 10px}
+.wu-grp-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wu-grp-apunte{font-weight:600;letter-spacing:0;text-transform:none;color:var(--t3)}
+.wu-ex-img{width:46px;height:46px;border-radius:9px;object-fit:cover;flex-shrink:0;background:var(--br)}
+.wu-ex-acts{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.wu-guide-btn{background:none;border:none;cursor:pointer;color:var(--t3);display:flex;align-items:center;justify-content:center;min-width:32px;min-height:36px;padding:0}
+.wu-handle{background:none;border:none;color:var(--t3);font-size:21px;line-height:1;min-width:34px;min-height:36px;padding:0 2px;cursor:grab;touch-action:none;user-select:none;flex-shrink:0}
+.wu-cambiar{min-height:36px;padding:0 10px;border-radius:8px;border:1.5px solid var(--g);background:var(--w);color:var(--gt);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+.wu-add{width:100%;min-height:44px;margin-top:12px;border:1.5px dashed var(--g);border-radius:var(--r);background:var(--gl);color:var(--gt);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.wu-back{display:block;width:100%;min-height:36px;margin-top:4px;background:none;border:none;color:var(--gt);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.wu-lift{position:relative;z-index:5;background:var(--w);border-radius:12px;box-shadow:var(--sh2);transition:none}
+.wu-grp [data-wurow]{transition:transform var(--dur-fast) var(--ease-out)}
+.wu-grp [data-wurow].wu-lift{transition:none}
+.wus-sub{font-size:12.5px;color:var(--t2);margin:2px 0 6px}
+.wus-grp{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--t3);margin:10px 0 5px}
+.wus-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--br);border-radius:9px;margin-bottom:6px;cursor:pointer;min-height:44px}
+.wus-row.wus-usado{cursor:default;background:var(--bg)}
+.wus-info{flex:1;min-width:0}
+.wus-name{font-size:13px;font-weight:700;color:var(--t1)}
+.wus-reps{font-size:11px;color:var(--t3);margin-top:1px}
+.wus-elegir{font-size:12px;font-weight:800;color:var(--gt);background:var(--gl);border-radius:8px;padding:7px 11px;flex-shrink:0}
+.wus-usado .wus-elegir{background:none;color:var(--g)}
+.wus-quitar{display:block;width:100%;min-height:40px;background:none;border:none;color:var(--rd);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .wu-note{font-size:12px;color:var(--t3);background:var(--bg);border-radius:var(--rsm);padding:9px 12px;margin-bottom:10px;line-height:1.6}
 .wu-apx-card{background:var(--bg);border:1px solid var(--br);border-radius:var(--rsm);padding:11px 13px;margin-bottom:8px}
 .wu-apx-header{font-size:13px;font-weight:800;color:var(--t1);margin-bottom:8px}

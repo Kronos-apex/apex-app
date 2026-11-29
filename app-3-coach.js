@@ -4113,12 +4113,13 @@ function renderDetailRoutines(c){
     // el coach revisaba un calentamiento que nadie entrenaba. Con las recetas por sexo la diferencia
     // habría sido una receta entera.
     const wu = exN ? buildWarmup(r.exercises,_limKeys,wuOptsFor(c,r)) : null;
-    const _wuPropia=(Array.isArray(r.warmup)&&r.warmup.length)?r.warmup.map(id=>findWarmupEx(id)).filter(Boolean):[];
+    const _wuPropia=(Array.isArray(r.warmup)&&r.warmup.length)?wuListaVigente(r.warmup,findWarmupEx).map(id=>findWarmupEx(id)).filter(Boolean):[];
     // v721 · sin emojis (el PO, 24-oct): numerado como lo ve la persona, y los títulos con el ícono de la marca.
     const _wupFila=(e,n)=>`<div style="font-size:12px;color:var(--t2);padding:4px 0;border-bottom:1px solid var(--br)"><span style="display:inline-block;min-width:18px;font:700 11px 'JetBrains Mono',monospace;color:var(--gt)">${n}</span>${esc(e.name)} <span style="color:var(--t3)">· ${esc(e.reps)}</span></div>`;
-    const _wupTit=(ic,t,primero)=>`<div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin:${primero?'0':'8px'} 0 6px"><span style="color:var(--g2);margin-right:5px">${_coIco(ic,12,'')}</span>${t}</div>`;
-    const _wupM=wu&&wu.general?2:1, _wupA=_wupM+(wu?wu.articulares.length:0);
-    const _wupN=_wuPropia.length||(wu?(wu.general?1:0)+wu.articulares.length+wu.activaciones.length:0);
+    // v761 · la vista previa también va en los tres grupos (cardio → colchoneta → de pie), con su rótulo.
+    const _wupTit=(k,primero)=>{const r=WU_POS_ROTULO[k];return `<div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin:${primero?'0':'8px'} 0 6px">${r.n} · ${r.titulo}</div>`;};
+    const _wupGrupos=(piezas)=>{const g=wuAgrupar(piezas);let n=0,prim=true;return WU_POS.map(k=>{if(!g[k].length)return '';const h=_wupTit(k,prim)+g[k].map(e=>_wupFila(e,++n)).join('');prim=false;return h;}).join('');};
+    const _wupN=_wuPropia.length||(wu?(wu.general?1:0)+wu.piso.length+wu.pie.length:0);
     const wuPreview = (wu&&_wupN) ? `
       <div style="margin-top:10px;background:var(--bg);border:1px solid var(--br);border-radius:var(--rsm);overflow:hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--br);cursor:pointer" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.wupchev').style.transform=this.nextElementSibling.classList.contains('open')?'rotate(180deg)':'rotate(0deg)'">
@@ -4130,8 +4131,8 @@ function renderDetailRoutines(c){
         </div>
         <div class="wup-body">
           ${_wuPropia.length
-            ? _wuPropia.map((e,i)=>_wupFila(e,i+1)).join('')
-            : `${wu.general?_wupTit('heart','Cardio suave',true)+_wupFila(wu.general,1):''}${wu.articulares.length?_wupTit('leaf','Movilidad articular',!wu.general)+wu.articulares.map((e,i)=>_wupFila(e,_wupM+i)).join(''):''}${wu.activaciones.length?_wupTit('bolt','Activación',!wu.general&&!wu.articulares.length)+wu.activaciones.map((e,i)=>_wupFila(e,_wupA+i)).join(''):''}`}
+            ? _wupGrupos(_wuPropia)
+            : _wupGrupos([...(wu.general?[wu.general]:[]),...wu.piso,...wu.pie])}
         </div>
       </div>` : '';
 
@@ -4408,7 +4409,9 @@ function renderRfExList(){
 // "materializa"); array = lista propia de ids de WARMUP_LIBRARY. Vacío/[] = el cliente
 // auto-sugiere. Resuelto por id con findWarmupEx (app-6-extra.js). Pedido de Camilo 2026-06-23.
 function _effWarmIds(){
-  if(CUR.routineWarmup) return CUR.routineWarmup.slice();
+  // v761 · una lista guardada pasa SIEMPRE por `wuListaVigente`: lo retirado sale con su reemplazo y todo en el orden
+  // fijo (cardio → colchoneta → de pie). Lo que el coach ve aquí es lo mismo que va a leer la persona.
+  if(CUR.routineWarmup) return wuListaVigente(CUR.routineWarmup,findWarmupEx);
   // Auto-sugerido según músculos, respetando las lesiones del asesorado. Si el coach ARMÓ su
   // propia lista (CUR.routineWarmup) se respeta tal cual: ahí decidió una persona, no el filtro.
   const _c=DB.clients.find(x=>x.id===CUR.clientId);
@@ -4418,7 +4421,7 @@ function _effWarmIds(){
   // calentamiento sugerido se mueve mientras arma la rutina — que es lo que pidio el PO.
   // v721 · y la MISMA receta: `wuOptsFor` lleva también el sexo y el lugar de la persona.
   const w=buildWarmup(CUR.routineExs||[],_c?limitationsFor(_c,Date.now()).keys:null,wuOptsFor(_c,{exercises:CUR.routineExs||[]}));
-  return [...(w.general?[w.general]:[]),...w.articulares,...w.activaciones].map(e=>e.id);
+  return [...(w.general?[w.general]:[]),...w.piso,...w.pie].map(e=>e.id);
 }
 // Limitaciones del asesorado que se está editando + si es el entrenamiento PROPIO del coach.
 // El calentamiento manual NO se filtra (ahí decide él); esto es lo que se lo hace VER.
@@ -4446,17 +4449,41 @@ function renderRfWarmup(){
   const isCustom=!!CUR.routineWarmup;
   const lim=_rfWarmLim();
   const items=_effWarmIds().map(id=>findWarmupEx(id)).filter(Boolean);
-  // v721 · numerado, sin emojis: es el orden en que la persona lo va a hacer.
-  const rows=items.map((ex,i)=>`<div style="display:flex;align-items:center;gap:9px;padding:7px 10px;background:var(--bg);border:1px solid var(--br);border-radius:9px;margin-bottom:6px">
-      <span class="wu-ex-num" style="width:26px;height:26px;font-size:12px">${i+1}</span>
+  // v761 · EN LOS TRES GRUPOS, igual que lo lee la persona: cardio → colchoneta (todo seguido) → de pie. Cada fila trae la
+  // manija ≡ para acomodarla DENTRO de su grupo, «Cambiar» y ✕. (Antes iba numerada de corrido, sin grupos.)
+  const grupos=wuAgrupar(items);
+  const fila=(ex,n)=>`<div data-wurow="${ex.id}" style="display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--bg);border:1px solid var(--br);border-radius:9px;margin-bottom:6px">
+      ${n>1?`<button class="wu-handle" aria-label="Arrastra para acomodar ${esc(ex.name)}" title="Arrastra para acomodar" onpointerdown="wuDragIniciar(event,'${ex.id}',_rfWarmEd())">≡</button>`:''}
       <div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700">${esc(ex.name)}</div><div style="font-size:10.5px;color:var(--t3)">${esc(ex.reps)}</div>${_rfWarmChip(ex,lim)}</div>
-      <button onclick="rfWarmDel('${ex.id}')" title="Quitar" style="background:none;border:none;color:var(--t3);font-size:16px;cursor:pointer;padding:2px 6px;flex-shrink:0">✕</button>
-    </div>`).join('');
-  con.innerHTML=`${isCustom?'':'<div style="font-size:10.5px;color:var(--t3);margin-bottom:6px">Sugerido según el tipo de entrenamiento. Quita o agrega para personalizarlo.</div>'}`
+      <button class="wu-cambiar" onclick="wuAbrirCambiar('${ex.id}',_rfWarmEd())">Cambiar</button>
+      <button onclick="rfWarmDel('${ex.id}')" title="Quitar" aria-label="Quitar ${esc(ex.name)}" style="background:none;border:none;color:var(--t3);font-size:16px;cursor:pointer;padding:2px 6px;flex-shrink:0;min-width:36px;min-height:36px">✕</button>
+    </div>`;
+  const rows=WU_POS.map(k=>{
+    const l=grupos[k]; if(!l.length) return '';
+    const r=WU_POS_ROTULO[k];
+    return `<div class="wu-grp" data-wugrp="${k}"><div style="font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin:8px 0 6px">${r.n} · ${r.titulo}${r.apunte?` <span style="font-weight:600;letter-spacing:0;text-transform:none">· ${r.apunte}</span>`:''}</div>${l.map(ex=>fila(ex,l.length)).join('')}</div>`;
+  }).join('');
+  con.innerHTML=`${isCustom?'':'<div style="font-size:10.5px;color:var(--t3);margin-bottom:6px">Sugerido según el tipo de entrenamiento. Quita, cambia, acomoda o agrega para personalizarlo.</div>'}`
     +(rows||'<div style="font-size:11.5px;color:var(--t3);margin-bottom:6px">Sin movimientos — la app auto-sugiere el calentamiento.</div>')
     +`<button class="btn bg bsm" onclick="openWarmPicker()" style="margin-top:2px">+ Agregar movimiento</button>`;
 }
-function rfWarmDel(id){ CUR.routineWarmup=_effWarmIds().filter(x=>x!==id); renderRfWarmup(); }
+function rfWarmDel(id){ CUR.routineWarmup=wuQuitar(_effWarmIds(),findWarmupEx,id); renderRfWarmup(); }
+// v761 · el editor del coach para la hoja «Cambiar» y el arrastre (los mismos de la persona, en app-6). A diferencia de
+// la persona, a él NO se le esconde nada: ve todo y la marca naranja le avisa (decide una persona, no el filtro).
+function _rfWarmEd(){
+  return {
+    ids:()=>_effWarmIds(),
+    lim:()=>null,
+    chip:ex=>_rfWarmChip(ex,_rfWarmLim()),
+    ok:ex=>{
+      const lim=_rfWarmLim(); const z=ex?warmupWarnZones(ex,lim.keys):[];
+      if(!z.length) return true;
+      const quien=lim.propio?'tus notas':`las notas de ${lim.nombre||'esta persona'}`;
+      return confirm(`${ex.name}\n\nEn ${quien} está una molestia en ${lim.propio?'tu':'su'} ${z.join(' y ')}, y este movimiento es de los que la app le quita solita a su plan.\n\nSi lo estás poniendo a propósito, dale.`);
+    },
+    set:ids=>{ CUR.routineWarmup=ids; renderRfWarmup(); },
+  };
+}
 function rfWarmAdd(id){
   // El chip solo es pasivo: se agrega de un toque sin haberlo leído. La confirmación garantiza
   // que lo leyó y NO le quita la decisión (Laura: «si lo estás poniendo a propósito, dale»).
@@ -4467,7 +4494,8 @@ function rfWarmAdd(id){
     const suTu=lim.propio?'tu':'su';
     if(!confirm(`${ex.name}\n\nEn ${quien} está una molestia en ${suTu} ${z.join(' y ')}, y este movimiento es de los que la app le quita solita a su plan.\n\nSi lo estás poniendo a propósito, dale.`))return;
   }
-  const cur=_effWarmIds(); if(!cur.includes(id))cur.push(id); CUR.routineWarmup=cur; renderRfWarmup(); _wpMarkUsed(id);
+  // v761 · cae al final de SU grupo (la colchoneta con la colchoneta), no al final de la lista.
+  CUR.routineWarmup=wuAgregar(_effWarmIds(),findWarmupEx,id); renderRfWarmup(); _wpMarkUsed(id);
 }
 // 🔒 v642 · El selector YA NO SE CIERRA en cada toque (`cm('m-warmpick')`): armar un calentamiento
 // de 4 movimientos costaba 8 toques en vez de 5, porque había que volver a abrirlo cada vez.
@@ -4487,7 +4515,8 @@ function openWarmPicker(){
   const labels={general:'Cardio suave',hombros:'Hombro',cadera:'Cadera',rodillas:'Rodilla',tobillos:'Tobillo',munecas:'Muñeca',espalda:'Espalda / columna',activacion_superior:'Activación — tren superior',activacion_gluteo:'Activación — glúteo',activacion_inferior:'Activación — tren inferior',activacion_core:'Activación — core'};
   let html='';
   for(const area in WARMUP_LIBRARY){
-    const pool=WARMUP_LIBRARY[area]||[]; if(!pool.length) continue;
+    // v761 · lo retirado no se ofrece (sigue en la biblioteca solo para pintar listas viejas con su reemplazo).
+    const pool=(WARMUP_LIBRARY[area]||[]).filter(e=>!e.retirada); if(!pool.length) continue;
     html+=`<div style="font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--t3);margin:10px 0 5px">${esc(labels[area]||area)}</div>`;
     // `data-wp`/`data-wptick`: los usa `_wpMarkUsed` para marcar lo recién agregado sin repintar.
     // 🔒 Lo que ya está puesto se distingue por el ✓ y por el fondo, NUNCA con `opacity` sobre la
