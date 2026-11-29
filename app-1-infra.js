@@ -2068,7 +2068,8 @@ const EX_IMG_HIDE=new Set([]);
 function exImgSrc(e,sex){
   if(!e) return '';
   const nf=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
-  const id=(e.id&&EX_IMG_IDS.has(e.id))?e.id:(EX_IMG_NAME[nf(e.name)]||'');
+  // v763 · `imgId`: una opción de «Cardio a tu ritmo» que comparte ejercicio pero no foto (Caminar es e20 con la foto de la caminata).
+  const id=(e.imgId&&EX_IMG_IDS.has(e.imgId))?e.imgId:(e.id&&EX_IMG_IDS.has(e.id))?e.id:(EX_IMG_NAME[nf(e.name)]||'');
   if(!id||EX_IMG_HIDE.has(id)) return '';
   const s=(sex!==undefined)?sex:_viewSex();
   if(s==='F'&&EX_IMG_F.has(id)) return 'media/exercises/'+id+'_f.jpg';

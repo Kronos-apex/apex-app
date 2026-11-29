@@ -6604,6 +6604,9 @@ const CARDIO_MET_RESPALDO = 5;
 const EX_MET = { e382: 6.0 };
 function exerciseMET(ex) {
   const t = ex && (ex.track || exTrack(ex));
+  // v763 · una opción de «Cardio a tu ritmo» trae SU met (Caminar 4, Trotar 7) y viaja en la sesión; acotado por si acaso.
+  const propio = Number(ex && ex.met);
+  if (t === 'cardio' && propio >= 1 && propio <= 15) return propio;
   if (t === 'cardio') return (ex && CARDIO_MET[ex.id]) || CARDIO_MET_RESPALDO;
   if (ex && EX_MET[ex.id]) return EX_MET[ex.id];
   return TRACK_MET[t] || TRACK_MET_RESPALDO;
@@ -6639,7 +6642,13 @@ function sessionKcal(exercises, durationSec, weightKg) {
 // la puerta. La persona elige DÓNDE; los minutos van en la tarjeta del guiado, que recuerda los de la
 // última vez POR actividad (id de rutina propio por opción → sus registros no se mezclan).
 const QUICK_CARDIO_OPTIONS = [
-  { id: 'e20',  label: 'Caminar o trotar',     sub: 'Afuera o en la caminadora',       ic: 'footprints' },
+  // v763 · «Caminar o trotar» se PARTIÓ en dos (recomendación de Andrés Hyp, 29-nov; el PO: «parte caminar o trotar»):
+  // con un solo MET (4,5) quien trota quedaba corto. Las dos son el MISMO ejercicio del catálogo (`ex`, e20 «Carrera /
+  // Caminata»): el filtro de lesiones (Laura) y el historial no cambian; cambia el gasto (`met`), que viaja en la sesión,
+  // el nombre y la foto (Caminar usa la de la caminata en cinta: la de e20 es trotando). Caminar conserva el id `e20`,
+  // así su rutina (`qw_cardio_e20`) recuerda los minutos de quien ya usaba la opción vieja.
+  { id: 'e20',  label: 'Caminar',              sub: 'Afuera o en la caminadora, a paso vivo', ic: 'footprints', nombre: 'Caminata', met: 4, img: 'e375' },
+  { id: 'e20t', ex: 'e20', label: 'Trotar',  sub: 'Afuera o en la caminadora, a un ritmo que aguantes', ic: 'footprints', nombre: 'Trote', met: 7 },
   { id: 'e375', label: 'Caminadora inclinada', sub: 'Caminar en subida, sin correr',   ic: 'footprints' },
   { id: 'e64',  label: 'Bicicleta estática',   sub: 'Sin impacto en las rodillas',     ic: 'bike' },
   { id: 'e67',  label: 'Elíptica',             sub: 'Sin impacto, piernas y brazos',   ic: 'heart' },
@@ -6653,10 +6662,12 @@ const QUICK_CARDIO_OPTIONS = [
 function quickCardioRoutine(optId, catalog) {
   const opt = QUICK_CARDIO_OPTIONS.find(o => o.id === optId);
   if (!opt) return null;
-  const base = (Array.isArray(catalog) ? catalog : []).find(e => e && e.id === optId)
-    || { id: optId, name: opt.label, muscle: 'cardio', type: 'Cardio' };
+  const exId = opt.ex || opt.id;
+  const base = (Array.isArray(catalog) ? catalog : []).find(e => e && e.id === exId)
+    || { id: exId, name: opt.label, muscle: 'cardio', type: 'Cardio' };
   const min = parseInt(base.reps);
-  const ex = Object.assign({}, base, { sets: 1, reps: min > 0 ? min : 20, track: 'cardio' });
+  const ex = Object.assign({}, base, { sets: 1, reps: min > 0 ? min : 20, track: 'cardio' },
+    opt.nombre ? { name: opt.nombre } : {}, opt.met ? { met: opt.met } : {}, opt.img ? { imgId: opt.img } : {});
   delete ex.hiit;
   return { id: 'qw_cardio_' + optId, name: 'Cardio · ' + opt.label, day: 'Libre', quick: true, exercises: [ex] };
 }
@@ -6714,11 +6725,12 @@ function quickFitZonas(zonas) {
 // ejercicios no se ofrece (`oculto`); «Cardio a tu ritmo» se mide por sus OPCIONES (`opciones`).
 function quickWorkoutsFor(list, limKeys, lib, opts) {
   return (list || []).map(w => {
-    const items = w.cardio ? QUICK_CARDIO_OPTIONS.map(o => ({ id: o.id })) : (w.items || []);
+    // v763 · el filtro mira el EJERCICIO (`ex`); la pantalla, la OPCIÓN (`opt`): Caminar y Trotar son el mismo e20.
+    const items = w.cardio ? QUICK_CARDIO_OPTIONS.map(o => ({ id: o.ex || o.id, opt: o.id })) : (w.items || []);
     const fit = quickWorkoutFit(items, limKeys, lib, opts);
     return {
       w: w.cardio ? w : Object.assign({}, w, { items: fit.keep }),
-      opciones: w.cardio ? fit.keep.map(i => i.id) : null,
+      opciones: w.cardio ? fit.keep.map(i => i.opt || i.id) : null,
       total: items.length,
       quedan: fit.keep.length,
       quitados: fit.quitados,

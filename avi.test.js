@@ -24976,8 +24976,8 @@ test('v718 · cada opción de cardio es un cardio CONTINUO del catálogo real, c
   assert.ok(core.QUICK_CARDIO_OPTIONS.length >= 4, 'esperaba las opciones de cardio');
   const ids = new Set();
   for (const o of core.QUICK_CARDIO_OPTIONS) {
-    const cat = _LIB_REAL.find(e => e.id === o.id);
-    assert.ok(cat, `🔴 la opción «${o.label}» apunta a ${o.id}, que no está en el catálogo`);
+    const cat = _LIB_REAL.find(e => e.id === (o.ex || o.id));
+    assert.ok(cat, `🔴 la opción «${o.label}» apunta a ${o.ex || o.id}, que no está en el catálogo`);
     assert.strictEqual(cat.type, 'Cardio', `🔴 «${o.label}» (${o.id}) no es cardio continuo: es ${cat.type}`);
     const r = core.quickCardioRoutine(o.id, _LIB_REAL);
     assert.strictEqual(r.id, 'qw_cardio_' + o.id);
@@ -24991,7 +24991,7 @@ test('v718 · cada opción de cardio es un cardio CONTINUO del catálogo real, c
   }
   assert.strictEqual(ids.size, core.QUICK_CARDIO_OPTIONS.length, '🔴 dos actividades comparten id de rutina: sus minutos se mezclarían');
   // Al menos una sirve SIN gimnasio (caminar afuera).
-  assert.ok(core.QUICK_CARDIO_OPTIONS.some(o => (_LIB_REAL.find(e => e.id === o.id).env || []).includes('parque')),
+  assert.ok(core.QUICK_CARDIO_OPTIONS.some(o => (_LIB_REAL.find(e => e.id === (o.ex || o.id)).env || []).includes('parque')),
     '🔴 todas las opciones de cardio piden gimnasio');
 });
 
@@ -25602,7 +25602,8 @@ test('🔒 v726 · candado 13: ningún rápido ofrece un ejercicio contraindicad
   let fugas = [], quitadosTotal = 0, sinFiltroContra = 0;
   for (const z of zonas) {
     for (const f of core.quickWorkoutsFor(_QW_REAL, [z], _LIB_REAL)) {
-      const ids = f.w.cardio ? f.opciones : f.w.items.map(i => i.id);
+      // v763 · las opciones del cardio son de PANTALLA (Trotar = «e20t»); el ejercicio que se filtra es su `ex`.
+      const ids = f.w.cardio ? f.opciones.map(oid => { const o = core.QUICK_CARDIO_OPTIONS.find(x => x.id === oid); return o ? (o.ex || o.id) : oid; }) : f.w.items.map(i => i.id);
       for (const id of ids) {
         const ex = _LIB_REAL.find(e => e.id === id);
         assert.ok(ex, `el rápido «${f.w.name}» nombra ${id}, que no está en el catálogo`);
@@ -25612,7 +25613,7 @@ test('🔒 v726 · candado 13: ningún rápido ofrece un ejercicio contraindicad
     }
     // CONTROL DE DISCRIMINACIÓN: la biblioteca SIN filtrar sí trae contraindicados para esta zona.
     for (const w of _QW_REAL) {
-      const its = w.cardio ? core.QUICK_CARDIO_OPTIONS.map(o => ({ id: o.id })) : w.items;
+      const its = w.cardio ? core.QUICK_CARDIO_OPTIONS.map(o => ({ id: o.ex || o.id })) : w.items;
       // v741 · un ejercicio hecho con protocolo HIIT cuenta como HIIT para las condiciones que lo excluyen por tipo.
       const hiitPorTipo = (core.GEN_EXCL_TYPES[z] || []).indexOf('HIIT') >= 0;
       sinFiltroContra += its.filter(it => (it.hiit && hiitPorTipo) || core.exerciseContraindicated(_LIB_REAL.find(e => e.id === it.id), [z], _LIB_REAL)).length;
@@ -25629,7 +25630,7 @@ test('🔒 v726 · un rápido que se queda sin ejercicios NO se ofrece; el cardi
   assert.strictEqual(_qwDe(rod, 'qw_plio').quedan, 0);
   assert.strictEqual(_qwDe(core.quickWorkoutsFor(_QW_REAL, [], _LIB_REAL), 'qw_plio').oculto, false, 'CONTROL · sin limitaciones el pliométrico sí se ofrece');
   const tob = _qwDe(core.quickWorkoutsFor(_QW_REAL, ['tobillo'], _LIB_REAL), 'qw_cardio');
-  assert.ok(!tob.opciones.includes('e20'), '🔴 con el tobillo mal se ofrece «Caminar o trotar» (Carrera/Caminata)');
+  assert.ok(!tob.opciones.includes('e20') && !tob.opciones.includes('e20t'), '🔴 con el tobillo mal se ofrece «Caminar» o «Trotar» (Carrera/Caminata)');
   assert.ok(tob.opciones.includes('e64') && tob.opciones.includes('e67'), 'la bici y la elíptica (sin impacto) se tienen que quedar');
   assert.strictEqual(tob.oculto, false);
   assert.strictEqual(_qwDe(core.quickWorkoutsFor(_QW_REAL, [], _LIB_REAL), 'qw_cardio').opciones.length, core.QUICK_CARDIO_OPTIONS.length,
@@ -29324,7 +29325,7 @@ test('🔴 v762 · el MET de cada cardio es el del dictamen de Andrés Hyp, con 
   assert.strictEqual(core.exerciseMET({ id: 'e1', track: 'peso_reps' }), 5);
   assert.strictEqual(core.exerciseMET({ id: 'e2', type: 'HIIT' }), 8);
   // Las 6 de «Cardio a tu ritmo» tienen su MET (no caen al respaldo).
-  core.QUICK_CARDIO_OPTIONS.forEach(o => assert.ok(core.CARDIO_MET[o.id], `🔴 «${o.label}» (${o.id}) no tiene MET propio`));
+  core.QUICK_CARDIO_OPTIONS.forEach(o => assert.ok(o.met || core.CARDIO_MET[o.ex || o.id], `🔴 «${o.label}» (${o.id}) no tiene MET propio`));
 });
 
 test('🔴 v762 · el ritmo personal no se infla con el cardio y la estimación suma sus minutos aparte', () => {
@@ -29340,6 +29341,30 @@ test('🔴 v762 · el ritmo personal no se infla con el cardio y la estimación 
   assert.strictEqual(core.estimateWorkoutMinutes({ exercises: [{ id: 'e64', track: 'cardio', sets: 1, reps: 25 }] }, {}), 25, 'una rutina de solo cardio dura sus minutos');
   // CONTROL: sin cardio la estimación es la de siempre.
   assert.strictEqual(core.estimateWorkoutMinutes({ restSec: 90, exercises: [{ id: 'e1', sets: 10, reps: 10 }] }, {}), Math.round(10 * (84 + 90) / 60));
+});
+
+test('🔴 v763 · «Caminar o trotar» se partió: Caminar (4) y Trotar (7) son el mismo e20, con su gasto, su nombre y su foto', () => {
+  const op = id => core.QUICK_CARDIO_OPTIONS.find(o => o.id === id);
+  assert.ok(op('e20') && op('e20t') && !core.QUICK_CARDIO_OPTIONS.some(o => /Caminar o trotar/.test(o.label)), '🔴 sigue la opción mezclada');
+  assert.deepStrictEqual([op('e20').label, op('e20').met, op('e20t').label, op('e20t').met, op('e20t').ex], ['Caminar', 4, 'Trotar', 7, 'e20']);
+  const cam = core.quickCardioRoutine('e20', _LIB_REAL), tro = core.quickCardioRoutine('e20t', _LIB_REAL);
+  assert.strictEqual(cam.id, 'qw_cardio_e20', 'Caminar conserva la rutina vieja (recuerda los minutos de quien ya la usaba)');
+  assert.deepStrictEqual([cam.exercises[0].id, tro.exercises[0].id], ['e20', 'e20'], '🔴 las dos deben ser el ejercicio e20 (filtro de Laura e historial)');
+  assert.deepStrictEqual([cam.exercises[0].name, tro.exercises[0].name, cam.exercises[0].imgId], ['Caminata', 'Trote', 'e375']);
+  // El gasto: el mismo tiempo trotando quema más; el e20 que arma el coach (sin met) sigue en 4,5.
+  assert.strictEqual(core.exerciseMET(tro.exercises[0]), 7); assert.strictEqual(core.exerciseMET(cam.exercises[0]), 4);
+  assert.strictEqual(core.exerciseMET({ id: 'e20', track: 'cardio' }), 4.5);
+  assert.strictEqual(core.exerciseMET({ id: 'e20', track: 'cardio', met: 99 }), 4.5, 'un met absurdo no se cree');
+  const ses = m => [{ id: 'e20', track: 'cardio', met: m, sets: [{ min: 30, done: true }] }];
+  assert.strictEqual(core.sessionKcal(ses(7), 1800, 70), Math.round(70 * 7 * 0.5)); assert.strictEqual(core.sessionKcal(ses(4), 1800, 70), Math.round(70 * 4 * 0.5));
+  // Laura: con el tobillo caen LAS DOS (son e20); sin limitaciones salen las dos.
+  const sin = _qwDe(core.quickWorkoutsFor(_QW_REAL, [], _LIB_REAL), 'qw_cardio').opciones;
+  assert.ok(sin.includes('e20') && sin.includes('e20t'), 'CONTROL · sin limitaciones salen las dos');
+  // El met viaja en la sesión guardada y la foto de Caminar la elige `imgId`.
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.ok(a4.includes('track:exTrack(ex),...(ex.met?{met:ex.met}:{})'), '🔴 el snapshot de la sesión no guarda el met');
+  const a1 = require('fs').readFileSync(require('path').join(__dirname, 'app-1-infra.js'), 'utf8');
+  assert.ok(/e\.imgId&&EX_IMG_IDS\.has\(e\.imgId\)/.test(a1.slice(a1.indexOf('function exImgSrc('), a1.indexOf('function exImgSrc(') + 600)), '🔴 exImgSrc no usa imgId');
 });
 
 // ══════════════════════════════════════════════════════
