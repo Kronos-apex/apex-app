@@ -4114,24 +4114,31 @@ function renderDetailRoutines(c){
     // habría sido una receta entera.
     const wu = exN ? buildWarmup(r.exercises,_limKeys,wuOptsFor(c,r)) : null;
     const _wuPropia=(Array.isArray(r.warmup)&&r.warmup.length)?wuListaVigente(r.warmup,findWarmupEx).map(id=>findWarmupEx(id)).filter(Boolean):[];
+    // v761 · si la persona armó el SUYO para este día, ese es el que hace (persona > coach > receta): la vista previa lo
+    // muestra y lo dice, para que el coach no revise ni cambie un calentamiento que nadie entrena (la lección de v721).
+    const _wuSuya=wuListaVigente(c.warmupOwn&&c.warmupOwn[r.id],findWarmupEx).map(id=>findWarmupEx(id)).filter(Boolean);
+    const _wuYo=typeof isSelfClient==='function'&&isSelfClient(c);
+    const _wuNom=esc((c.name||'').split(' ')[0])||'Esta persona';
+    const _wuNotaSuya=_wuSuya.length?`<div class="wu-suya-nota" style="font-size:11px;color:var(--t2);padding:2px 0 8px">${_wuYo?'Armaste tu propio calentamiento para este día y es el que haces.':_wuNom+' armó su propio calentamiento para este día y es el que hace. Si cambias el de la rutina, lo verá solo si toca «Volver al calentamiento».'}</div>`:'';
+    const _wuLista=_wuSuya.length?_wuSuya:_wuPropia;
     // v721 · sin emojis (el PO, 24-oct): numerado como lo ve la persona, y los títulos con el ícono de la marca.
     const _wupFila=(e,n)=>`<div style="font-size:12px;color:var(--t2);padding:4px 0;border-bottom:1px solid var(--br)"><span style="display:inline-block;min-width:18px;font:700 11px 'JetBrains Mono',monospace;color:var(--gt)">${n}</span>${esc(e.name)} <span style="color:var(--t3)">· ${esc(e.reps)}</span></div>`;
     // v761 · la vista previa también va en los tres grupos (cardio → colchoneta → de pie), con su rótulo.
     const _wupTit=(k,primero)=>{const r=WU_POS_ROTULO[k];return `<div style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin:${primero?'0':'8px'} 0 6px">${r.n} · ${r.titulo}</div>`;};
     const _wupGrupos=(piezas)=>{const g=wuAgrupar(piezas);let n=0,prim=true;return WU_POS.map(k=>{if(!g[k].length)return '';const h=_wupTit(k,prim)+g[k].map(e=>_wupFila(e,++n)).join('');prim=false;return h;}).join('');};
-    const _wupN=_wuPropia.length||(wu?(wu.general?1:0)+wu.piso.length+wu.pie.length:0);
+    const _wupN=_wuLista.length||(wu?(wu.general?1:0)+wu.piso.length+wu.pie.length:0);
     const wuPreview = (wu&&_wupN) ? `
       <div style="margin-top:10px;background:var(--bg);border:1px solid var(--br);border-radius:var(--rsm);overflow:hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--br);cursor:pointer" onclick="this.nextElementSibling.classList.toggle('open');this.querySelector('.wupchev').style.transform=this.nextElementSibling.classList.contains('open')?'rotate(180deg)':'rotate(0deg)'">
-          <div style="font-size:12px;font-weight:700;color:var(--t2)"><span style="color:var(--g2);margin-right:5px">${_coIco('flame',13,'')}</span>Calentamiento — ${_wuPropia.length?'tu lista':esc(wu.sessionLabel)}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--t2)"><span style="color:var(--g2);margin-right:5px">${_coIco('flame',13,'')}</span>Calentamiento — ${_wuSuya.length?(_wuYo?'el tuyo':'el de '+_wuNom):(_wuPropia.length?'tu lista':esc(wu.sessionLabel))}</div>
           <div style="display:flex;align-items:center;gap:6px">
             <span style="font-size:11px;color:var(--t3)">${_wupN} ejercicio${_wupN!==1?'s':''}</span>
             <span class="wupchev" style="font-size:10px;color:var(--t3);transition:transform .2s">▼</span>
           </div>
         </div>
         <div class="wup-body">
-          ${_wuPropia.length
-            ? _wupGrupos(_wuPropia)
+          ${_wuNotaSuya}${_wuLista.length
+            ? _wupGrupos(_wuLista)
             : _wupGrupos([...(wu.general?[wu.general]:[]),...wu.piso,...wu.pie])}
         </div>
       </div>` : '';
@@ -4463,7 +4470,12 @@ function renderRfWarmup(){
     const r=WU_POS_ROTULO[k];
     return `<div class="wu-grp" data-wugrp="${k}"><div style="font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin:8px 0 6px">${r.n} · ${r.titulo}${r.apunte?` <span style="font-weight:600;letter-spacing:0;text-transform:none">· ${r.apunte}</span>`:''}</div>${l.map(ex=>fila(ex,l.length)).join('')}</div>`;
   }).join('');
-  con.innerHTML=`${isCustom?'':'<div style="font-size:10.5px;color:var(--t3);margin-bottom:6px">Sugerido según el tipo de entrenamiento. Quita, cambia, acomoda o agrega para personalizarlo.</div>'}`
+  // v761 · si la persona armó el suyo para ESTE día, lo que el coach cambie aquí no es lo que ella hace: se le dice arriba.
+  const _cS=DB.clients.find(x=>x.id===CUR.clientId);
+  const _rS=(_cS&&CUR.editRoutineIdx!=null)?(_cS.routines||[])[CUR.editRoutineIdx]:null;
+  const _suya=!!(_rS&&_cS.warmupOwn&&wuListaVigente(_cS.warmupOwn[_rS.id],findWarmupEx).length);
+  const _avisoSuya=_suya?`<div class="wu-suya-nota" style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--br);border-radius:9px;padding:7px 9px;margin-bottom:8px">${lim.propio?'Armaste tu propio calentamiento para este día y es el que haces. Lo de aquí lo ves solo si tocas «Volver al calentamiento».':(esc(lim.nombre)||'Esta persona')+' armó su propio calentamiento para este día y es el que hace. Lo que cambies aquí lo verá solo si toca «Volver al calentamiento».'}</div>`:'';
+  con.innerHTML=_avisoSuya+`${isCustom?'':'<div style="font-size:10.5px;color:var(--t3);margin-bottom:6px">Sugerido según el tipo de entrenamiento. Quita, cambia, acomoda o agrega para personalizarlo.</div>'}`
     +(rows||'<div style="font-size:11.5px;color:var(--t3);margin-bottom:6px">Sin movimientos — la app auto-sugiere el calentamiento.</div>')
     +`<button class="btn bg bsm" onclick="openWarmPicker()" style="margin-top:2px">+ Agregar movimiento</button>`;
 }

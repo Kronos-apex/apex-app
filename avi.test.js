@@ -29247,6 +29247,9 @@ test('🔴 v761 · cableado: la persona tiene Cambiar, Quitar, Agregar, arrastra
   assert.ok(/wuListaVigente\(CUR\.routineWarmup,findWarmupEx\)/.test(cuerpoDe(a3, '_effWarmIds')), '🔴 la lista del coach no pasa por wuListaVigente (saldrían las retiradas)');
   assert.ok(/wuQuitar\(/.test(cuerpoDe(a3, 'rfWarmDel')) && /wuAgregar\(/.test(cuerpoDe(a3, 'rfWarmAdd')), '🔴 quitar o agregar del coach no respetan el grupo');
   assert.ok(/!e\.retirada/.test(cuerpoDe(a3, 'openWarmPicker')), '🔴 el selector del coach ofrece las retiradas');
+  // Verificador de v761: la persona que armó el suyo hace ESE, así que el coach tiene que verlo en la vista previa y en el editor.
+  assert.ok(/warmupOwn\[r\.id\]/.test(cuerpoDe(a3, 'renderDetailRoutines')) && /_wupGrupos\(_wuLista\)/.test(cuerpoDe(a3, 'renderDetailRoutines')), '🔴 la vista previa del coach no muestra el calentamiento que armó la persona');
+  assert.ok(/warmupOwn/.test(cuerpoDe(a3, 'renderRfWarmup')) && /_avisoSuya\+/.test(cuerpoDe(a3, 'renderRfWarmup')), '🔴 el editor del coach no avisa que la persona armó el suyo');
   assert.ok(/wuListaVigente\(r\.warmup,findWarmupEx\)/.test(cuerpoDe(a3, 'renderDetailRoutines')) && /WU_POS\.map/.test(cuerpoDe(a3, 'renderDetailRoutines')), '🔴 la vista previa de la ficha no usa lo vigente ni los tres grupos');
   // EJECUTADO: lo que el coach ve de una lista vieja guardada.
   const i = a3.indexOf('function _effWarmIds('); const fn = a3.slice(i, a3.indexOf('\n}', i) + 2);
