@@ -1911,6 +1911,10 @@ const EX_IMG_IDS=new Set(Object.values(EX_IMG_NAME));
 // v751 · 9 ejercicios con foto (15-nov, el dueño revisó las del bot: «sube todas menos la de dominada agarre neutro»). Una foto por
 // ejercicio (la del FINAL, que es la que enseña el movimiento), 720×720, sin la estrellita de Gemini (recorte). e382 recibe su primera foto.
 ['e276','e284','e335','e371','e382','e379','e253','e327','e322'].forEach(id=>EX_IMG_IDS.add(id));
+// v764 · 5 ejercicios con foto del LOTE-13 (29-nov, el dueño las revisó: «bien»). La del FINAL, 720×720. e235 y e291 vuelven
+// (v498 y la tanda del 9-nov las sacaron por otra máquina y el banco inclinado); e265, e264 y e310 reciben su primera foto.
+// Fuera por su veredicto, se rehacen en la próxima tanda: e234 (muñecas), e238 (máquina), e321 (otro ejercicio), e297 (agarre).
+['e235','e291','e265','e264','e310'].forEach(id=>EX_IMG_IDS.add(id));
 // Nota del coach: cue profesional corto por ejercicio (lo ve el asesorado en el detalle).
 // Se resuelve por id al renderizar (como las imágenes) — sin tocar los datos guardados.
 // Lote 1 (2026-06-07): ejercicios con foto nueva + compuestos base. Rollout al resto pendiente.

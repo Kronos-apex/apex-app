@@ -2577,9 +2577,11 @@ const WARMUP_LIBRARY = {
 };
 
 // v761 · FOTOS DE LAS PIEZAS: el lugar ya está listo. Una pieza con foto va en esta lista EXPLÍCITA (como `EX_IMG_IDS`) y su
-// archivo es `media/warmup/{id}.jpg`; la fila y la ficha la muestran. Hoy ninguna tiene (llegan en otra versión) y se ve
-// lo de siempre. 🔒 La lista y la carpeta se afirman en las DOS direcciones: un id sin archivo pinta una imagen rota.
-const WARMUP_IMG_IDS=new Set([]);
+// archivo es `media/warmup/{id}.jpg`; la fila y la ficha la muestran. Sin foto se ve lo de siempre.
+// 🔒 La lista y la carpeta se afirman en las DOS direcciones: un id sin archivo pinta una imagen rota.
+// v764 · las 10 primeras (LOTE-13, revisadas por el dueño el 29-nov): la del FINAL, 720×720. El puente de glúteo (wc4)
+// espera su foto del final y los círculos de cadera (wc1) se rehacen: salieron en una pierna y la pieza es con los dos pies.
+const WARMUP_IMG_IDS=new Set(['wg1','wg3','wg4','wh1','wh2','wa3','wa1','wm1','wai1','wai2']);
 function warmupImgSrc(id){ return WARMUP_IMG_IDS.has(id)?'media/warmup/'+id+'.jpg':''; }
 
 // Arma el calentamiento de una sesión: UNA RECETA por tipo de entrenamiento (v721). La receta, sus
@@ -2752,6 +2754,8 @@ function renderWarmup(exercises){
   // v761 · TRES GRUPOS EN ORDEN FIJO (maqueta aprobada del 28-nov): cada grupo lleva su rótulo «N · TÍTULO · apunte» y
   // un grupo vacío no se pinta. La fila: la casilla, la foto (si hay), el nombre con su dosis, y a la derecha la guía,
   // la manija ≡ (solo si hay con quién acomodarse en SU grupo) y «Cambiar».
+  // v764 · con foto, la FOTO es la guía (lleva un ▷ chico encima) y el ▷ aparte no se pinta: la maqueta aprobada no lo
+  // tenía y, a 390 px, foto + ▷ + ≡ + «Cambiar» dejaban el nombre en una palabra por renglón y corrían «Cambiar» fuera de su línea.
   const grupos=wuAgrupar(items);
   const exRow=(ex,grupoN)=>{
     const d=rid&&wuIsDone(rid,ex.id); // estado persistido: queda marcado al salir y volver
@@ -2759,14 +2763,14 @@ function renderWarmup(exercises){
     return `
     <div id="wu-row-${ex.id}" class="wu-ex-row" data-wurow="${ex.id}" onclick="wuToggle('${ex.id}')" style="opacity:${d?'.5':'1'}">
       <button id="wu-btn-${ex.id}" class="wu-check-btn" aria-label="Marcar ${esc(ex.name)}" onclick="event.stopPropagation();wuToggle('${ex.id}')" style="${d?'background:var(--g);border-color:var(--g)':''}">${d?'✓':''}</button>
-      ${img?`<img class="wu-ex-img" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:''}
+      ${img?`<button class="wu-guide-btn wu-ex-foto" aria-label="Ver cómo se hace ${esc(ex.name)}: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')"><img class="wu-ex-img" src="${img}" alt="" loading="lazy" onerror="this.remove()"><span class="wu-ex-foto-play">${_gmIco('play',11,'')}</span></button>`:''}
       <div class="wu-ex-info">
         <div class="wu-ex-name">${esc(ex.name)}</div>
         <div class="wu-ex-reps">${esc(ex.reps)}</div>
         ${_wuAvisoFila(ex)}
       </div>
       <div class="wu-ex-acts">
-        <button class="wu-guide-btn" aria-label="Ver cómo se hace: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')">${_gmIco('play',17,'🎥')}</button>
+        ${img?'':`<button class="wu-guide-btn" aria-label="Ver cómo se hace: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')">${_gmIco('play',17,'🎥')}</button>`}
         ${_edita&&grupoN>1?`<button class="wu-handle" aria-label="Arrastra para acomodar ${esc(ex.name)}" title="Arrastra para acomodar" onclick="event.stopPropagation()" onpointerdown="wuDragIniciar(event,'${ex.id}')">≡</button>`:''}
         ${_edita?`<button class="wu-cambiar" onclick="event.stopPropagation();wuAbrirCambiar('${ex.id}')">Cambiar</button>`:''}
       </div>

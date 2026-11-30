@@ -29273,7 +29273,9 @@ test('🔴 v761 · el lugar de las fotos: media/warmup/{id}.jpg con lista explí
   const i = a6.indexOf('function warmupImgSrc(');
   const f = new Function('WARMUP_IMG_IDS', a6.slice(i, a6.indexOf('\n', i)) + '\nreturn warmupImgSrc;')(new Set(['wh1']));
   assert.strictEqual(f('wh1'), 'media/warmup/wh1.jpg'); assert.strictEqual(f('wh2'), '');
-  assert.strictEqual(warmupImgSrc('wh1'), '', 'CONTROL · hoy ninguna pieza trae foto');
+  // v764: las primeras 10 ya tienen foto; wc1 (círculos de cadera) se rehace y sigue sin ella.
+  assert.strictEqual(warmupImgSrc('wh1'), 'media/warmup/wh1.jpg', '🔴 v764: los círculos de brazos tienen foto y la fila no la pide');
+  assert.strictEqual(warmupImgSrc('wc1'), '', 'CONTROL · una pieza sin foto devuelve vacío (se ve lo de siempre)');
   const src = sinComentarios(a6);
   assert.ok(/img=warmupImgSrc\(ex\.id\)/.test(src) && /wuImg:warmupImgSrc\(w\.id\)/.test(src) && /exImgSrc\(ex\)\s*\|\|\s*ex\.wuImg/.test(src), '🔴 la fila o la ficha no leen la foto de la pieza');
 });
@@ -29365,6 +29367,43 @@ test('🔴 v763 · «Caminar o trotar» se partió: Caminar (4) y Trotar (7) son
   assert.ok(a4.includes('track:exTrack(ex),...(ex.met?{met:ex.met}:{})'), '🔴 el snapshot de la sesión no guarda el met');
   const a1 = require('fs').readFileSync(require('path').join(__dirname, 'app-1-infra.js'), 'utf8');
   assert.ok(/e\.imgId&&EX_IMG_IDS\.has\(e\.imgId\)/.test(a1.slice(a1.indexOf('function exImgSrc('), a1.indexOf('function exImgSrc(') + 600)), '🔴 exImgSrc no usa imgId');
+});
+
+test('🔴 v764 · las fotos que el dueño aprobó del LOTE-13 están registradas y son JPEG 720×720; las rechazadas NO entran', () => {
+  const fs = require('fs'), path = require('path');
+  const medida = (archivo) => {
+    const b = fs.readFileSync(archivo);
+    assert.ok(b.length > 10000 && b[0] === 0xFF && b[1] === 0xD8, '🔴 ' + archivo + ' no es un JPEG con cuerpo');
+    let o = 2, w = 0, h = 0;
+    while (o < b.length - 9) { if (b[o] !== 0xFF) { o++; continue; } const m = b[o + 1]; if (m >= 0xC0 && m <= 0xC3) { h = b.readUInt16BE(o + 5); w = b.readUInt16BE(o + 7); break; } o += 2 + b.readUInt16BE(o + 2); }
+    return [w, h];
+  };
+  // Ejercicios: solo líneas de CÓDIGO «['e…'].forEach(…EX_IMG_IDS.add…)», nunca un comentario que nombre los ids.
+  const a1 = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
+  const registrados = new Set();
+  a1.split(/\r?\n/).filter(l => /^\['e\d+'/.test(l) && /EX_IMG_IDS\.add/.test(l)).forEach(l => (l.match(/e\d+/g) || []).forEach(id => registrados.add(id)));
+  ['e235', 'e291', 'e265', 'e264', 'e310'].forEach(id => {
+    assert.ok(registrados.has(id), '🔴 ' + id + ' tiene foto aprobada pero no está en EX_IMG_IDS: la app no la muestra');
+    assert.deepStrictEqual(medida(path.join(__dirname, 'media', 'exercises', id + '.jpg')), [720, 720], '🔴 ' + id + '.jpg no es 720×720');
+  });
+  // Rechazadas por el dueño el 29-nov: ni registradas ni con archivo (un archivo sin registrar es la puerta a que alguien la suba sin mirar).
+  ['e234', 'e238', 'e321', 'e297'].forEach(id => {
+    assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra');
+    assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' que el dueño rechazó');
+  });
+  // Calentamiento: la lista explícita y el tamaño (el cruce lista↔carpeta lo hace el candado de v761).
+  const { WARMUP_IMG_IDS } = _wuMotor();
+  const aprobadas = ['wg1', 'wg3', 'wg4', 'wh1', 'wh2', 'wa3', 'wa1', 'wm1', 'wai1', 'wai2'];
+  assert.deepStrictEqual([...WARMUP_IMG_IDS].sort(), [...aprobadas].sort(), '🔴 la lista de fotos del calentamiento no es la que aprobó el dueño');
+  aprobadas.forEach(id => assert.deepStrictEqual(medida(path.join(__dirname, 'media', 'warmup', id + '.jpg')), [720, 720], '🔴 media/warmup/' + id + '.jpg no es 720×720'));
+  // CONTROL: los círculos de cadera (rehacer) y el puente (espera su final) siguen sin foto.
+  assert.ok(!WARMUP_IMG_IDS.has('wc1') && !WARMUP_IMG_IDS.has('wc4'), '🔴 wc1 o wc4 entraron sin la foto aprobada');
+  // La fila con foto: la FOTO abre la guía y el ▷ aparte solo se pinta SIN foto (a 390 px no cabían los dos con ≡ y «Cambiar»).
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  assert.ok(/img\?`<button class="wu-guide-btn wu-ex-foto"[^`]*onclick="event\.stopPropagation\(\);openWarmupDetail\('\$\{ex\.id\}'\)"><img class="wu-ex-img"/.test(a6), '🔴 la foto de la pieza no abre la guía');
+  assert.ok(/\$\{img\?'':`<button class="wu-guide-btn"/.test(a6), '🔴 el ▷ aparte se pinta también con foto: el nombre queda en una palabra por renglón');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.wu-ex-info\{flex:1;min-width:0\}/.test(css), '🔴 el nombre no puede encogerse: «Cambiar» se sale de su línea');
 });
 
 // ══════════════════════════════════════════════════════
