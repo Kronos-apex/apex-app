@@ -155,7 +155,13 @@ for (const tema of ['claro', 'oscuro']) {
   // da un rojo a mil líneas del origen en vez de decir qué pasó (lección de v579).
   A.ok(m1 && m1.ok, `${tema}: el caso de la lista manual se pinta sin lanzar`, (m1 && m1.err) || m1);
   if (!m1 || !m1.ok) break;
-  A.ok(m1.filas.length === LISTA_PO.length, `${tema}: se pintan los 13 movimientos de su lista`, m1.filas.length);
+  // v761 retiró piezas raras y una lista guardada se pinta con su REEMPLAZO (`wuListaVigente`): de las 13 del
+  // PO, wr2 pasa a wai1 y wm2 a wm1, que ya estaba, así que llegan 12. El número sale de la app, no a mano.
+  const vig = await ev(`(()=>{ const v=wuListaVigente(${JSON.stringify(LISTA_PO)},findWarmupEx)||[];
+    return v.map(x=>typeof x==='string'?x:(x&&x.id)); })()`);
+  A.ok(Array.isArray(vig) && vig.length > 0 && vig.length < LISTA_PO.length && !vig.includes('wr2') && !vig.includes('wm2') && vig.includes('wai1'),
+    `${tema}: CONTROL · lo retirado en v761 no llega de su lista y entra su reemplazo`, vig);
+  A.ok(m1.filas.length === vig.length && m1.filas.every(f => vig.includes(f.id)), `${tema}: se pintan los ${vig.length} vigentes de su lista`, m1.filas.map(f => f.id).join(','));
   const marcadas = m1.filas.filter(f => f.aviso);
   A.ok(marcadas.length === 2 && marcadas.every(f => ['we5', 'wai3'].includes(f.id)),
     `${tema}: SOLO we5 y wai3 llevan aviso (los dos que su filtro le quitaría)`, marcadas.map(f => f.id + ':' + f.aviso));
@@ -174,7 +180,7 @@ for (const tema of ['claro', 'oscuro']) {
   // ── CONTROL de discriminación · la MISMA lista sin nada declarado ─────────
   const m2 = await pintar({ warmup: LISTA_PO,
     exercises: [{ id: 'e14', name: 'Peso Muerto Rumano', muscle: 'piernas', type: 'Compuesto', sets: 3, reps: 10 }] });
-  A.ok(m2.ok && m2.filas.length === LISTA_PO.length && m2.filas.every(f => !f.aviso) && !m2.cab,
+  A.ok(m2.ok && m2.filas.length === vig.length && m2.filas.every(f => !f.aviso) && !m2.cab,
     `${tema}: CONTROL · sin dolor declarado NO hay ni un aviso (si no, marcaría a todo el mundo)`,
     { cab: m2.cab, conAviso: m2.filas.filter(f => f.aviso).length });
 

@@ -11,6 +11,12 @@
 // `WARMUP_LIBRARY` a `openWarmupDetail` y se ejecuta en un Chrome real con `avi-core.js` y
 // `styles.css` tal cual. Sin sesión ni nube. Las capturas quedan en %TEMP%/avi-wu-receta.
 //
+// v766 · Al día con v761 (tres grupos: cardio suave → colchoneta → de pie; sin número por fila; en casa el
+// cardio son los saltos de tijera o la marcha) y con las FOTOS de verdad: un servidor local sirve `media/`
+// (una foto que no carga deja el cuadro del mismo tamaño, pero la captura engañaría). Y mide la FILA: a
+// 360 px el nombre quedaba en ~70 px (una palabra por renglón) y con «Muy grande» «Cambiar» se salía de
+// la tarjeta y la ≡ pisaba el nombre.
+//
 //   node scripts/e2e/_verify-calentamiento-receta.mjs
 // ─────────────────────────────────────────────────────────────────────────────
 import WebSocket from 'ws';
@@ -51,8 +57,10 @@ const CASOS = {
     { id: 'e2', name: 'Prensa de Pierna', muscle: 'piernas', type: 'Compuesto', track: 'peso_reps', sets: 4, reps: 12 }] },
 };
 
-const PORT = 9417;
+const PORT = 9417, WEB = 9418;
 const dormir = ms => new Promise(r => setTimeout(r, ms));
+const srv = spawn('python', ['-m', 'http.server', String(WEB), '--bind', '127.0.0.1'], { cwd: RAIZ });
+await dormir(900);
 const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',
   ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`,
    '--user-data-dir=' + process.env.TEMP + '/wureceta-' + Date.now(), '--no-first-run', 'about:blank']);
@@ -63,7 +71,7 @@ for (let i = 0; i < 40 && !t0; i++) {
   try { t0 = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(x => x.type === 'page'); } catch {}
 }
 A.ok(!!t0, 'CONTROL · Chrome arrancó y expuso su página de depuración', PORT);
-if (!t0) { matarArbol(chrome); salir(A, {}); }
+if (!t0) { matarArbol(chrome); salir(A, { srv }); }
 const ws = new WebSocket(t0.webSocketDebuggerUrl, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
 await new Promise(r => ws.on('open', r));
 let id = 0; const pend = new Map();
@@ -84,7 +92,15 @@ const MEDIR = `(()=>{
   const bv=b&&getComputedStyle(b).display!=='none'?b.getBoundingClientRect():null;
   let peor=0; wrap.querySelectorAll('*').forEach(el=>{ const x=Math.round(el.getBoundingClientRect().right-window.innerWidth); if(x>peor)peor=x; });
   const nota=wrap.querySelector('.wu-aprox-nota');
-  return { filas, titulos:titulos.map(t=>t.textContent.trim().replace(/Ya vengo caliente$/,'').trim()), vacios,
+  // v766 · la FILA por dentro (en px de pantalla: con «Muy grande» todo sale ×1,4).
+  const cr=(wrap.querySelector('.wu-card')||wrap).getBoundingClientRect();
+  const rr=e=>e?e.getBoundingClientRect():null;
+  const geo=[...wrap.querySelectorAll('.wu-ex-row')].map(f=>{ const n=rr(f.querySelector('.wu-ex-name')), c=rr(f.querySelector('.wu-cambiar')), h=rr(f.querySelector('.wu-handle'));
+    const img=f.querySelector('.wu-ex-img');
+    return { id:(f.id||'').replace('wu-row-',''), nombre:n?Math.round(n.width):0, cambiarDer:c?Math.round(c.right):null, cardDer:Math.round(cr.right),
+      solapa:!!(h&&n&&!(h.right<=n.left||h.left>=n.right||h.bottom<=n.top||h.top>=n.bottom)),
+      miniatura:!!f.querySelector('.wu-ex-foto'), sueltoGuia:f.querySelectorAll('.wu-guide-btn').length, foto:img?(img.complete&&img.naturalWidth>0?'carga':'rota'):'' }; });
+  return { filas, geo, titulos:titulos.map(t=>t.textContent.trim().replace(/Ya vengo caliente$/,'').trim()), vacios,
     boton: bv?{ alto:Math.round(bv.height), ancho:Math.round(bv.width), color:getComputedStyle(b).color, texto:b.textContent.trim() }:null,
     progreso:(document.getElementById('wu-prog-num')||{}).textContent||'', insignia:(document.getElementById('wu-status-badge')||{}).textContent||'',
     nota: nota?nota.textContent.trim():'', excesoPx:peor, cabecera:(wrap.querySelector('.wu-title')||{}).textContent||'',
@@ -93,11 +109,13 @@ const MEDIR = `(()=>{
 
 async function pintar(nombre) {
   const c = CASOS[nombre];
-  return ev(`(()=>{ try{
+  return ev(`(async()=>{ try{
     CUR={ clientId:'c1', activeRoutine:{ id:'r_${nombre}', warmup:null, exercises:${JSON.stringify(c.exercises)} } };
     DB={ clients:[Object.assign({ id:'c1', name:'Prueba', notes:'', routines:[CUR.activeRoutine] }, ${JSON.stringify(c.cliente)})] };
     localStorage.clear(); localStorage.setItem('wuopen_r_${nombre}','1');
     renderWarmup(CUR.activeRoutine.exercises);
+    // Las fotos llegan del servidor local: se espera a que cada una cargue o falle (tope 4 s).
+    await Promise.race([Promise.all([...document.querySelectorAll('#wu-wrap .wu-ex-img')].map(i=>i.complete?0:new Promise(r=>{i.onload=r;i.onerror=r;}))), new Promise(r=>setTimeout(r,4000))]);
     return Object.assign({ ok:true }, ${MEDIR});
   }catch(e){ return { ok:false, err:String(e&&e.stack||e) }; } })()`);
 }
@@ -106,12 +124,31 @@ async function foto(nombre) {
   if (r.result && r.result.data) writeFileSync(`${OUT}/${nombre}.png`, Buffer.from(r.result.data, 'base64'));
 }
 
+// v766 · LA FILA: el nombre con aire (no una palabra por renglón), «Cambiar» dentro de la tarjeta y en la misma
+// columna en todas las filas, la ≡ sin pisar el nombre, la miniatura en todas y ninguna foto rota.
+const NOMBRE_MIN = 120; // px de pantalla; antes del arreglo medía ~70 con letra normal
+function revisarFila(m, tag) {
+  const geo = m.geo || [];
+  A.ok(geo.length > 0, `${tag}: CONTROL · se midieron las filas`, geo.length);
+  const corto = geo.filter(f => f.nombre < NOMBRE_MIN);
+  A.ok(corto.length === 0, `${tag}: el nombre tiene al menos ${NOMBRE_MIN} px en todas las filas`, geo.map(f => f.id + ':' + f.nombre));
+  const fuera = geo.filter(f => f.cambiarDer != null && f.cambiarDer > f.cardDer);
+  A.ok(fuera.length === 0, `${tag}: «Cambiar» queda dentro de la tarjeta`, geo.map(f => f.id + ':' + f.cambiarDer + '/' + f.cardDer));
+  const cols = [...new Set(geo.filter(f => f.cambiarDer != null).map(f => f.cambiarDer))];
+  A.ok(cols.length <= 1 || Math.max(...cols) - Math.min(...cols) <= 1, `${tag}: «Cambiar» en la misma columna en todas las filas`, cols);
+  A.ok(geo.every(f => !f.solapa), `${tag}: la ≡ no pisa el nombre`, geo.filter(f => f.solapa).map(f => f.id));
+  A.ok(geo.every(f => f.miniatura && f.sueltoGuia === 1), `${tag}: toda fila lleva su miniatura y un solo botón de guía (sin ▷ suelto)`, geo.map(f => f.id + ':' + f.sueltoGuia));
+  A.ok(geo.every(f => f.foto !== 'rota'), `${tag}: ninguna foto rota`, geo.filter(f => f.foto === 'rota').map(f => f.id));
+}
+
 for (const [tema, fs] of [['claro', ''], ['oscuro', ''], ['claro', 'xl']]) {
   const tag = tema + (fs ? '-' + fs : '');
   await cmd('Emulation.setDeviceMetricsOverride', { width: 360, height: 1400, deviceScaleFactor: 2, mobile: true });
   // 🔴 El tema se FIJA: Chrome headless arranca en OSCURO (gotcha de v493).
   await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema === 'oscuro' ? 'dark' : 'light' }] });
-  await cmd('Page.navigate', { url: 'data:text/html,<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' });
+  // v766 · la página nace en el servidor local (no en `data:`): desde `data:` Chrome no deja pedir las fotos a
+  // 127.0.0.1 y todas salían rotas. Es el listado de `media/`; el montaje lo vacía y le pone su viewport.
+  await cmd('Page.navigate', { url: `http://127.0.0.1:${WEB}/media/` });
   await dormir(500);
   // Las dos trampas del montaje que cazó `_verify-aviso-calentamiento` (v642): el código va como
   // <script> (no `new Function`, que no deja nada global) y `localStorage` lleva sustituto (en `data:`
@@ -120,6 +157,7 @@ for (const [tema, fs] of [['claro', ''], ['oscuro', ''], ['claro', 'xl']]) {
     Object.defineProperty(window,'localStorage',{configurable:true,value:(()=>{const m=new Map();return {
       getItem:k=>m.has(String(k))?m.get(String(k)):null, setItem:(k,v)=>m.set(String(k),String(v)),
       removeItem:k=>m.delete(String(k)), clear:()=>m.clear(), key:i=>[...m.keys()][i]||null, get length(){return m.size} };})()});
+    document.head.innerHTML='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="http://127.0.0.1:${WEB}/">';
     const s=document.createElement('style'); s.textContent=${JSON.stringify(CSS)}; document.head.appendChild(s);
     document.documentElement.setAttribute('data-theme','${tema === 'oscuro' ? 'dark' : 'light'}');
     ${fs ? `document.documentElement.setAttribute('data-fs','${fs}');` : ''}
@@ -143,29 +181,32 @@ for (const [tema, fs] of [['claro', ''], ['oscuro', ''], ['claro', 'xl']]) {
   A.ok(g && g.ok, `${tag}: el día de glúteo se pinta sin lanzar`, (g && g.err) || '');
   if (!g || !g.ok) break;
   A.ok(/Glúteo y pierna/.test(g.cabecera), `${tag}: la cabecera nombra el tipo de entrenamiento`, g.cabecera);
-  A.ok(g.filas.map(f => f.id).join(',') === 'wg1,wt2,wc2,wc3,wc4,wag1,wag2',
-    `${tag}: llegan los 7 de la receta de Valery con el corte del PO`, g.filas.map(f => f.id).join(','));
+  // v761 (maqueta aprobada del 28-nov): bici → colchoneta (puente, almeja) → de pie (los dos balanceos y,
+  // en glúteo, la caminata lateral con banda en vez de la sentadilla).
+  A.ok(g.filas.map(f => f.id).join(',') === 'wg1,wc4,wag1,wb1,wb2,wag2',
+    `${tag}: llegan los 6 del día de glúteo de la maqueta aprobada`, g.filas.map(f => f.id).join(','));
   A.ok(g.filas[0].dosis === '5 min', `${tag}: el cardio suave del día de glúteo es de 5 minutos`, g.filas[0].dosis);
-  A.ok((g.filas.find(f => f.id === 'wc4') || {}).dosis === '15 · 2 s arriba', `${tag}: el puente del día A lleva su pausa`, g.filas.map(f => f.dosis));
-  A.ok(g.titulos.length === 3 && /Cardio suave/.test(g.titulos[0]) && /Movilidad/.test(g.titulos[1]) && /Activación/.test(g.titulos[2]),
-    `${tag}: los tres bloques en orden: cardio, movilidad, activación`, g.titulos);
+  A.ok((g.filas.find(f => f.id === 'wc4') || {}).dosis === '15 · aprieta 2 s arriba', `${tag}: el puente del día A lleva su pausa`, g.filas.map(f => f.dosis));
+  A.ok(g.titulos.length === 3 && /^1 · cardio suave/i.test(g.titulos[0]) && /^2 · en la colchoneta/i.test(g.titulos[1]) && /^3 · de pie/i.test(g.titulos[2]),
+    `${tag}: los tres grupos en orden y numerados: cardio suave, colchoneta, de pie`, g.titulos);
   A.ok(g.vacios.length === 0, `${tag}: ningún título se queda sin filas`, g.vacios);
   A.ok(g.boton && g.boton.texto === 'Ya vengo caliente' && g.boton.alto >= 36,
     `${tag}: «Ya vengo caliente» se ve y mide al menos 36 px de alto`, g.boton);
   A.ok(g.boton && /rgb/.test(g.boton.color) && !/rgba\(0, 0, 0, 0\)/.test(g.boton.color), `${tag}: el botón tiene tinta resuelta`, g.boton && g.boton.color);
   A.ok(/Sets de calentamiento/.test(g.nota), `${tag}: la línea dice dónde están las series de aproximación`, g.nota);
-  A.ok(g.progreso === '0/7', `${tag}: el progreso cuenta los 7`, g.progreso);
-  // v721 · la opción C del PO: numerado y sin un solo emoji en la tarjeta («nos hace ver novatos»).
-  A.ok(g.filas.map(f => f.num).join(',') === '1,2,3,4,5,6,7', `${tag}: los movimientos van numerados del 1 al 7, corrido entre bloques`, g.filas.map(f => f.num).join(','));
+  A.ok(g.progreso === '0/6', `${tag}: el progreso cuenta los 6`, g.progreso);
+  // v721 · sin un solo emoji en la tarjeta («nos hace ver novatos»); desde v761 lo numerado son los GRUPOS.
+  A.ok(g.filas.every(f => f.num === ''), `${tag}: las filas ya no llevan número (lo llevan los grupos)`, g.filas.map(f => f.num).join(','));
   A.ok(g.emojis === '', `${tag}: ni un emoji en la tarjeta`, g.emojis);
   A.ok(g.excesoPx <= 1, `${tag}: nada se sale a 360 px (exceso ${g.excesoPx}px)`, g.excesoPx);
+  revisarFila(g, `${tag} · glúteo`);
   await foto(`1-gluteo-${tag}`);
 
   // ── 2 · «Ya vengo caliente»: marca el cardio, se va, y vuelve si se quita el ✓ ──
   const c1 = await ev(`(()=>{ document.getElementById('wu-caliente').click(); return ${MEDIR}; })()`);
   A.ok(c1.filas[0].hecho && c1.filas.slice(1).every(f => !f.hecho), `${tag}: marca SOLO el cardio suave`, c1.filas.map(f => f.id + (f.hecho ? '✓' : '')));
   A.ok(!c1.boton, `${tag}: el botón se va cuando el cardio ya está hecho`, c1.boton);
-  A.ok(c1.progreso === '1/7', `${tag}: el progreso sube a 1/7`, c1.progreso);
+  A.ok(c1.progreso === '1/6', `${tag}: el progreso sube a 1/6`, c1.progreso);
   await foto(`2-ya-caliente-${tag}`);
   const c2 = await ev(`(()=>{ wuToggle('wg1'); return ${MEDIR}; })()`);
   A.ok(!c2.filas[0].hecho && c2.boton, `${tag}: al quitar el ✓ del cardio, el botón vuelve`, { hecho: c2.filas[0].hecho, boton: c2.boton });
@@ -177,9 +218,13 @@ for (const [tema, fs] of [['claro', ''], ['oscuro', ''], ['claro', 'xl']]) {
 
   // ── 3 · En casa, sin nada con peso ──────────────────────────────────────────
   const k = await pintar('casa');
-  A.ok(k.ok && k.filas[0].id === 'wg2', `${tag}: en casa el cardio suave es la marcha, no una máquina`, k.filas.map(f => f.id).join(','));
+  // v761 · en casa el cardio son los saltos de tijera (wg4) y su respaldo la marcha (wg2); nunca una máquina.
+  A.ok(k.ok && ['wg4', 'wg2'].includes(k.filas[0].id), `${tag}: en casa el cardio suave es saltos o marcha, no una máquina`, k.filas.map(f => f.id).join(','));
   A.ok(!k.nota, `${tag}: sin nada con peso no se nombran las series de aproximación`, k.nota);
   A.ok(k.excesoPx <= 1, `${tag}: en casa tampoco se sale nada (exceso ${k.excesoPx}px)`, k.excesoPx);
+  revisarFila(k, `${tag} · casa`);
+  // CONTROL de cobertura de la foto: en casa llegan piezas CON foto (wg4, wh1…) y alguna SIN foto.
+  A.ok(k.geo.some(f => f.foto === 'carga') && k.geo.some(f => f.foto === ''), `${tag}: CONTROL · en casa hay filas con foto que carga y filas sin foto`, k.geo.map(f => f.id + ':' + (f.foto || 'sin')));
   await foto(`3-casa-${tag}`);
 
   // ── 4 · Lumbar + tobillo en día de pierna ───────────────────────────────────
@@ -192,4 +237,4 @@ for (const [tema, fs] of [['claro', ''], ['oscuro', ''], ['claro', 'xl']]) {
 }
 
 matarArbol(chrome);
-salir(A, { out: OUT });
+salir(A, { srv, out: OUT });

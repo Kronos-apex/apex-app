@@ -2756,6 +2756,12 @@ function renderWarmup(exercises){
   // la manija ≡ (solo si hay con quién acomodarse en SU grupo) y «Cambiar».
   // v764 · con foto, la FOTO es la guía (lleva un ▷ chico encima) y el ▷ aparte no se pinta: la maqueta aprobada no lo
   // tenía y, a 390 px, foto + ▷ + ≡ + «Cambiar» dejaban el nombre en una palabra por renglón y corrían «Cambiar» fuera de su línea.
+  // v766 · A 360 px no cabe todo en una línea: con letra normal el nombre quedaba en ~70 px (una palabra por
+  // renglón) y con «Muy grande» (zoom 1,4) «Cambiar» se salía de la tarjeta y la ≡ pisaba el nombre. La fila
+  // ENVUELVE (`flex-wrap`): el nombre pide 140 px y, si no los tiene, ≡ y «Cambiar» bajan a su propia línea a la
+  // derecha. Para que TODAS las filas envuelvan igual (y «Cambiar» no salte de sitio entre una fila y otra), las
+  // piezas fijas miden lo mismo en todas: la miniatura va SIEMPRE (sin foto, un cuadro con ▷, como los «foto» de
+  // la maqueta aprobada) y, donde no hay manija, queda su hueco.
   const grupos=wuAgrupar(items);
   const exRow=(ex,grupoN)=>{
     const d=rid&&wuIsDone(rid,ex.id); // estado persistido: queda marcado al salir y volver
@@ -2763,17 +2769,16 @@ function renderWarmup(exercises){
     return `
     <div id="wu-row-${ex.id}" class="wu-ex-row" data-wurow="${ex.id}" onclick="wuToggle('${ex.id}')" style="opacity:${d?'.5':'1'}">
       <button id="wu-btn-${ex.id}" class="wu-check-btn" aria-label="Marcar ${esc(ex.name)}" onclick="event.stopPropagation();wuToggle('${ex.id}')" style="${d?'background:var(--g);border-color:var(--g)':''}">${d?'✓':''}</button>
-      ${img?`<button class="wu-guide-btn wu-ex-foto" aria-label="Ver cómo se hace ${esc(ex.name)}: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')"><img class="wu-ex-img" src="${img}" alt="" loading="lazy" onerror="this.remove()"><span class="wu-ex-foto-play">${_gmIco('play',11,'')}</span></button>`:''}
+      <button class="wu-guide-btn wu-ex-foto${img?'':' wu-ex-foto-vacia'}" aria-label="Ver cómo se hace ${esc(ex.name)}: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')">${img?`<img class="wu-ex-img" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="wu-ex-foto-play">${_gmIco('play',img?11:15,'▷')}</span></button>
       <div class="wu-ex-info">
         <div class="wu-ex-name">${esc(ex.name)}</div>
         <div class="wu-ex-reps">${esc(ex.reps)}</div>
         ${_wuAvisoFila(ex)}
       </div>
-      <div class="wu-ex-acts">
-        ${img?'':`<button class="wu-guide-btn" aria-label="Ver cómo se hace: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')">${_gmIco('play',17,'🎥')}</button>`}
-        ${_edita&&grupoN>1?`<button class="wu-handle" aria-label="Arrastra para acomodar ${esc(ex.name)}" title="Arrastra para acomodar" onclick="event.stopPropagation()" onpointerdown="wuDragIniciar(event,'${ex.id}')">≡</button>`:''}
-        ${_edita?`<button class="wu-cambiar" onclick="event.stopPropagation();wuAbrirCambiar('${ex.id}')">Cambiar</button>`:''}
-      </div>
+      ${_edita?`<div class="wu-ex-acts">
+        ${grupoN>1?`<button class="wu-handle" aria-label="Arrastra para acomodar ${esc(ex.name)}" title="Arrastra para acomodar" onclick="event.stopPropagation()" onpointerdown="wuDragIniciar(event,'${ex.id}')">≡</button>`:'<span class="wu-hueco-manija" aria-hidden="true"></span>'}
+        <button class="wu-cambiar" onclick="event.stopPropagation();wuAbrirCambiar('${ex.id}')">Cambiar</button>
+      </div>`:''}
     </div>`;
   };
 

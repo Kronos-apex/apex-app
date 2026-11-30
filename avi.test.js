@@ -21129,7 +21129,8 @@ test('🔴 ningún título de sección se pinta sin ejercicios debajo, y una lis
   assert.ok(/wuListaVigente\(_wuCli&&_wuCli\.warmupOwn&&_wuCli\.warmupOwn\[rid\],findWarmupEx\)/.test(cuerpo) && /wuListaVigente\(CUR\.activeRoutine&&CUR\.activeRoutine\.warmup,findWarmupEx\)/.test(cuerpo),
     '🔴 una lista guardada (del coach o de la persona) se pinta sin pasar por wuListaVigente: lo retirado saldría tal cual');
   // Y el botón de video deja de ser el último emoji crudo dentro de un control de esta tarjeta.
-  assert.ok(/wu-guide-btn[\s\S]{0,320}_gmIco\('play'/.test(cuerpo),
+  // v766 · la miniatura es el botón de la guía: entre la clase y el ▷ van la foto y su etiqueta (más de 320).
+  assert.ok(/wu-guide-btn[\s\S]{0,560}_gmIco\('play'/.test(cuerpo),
     'el botón de «cómo se hace» no usa el icono de la marca');
   assert.ok(!/wu-guide-btn[\s\S]{0,320}opacity:/.test(cuerpo),
     'el botón lleva opacity: se apaga la TINTA, no el contenido (regla del repo desde v453)');
@@ -29398,12 +29399,30 @@ test('🔴 v764 · las fotos que el dueño aprobó del LOTE-13 están registrada
   aprobadas.forEach(id => assert.deepStrictEqual(medida(path.join(__dirname, 'media', 'warmup', id + '.jpg')), [720, 720], '🔴 media/warmup/' + id + '.jpg no es 720×720'));
   // CONTROL: los círculos de cadera (rehacer) y el puente (espera su final) siguen sin foto.
   assert.ok(!WARMUP_IMG_IDS.has('wc1') && !WARMUP_IMG_IDS.has('wc4'), '🔴 wc1 o wc4 entraron sin la foto aprobada');
-  // La fila con foto: la FOTO abre la guía y el ▷ aparte solo se pinta SIN foto (a 390 px no cabían los dos con ≡ y «Cambiar»).
+  // La fila con foto: la FOTO abre la guía. (v766 cambió el resto de la fila: lo fija su propio candado.)
   const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
-  assert.ok(/img\?`<button class="wu-guide-btn wu-ex-foto"[^`]*onclick="event\.stopPropagation\(\);openWarmupDetail\('\$\{ex\.id\}'\)"><img class="wu-ex-img"/.test(a6), '🔴 la foto de la pieza no abre la guía');
-  assert.ok(/\$\{img\?'':`<button class="wu-guide-btn"/.test(a6), '🔴 el ▷ aparte se pinta también con foto: el nombre queda en una palabra por renglón');
+  assert.ok(/<button class="wu-guide-btn wu-ex-foto\$\{img\?'':' wu-ex-foto-vacia'\}"[^`]*onclick="event\.stopPropagation\(\);openWarmupDetail\('\$\{ex\.id\}'\)">\$\{img\?`<img class="wu-ex-img"/.test(a6), '🔴 la foto de la pieza no abre la guía');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
-  assert.ok(/\.wu-ex-info\{flex:1;min-width:0\}/.test(css), '🔴 el nombre no puede encogerse: «Cambiar» se sale de su línea');
+  assert.ok(/\.wu-ex-info\{flex:1 1 140px;min-width:0\}/.test(css), '🔴 el nombre no puede encogerse: «Cambiar» se sale de su línea');
+});
+
+test('🔴 v766 · la fila del calentamiento cabe a 360 px: el nombre con aire, ≡ y «Cambiar» bajan a su línea, miniatura en todas', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const ini = a6.indexOf('const exRow=(ex,grupoN)=>{');
+  assert.ok(ini > 0, 'CONTROL · se localizó la fila del calentamiento');
+  const fila = a6.slice(ini, a6.indexOf('</div>`;', ini) + 8);
+  // La miniatura va SIEMPRE (con foto o con el ▷ al centro): ningún `img?` decide si se pinta el botón.
+  assert.ok(/^\s*<button class="wu-guide-btn wu-ex-foto\$\{img\?'':' wu-ex-foto-vacia'\}"/m.test(fila), '🔴 la miniatura depende de que haya foto: las filas sin foto miden distinto y «Cambiar» salta de columna');
+  assert.strictEqual((fila.match(/class="wu-guide-btn/g) || []).length, 1, '🔴 volvió el ▷ suelto junto a ≡ y «Cambiar»: el nombre queda en una palabra por renglón');
+  // Donde no hay manija queda su hueco, para que todas las filas envuelvan igual.
+  assert.ok(/grupoN>1\?`<button class="wu-handle"[\s\S]*?`:'<span class="wu-hueco-manija" aria-hidden="true"><\/span>'/.test(fila), '🔴 sin manija no queda su hueco: la fila del cardio envuelve distinto que las demás');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.wu-ex-row\{display:flex;flex-wrap:wrap;/.test(css), '🔴 la fila no envuelve: a 360 px «Cambiar» se sale y la ≡ pisa el nombre');
+  assert.ok(/\.wu-ex-acts\{[^}]*margin-left:auto/.test(css), '🔴 ≡ y «Cambiar» no se van a la derecha cuando bajan de línea');
+  assert.ok(/\.wu-hueco-manija\{width:34px;flex-shrink:0\}/.test(css) && /\.wu-handle\{[^}]*min-width:34px/.test(css), '🔴 el hueco de la manija no mide lo mismo que la manija');
+  // `.wu-guide-btn` (más abajo en la hoja) ponía background:none y dejaba el cuadro transparente: la miniatura gana con dos clases.
+  assert.ok(/\.wu-guide-btn\.wu-ex-foto\{[^}]*background:var\(--br\)/.test(css), '🔴 la miniatura sin foto queda transparente');
 });
 
 test('🔴 v765 · cerrar sesión ya no está en las barras de arriba y pide DOS toques (sin confirm), con aviso si no hay red', () => {
