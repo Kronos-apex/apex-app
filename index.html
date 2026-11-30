@@ -80,7 +80,7 @@ addEventListener('appinstalled',function(){window.__aviBIP=null;try{window._aviO
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="styles.css?v=764">
+<link rel="stylesheet" href="styles.css?v=765">
 
 <!-- Supabase Auth (Fase 2 — login real + RLS por usuario). Cargado con `defer`:
      el cliente se inicializa LAZY (solo al usar login/registro), así el boot
@@ -626,7 +626,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
       </div>
       <div class="sbout" onclick="openNotifModal()" style="margin-bottom:4px"><span class="t-ic plain" data-ic="bell" data-ic-size="15">🔔</span> Notificaciones</div>
       <div class="sbout" onclick="openSettings()" style="margin-bottom:4px"><span class="t-ic plain" data-ic="sliders" data-ic-size="15">⚙️</span> Ajustes</div>
-      <div class="sbout" onclick="logout()">🚪 Cerrar sesión</div>
+      <div class="sbout" onclick="ajustesSalir(this)" role="button">🚪 <span class="salir-lbl">Cerrar sesión</span></div>
       <!-- Lo llena renderBuildLabel() DERIVÁNDOLO del `?v=` de los scripts servidos. Aquí decía
            «v2.0 · Jun 2026» a mano y llevaba dos meses mintiendo (ver appBuildLabel en avi-core). -->
       <div id="sb-build" style="font-size:10px;color:var(--t3);padding:8px 14px 4px;letter-spacing:.4px"></div>
@@ -653,7 +653,6 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
       <button class="btn bp bsm" id="topbar-action-btn" onclick="openAddClient()" style="display:none">+ Nuevo</button>
       <button class="btn bg bsm" onclick="openBackup()" title="Copia de seguridad" style="padding:6px 10px" aria-label="Guardar"><svg viewBox="0 0 24 24"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H16l4 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 18.5z"/><path d="M9 4v4.5h6V4"/><path d="M8 20v-6h8v6"/></svg></button>
       <button class="btn bg bsm" onclick="openNotifModal()" title="Notificaciones push" style="padding:6px 10px" aria-label="Notificaciones"><svg viewBox="0 0 24 24"><path d="M18 16H6c1.2-1.2 1.8-2.3 1.8-5a4.2 4.2 0 0 1 8.4 0c0 2.7.6 3.8 1.8 5z"/><path d="M10.3 19a1.8 1.8 0 0 0 3.4 0"/></svg></button>
-      <button class="btn bg bsm" onclick="logout()" aria-label="Cerrar sesión" style="padding:6px 10px" title="Cerrar sesión"><svg viewBox="0 0 24 24"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/></svg></button>
     </div>
   </div>
 
@@ -954,7 +953,6 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
     <div style="display:flex;align-items:center;gap:8px">
       <button class="btn bg bsm" id="coach-self-topbar-btn" onclick="backToCoachPanel()" style="display:none">← Panel</button>
       <button class="btn bsm" id="cn-help-btn" onclick="openHelp()" style="background:var(--gl);color:var(--g);font-weight:700"><span class="t-ic plain" data-ic="help" data-ic-size="15">❓</span> Ayuda</button>
-      <button class="btn bg bsm" onclick="logout()">Salir</button>
     </div>
   </div>
   <div class="cnbody">
@@ -1557,19 +1555,19 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   </div>
 </div>
 
-<script src="avi-core.js?v=764"></script>
-<script src="muscle-map.js?v=764"></script>
-<script src="exercise-muscles.js?v=764"></script>
+<script src="avi-core.js?v=765"></script>
+<script src="muscle-map.js?v=765"></script>
+<script src="exercise-muscles.js?v=765"></script>
 <!-- App por dominio. ORDEN IMPORTA (carga = ejecución): toda función global queda disponible
      para las demás en runtime; el orden solo importa para el código que se ejecuta al cargar,
      que vive ordenado de fuente. Ver memoria de arquitectura. -->
-<script src="app-1-infra.js?v=764"></script>
-<script src="app-2-login.js?v=764"></script>
-<script src="app-3-coach.js?v=764"></script>
-<script src="app-4-entreno.js?v=764"></script>
-<script src="app-5-salud.js?v=764"></script>
-<script src="app-6-extra.js?v=764"></script>
-<script src="app-7-community.js?v=764"></script>
+<script src="app-1-infra.js?v=765"></script>
+<script src="app-2-login.js?v=765"></script>
+<script src="app-3-coach.js?v=765"></script>
+<script src="app-4-entreno.js?v=765"></script>
+<script src="app-5-salud.js?v=765"></script>
+<script src="app-6-extra.js?v=765"></script>
+<script src="app-7-community.js?v=765"></script>
 
 <!-- Tour guiado de novedades (v304): una slide por feature, pasos numerados, deep-links -->
 <div id="news-tour" class="news-tour hidden" role="dialog" aria-modal="true" aria-label="Novedades de la app">

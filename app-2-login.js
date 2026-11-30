@@ -694,7 +694,7 @@ function renderAjustes(){
     html+=grupo('Tu cuenta',filas);
   }
   // «Cerrar sesión», como en el menú del coach (en «Mi entrenamiento» también cierra la del coach).
-  html+=grupo('Sesión',[{id:'salir',ic:I?aviIcon('logout',16):'↩️',lbl:'Cerrar sesión',on:'ajustesSalir()',accion:true}]);
+  html+=grupo('Sesión',[{id:'salir',ic:I?aviIcon('logout',16):'↩️',lbl:'Cerrar sesión',on:'ajustesSalir(this)',accion:true}]);
   box.innerHTML=html;
 }
 function openAjustes(){
@@ -740,9 +740,35 @@ function closeAjustesSub(){
   if(typeof _syncRoomBodyClass==='function') _syncRoomBodyClass();
   renderAjustes();
 }
-// «Cerrar sesión» desde Ajustes. Las habitaciones abiertas las cierra `logout()` (v704): así vale también
-// cuando la sesión la cierra el servidor con Ajustes abierto.
-function ajustesSalir(){ logout(); }
+// «Cerrar sesión» desde Ajustes (y desde el menú ☰ del coach). Las habitaciones abiertas las cierra
+// `logout()` (v704): así vale también cuando la sesión la cierra el servidor con Ajustes abierto.
+// v765 · El PO: «sin querer la gente o hasta yo cada rato toco ese botón y me cierro sesión», y volver a
+// entrar exige internet y acordarse del correo y la contraseña. El «Salir» de las barras de arriba se fue
+// (estaba pegado a «Ayuda» y a la campana) y salir pide DOS toques sobre el propio botón, que se desarma
+// solo a los 6 s (regla v568: sin `confirm()`). El primer toque dice qué cuesta volver, y sin red lo avisa.
+// El aviso va DENTRO del botón, no en un toast: en el menú ☰ el botón queda abajo y el toast lo tapaba.
+function _salirDesarmar(btn){
+  if(!btn||btn.dataset.armed!=='1')return;
+  btn.dataset.armed=''; btn.classList.remove('armed');
+  const l=btn.querySelector('.aj-lbl,.salir-lbl'); if(l) l.textContent='Cerrar sesión';
+}
+function ajustesSalir(btn){
+  if(btn&&btn.dataset.armed!=='1'){
+    btn.dataset.armed='1'; btn.classList.add('armed');
+    const l=btn.querySelector('.aj-lbl,.salir-lbl');
+    if(l){
+      l.textContent='¿Seguro? Toca otra vez para salir';
+      const n=document.createElement('small'); n.className='salir-nota';
+      n.textContent=navigator.onLine===false
+        ?'Estás sin internet: si sales ahora, no podrás volver a entrar hasta tener señal'
+        :'Para volver a entrar vas a necesitar internet y tus datos de acceso';
+      l.appendChild(n);
+    }
+    setTimeout(()=>_salirDesarmar(btn),6000);
+    return;
+  }
+  logout();
+}
 
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
 // v722 · Aquí vivía `aviLoginVideo()`: cargaba el montaje de 1,4 MB del fondo del login. El PO pidió

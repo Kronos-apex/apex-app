@@ -191,8 +191,12 @@ await ev(`(()=>{ AUTH_MODE=false; return true; })()`);
 
 // ── 5. «Cerrar sesión» deja en el login sin nada encima ──
 await tocar('#cn-aj-btn'); await sleep(350);
+await tocar('#ajroom-list [data-aj-row="salir"]'); await sleep(400);
+// v765 · un toque solo ARMA el botón: sigue adentro y la fila pide el segundo toque.
+const armado = await ev(`({login:document.getElementById('s-login').classList.contains('on'), txt:(document.querySelector('#ajroom-list [data-aj-row="salir"] .aj-lbl')||{}).textContent||''})`);
+A.ok(!armado.login && /Toca otra vez/.test(armado.txt), 'un solo toque NO cierra la sesión: pide tocar otra vez', armado);
 await tocar('#ajroom-list [data-aj-row="salir"]'); await sleep(900);
-const fuera = await ev(`({login:document.getElementById('s-login').classList.contains('on'), encima:document.querySelectorAll('.sroom.on').length, capas:(typeof AVINAV!=='undefined'?AVINAV.layers:-1)})`);
+const fuera =await ev(`({login:document.getElementById('s-login').classList.contains('on'), encima:document.querySelectorAll('.sroom.on').length, capas:(typeof AVINAV!=='undefined'?AVINAV.layers:-1)})`);
 A.ok(fuera.login && fuera.encima === 0 && fuera.capas === 0, '«Salir» deja en el login, sin ninguna pantalla encima ni capas colgadas', fuera);
 
 // ── 6. El coach: su menú dice «Ajustes» y llega a la misma pantalla ──

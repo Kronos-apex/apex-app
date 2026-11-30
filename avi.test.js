@@ -24140,7 +24140,7 @@ test('🔒 CABLEADO v704 · la ventana vieja del coach no existe; el menú, el a
   const cerrar = a2.slice(a2.indexOf('function _aviCloseTopOverlay('));
   const iSub = cerrar.indexOf("getElementById('ajustes-sub-room')"), iLista = cerrar.indexOf("getElementById('ajustes-room')");
   assert.ok(iSub > 0 && iLista > iSub, '🔴 el atrás tiene que cerrar primero el detalle de un ajuste y después la lista');
-  assert.ok(/function ajustesSalir\(\)\{ logout\(\); \}/.test(a2), '🔴 «Cerrar sesión» desde Ajustes ya no sale');
+  assert.ok(/function ajustesSalir\(btn\)\{[\s\S]{0,700}?return;\s*\}\s*logout\(\);\s*\}/.test(a2), '🔴 «Cerrar sesión» desde Ajustes ya no sale');
   // 🔒 QA Julián: cerrar las habitaciones va DENTRO de logout(), no solo en el botón de Ajustes — cuando
   // el servidor cierra la sesión (`_sesionCerrada`) con Ajustes abierto, la habitación tapaba el login.
   const lo = a2.slice(a2.indexOf('function logout('), a2.indexOf('\nfunction ', a2.indexOf('function logout(') + 10));
@@ -24219,7 +24219,7 @@ test('🔒 v704 · «Tu cuenta de coach» se lee como un formulario de verdad (Q
   assert.ok(ph.length >= 3 && ph.every(p => /^Ej: /.test(p)), '🔴 los ejemplos de los campos van todos con «Ej:» o ninguno', ph);
   // La fila de salir es una ACCIÓN: dice lo mismo que el menú del coach y no lleva flecha.
   const a2 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
-  assert.ok(/lbl:'Cerrar sesión',on:'ajustesSalir\(\)',accion:true/.test(a2), '🔴 la fila de salir dejó de decir «Cerrar sesión»');
+  assert.ok(/lbl:'Cerrar sesión',on:'ajustesSalir\(this\)',accion:true/.test(a2), '🔴 la fila de salir dejó de decir «Cerrar sesión»');
   assert.ok(/if\(o\.accion\) return `<button[^`]*\$\{cab\}<\/button>`;/.test(a2), '🔴 una acción de Ajustes lleva flecha como si abriera otra pantalla');
 });
 
@@ -29404,6 +29404,64 @@ test('🔴 v764 · las fotos que el dueño aprobó del LOTE-13 están registrada
   assert.ok(/\$\{img\?'':`<button class="wu-guide-btn"/.test(a6), '🔴 el ▷ aparte se pinta también con foto: el nombre queda en una palabra por renglón');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(/\.wu-ex-info\{flex:1;min-width:0\}/.test(css), '🔴 el nombre no puede encogerse: «Cambiar» se sale de su línea');
+});
+
+test('🔴 v765 · cerrar sesión ya no está en las barras de arriba y pide DOS toques (sin confirm), con aviso si no hay red', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  // El PO: «sin querer la gente o hasta yo cada rato toco ese botón y me cierro sesión». Ningún botón de la
+  // página llama a logout() de un toque: ni el «Salir» de la barra del asesorado ni el ícono de la del coach.
+  assert.ok(!/onclick="logout\(\)"/.test(html), '🔴 volvió un botón que cierra la sesión de un solo toque');
+  const barra = (ini, fin) => html.slice(html.indexOf(ini), html.indexOf(fin, html.indexOf(ini)));
+  const cn = barra('<div class="cntopbar">', '<div class="cnbody">');
+  assert.ok(cn.length > 100 && /openHelp\(\)/.test(cn), 'CONTROL · se localizó la barra de arriba del asesorado');
+  assert.ok(!/logout|ajustesSalir|>Salir</.test(cn), '🔴 la barra de arriba del asesorado volvió a tener «Salir», pegado a «Ayuda»');
+  const co = barra('id="topbar-page"', '<!-- Main content -->');
+  assert.ok(co.length > 100 && /openNotifModal\(\)/.test(co), 'CONTROL · se localizó la barra de arriba del coach');
+  assert.ok(!/logout|ajustesSalir|Cerrar sesión/.test(co), '🔴 la barra de arriba del coach volvió a tener el botón de salir, pegado a la campana');
+  // Las dos salidas que quedan (Ajustes y el menú ☰ del coach) pasan por ajustesSalir(this).
+  assert.ok(/<div class="sbout" onclick="ajustesSalir\(this\)"[^>]*>[^<]*<span class="salir-lbl">Cerrar sesión<\/span><\/div>/.test(html), '🔴 el «Cerrar sesión» del menú ☰ no pide los dos toques');
+  const a2raw = fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8');
+  const a2 = sinComentarios(a2raw);
+  assert.ok(/lbl:'Cerrar sesión',on:'ajustesSalir\(this\)',accion:true/.test(a2), '🔴 la fila de Ajustes no le pasa su botón a ajustesSalir');
+  assert.ok(!/\bconfirm\(/.test(a2.slice(a2.indexOf('function _salirDesarmar('), a2.indexOf('function ajustesSalir(') + 900)), '🔴 confirm() está prohibido (regla v568)');
+  // Comportamiento real: se ejecutan las dos funciones tal cual, con un botón de mentira.
+  const src = a2.slice(a2.indexOf('function _salirDesarmar('), a2.indexOf('\n}', a2.indexOf('function ajustesSalir(')) + 2);
+  const correr = (online) => {
+    const rastro = { salio: 0, toasts: [], timers: [] };
+    // La etiqueta de mentira se comporta como un nodo: textContent la vacía y appendChild le suma la nota.
+    const lbl = { _t: 'Cerrar sesión', hijos: [], get textContent() { return this._t + this.hijos.map(h => h.textContent).join(''); }, set textContent(v) { this._t = v; this.hijos = []; }, appendChild(n) { this.hijos.push(n); } };
+    const clases = new Set();
+    const btn = { dataset: {}, classList: { add: c => clases.add(c), remove: c => clases.delete(c) }, querySelector: () => lbl };
+    const doc = { createElement: () => ({ className: '', textContent: '' }) };
+    const f = new Function('logout', 'toast', 'setTimeout', 'navigator', 'document', src + '\nreturn ajustesSalir;');
+    const salir = f(() => rastro.salio++, m => rastro.toasts.push(m), (fn, ms) => rastro.timers.push({ fn, ms }), { onLine: online }, doc);
+    return { rastro, lbl, clases, btn, salir };
+  };
+  const r = correr(true);
+  r.salir(r.btn);
+  assert.strictEqual(r.rastro.salio, 0, '🔴 un solo toque cierra la sesión');
+  assert.ok(r.clases.has('armed') && /^¿Seguro\? Toca otra vez para salir/.test(r.lbl.textContent), '🔴 el primer toque no avisa que hay que tocar otra vez', r.lbl.textContent);
+  // El aviso va DENTRO del botón (en el menú ☰ un toast lo tapaba): ni un toast.
+  assert.ok(r.lbl.hijos.length === 1 && r.lbl.hijos[0].className === 'salir-nota' && /internet/.test(r.lbl.hijos[0].textContent), '🔴 el primer toque no dice, en el propio botón, qué cuesta volver a entrar', r.lbl.hijos);
+  assert.strictEqual(r.rastro.toasts.length, 0, '🔴 el aviso de salir volvió a un toast: en el menú ☰ tapa el botón armado');
+  assert.ok(r.rastro.timers.length === 1 && r.rastro.timers[0].ms === 6000, '🔴 el botón armado no se desarma solo a los 6 s', r.rastro.timers);
+  r.salir(r.btn);
+  assert.strictEqual(r.rastro.salio, 1, '🔴 el segundo toque no cierra la sesión');
+  // Se desarma solo: pasados los 6 s, un toque vuelve a ser el PRIMERO.
+  const d = correr(true);
+  d.salir(d.btn); d.rastro.timers[0].fn();
+  assert.ok(!d.clases.has('armed') && d.lbl.textContent === 'Cerrar sesión', '🔴 tras 6 s el botón sigue armado', d.lbl.textContent);
+  d.salir(d.btn);
+  assert.strictEqual(d.rastro.salio, 0, '🔴 un toque suelto 6 s después cierra la sesión');
+  // Sin red, el aviso lo dice con todas las letras.
+  const o = correr(false); o.salir(o.btn);
+  assert.ok(/sin internet/.test(o.lbl.textContent) && o.rastro.salio === 0, '🔴 sin red no se avisa que no podrá volver a entrar', o.lbl.textContent);
+  // CONTROL: quien llama sin botón (la sesión que cierra el servidor, los harnesses) sale directo.
+  const s = correr(true); s.salir();
+  assert.strictEqual(s.rastro.salio, 1, 'CONTROL · sin botón, ajustesSalir sale directo');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.aj-accion\.armed,\.sbout\.armed\{background:var\(--rdl\)\}/.test(css), '🔴 el botón armado no se tiñe: el segundo toque no se distingue');
 });
 
 // ══════════════════════════════════════════════════════

@@ -39,8 +39,8 @@ const SABOTAJES = [
   ['nav', 'el atrás cierra Ajustes y deja la ventana huérfana encima (se ve)', 'e2', "  if(mdSobre){ mdSobre.classList.remove('on'); return true; }\n", ''],
   // ── El atrás y «Salir» ──
   ['suite', 'el atrás no cierra el detalle de un ajuste', 'e2', "  const ajs=document.getElementById('ajustes-sub-room');\n  if(ajs&&ajs.classList.contains('on')){closeAjustesSub();return true;}\n", ''],
-  ['suite', '«Cerrar sesión» desde Ajustes no sale', 'e2', 'function ajustesSalir(){ logout(); }', 'function ajustesSalir(){ }'],
-  ['nav', '«Cerrar sesión» desde Ajustes no sale (se toca)', 'e2', 'function ajustesSalir(){ logout(); }', 'function ajustesSalir(){ }'],
+  ['suite', '«Cerrar sesión» desde Ajustes no sale', 'e2', '  logout();\n}', '}'],
+  ['nav', '«Cerrar sesión» desde Ajustes no sale (se toca)', 'e2', '  logout();\n}', '}'],
   ['suite', 'cerrar la sesión deja la capa de historial colgada', 'e2', "    if(typeof AVINAV!=='undefined') AVINAV.layers=Math.max(0,(AVINAV.layers||0)-abiertas.length);\n", ''],
   ['suite', 'cerrar la sesión deja la habitación tapando el login (QA Julián)', 'e2', "    abiertas.forEach(r=>r.classList.remove('on'));\n", ''],
   ['nav', 'cerrar la sesión deja la habitación tapando el login (se ve)', 'e2', "    abiertas.forEach(r=>r.classList.remove('on'));\n", ''],
