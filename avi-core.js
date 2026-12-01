@@ -14869,6 +14869,34 @@ function tiendaMuestraProducto(producto, client) {
   const edad = parseInt(client && client.age, 10);
   return isFinite(edad) && edad >= SUPL_MAYORIA_EDAD;
 }
+// ── Foto del producto (v767) ──
+// Solo vale una dirección del almacén PÚBLICO `tienda` de este proyecto: la MISMA regla que la restricción
+// `coach_productos_foto_url` de la base (20261130_tienda_fotos.sql). Lo demás se pinta con el ícono de la categoría.
+const TIENDA_FOTO_BASE = 'https://eoebhrxbokyllqalyecj.supabase.co/storage/v1/object/public/tienda/';
+const TIENDA_FOTO_LADO = 800;   // la foto se achica a 800 px por el lado más largo antes de subirla
+function tiendaFotoUrl(u) {
+  const s = String(u == null ? '' : u).trim();
+  if (s.indexOf(TIENDA_FOTO_BASE) !== 0) return '';
+  const resto = s.slice(TIENDA_FOTO_BASE.length);
+  // `..` no: el navegador lo resuelve y la dirección saldría del almacén `tienda`.
+  return /^[A-Za-z0-9/_.-]+$/.test(resto) && resto.indexOf('..') < 0 ? s : '';
+}
+// Dónde se guarda: en la carpeta del coach (la política del almacén solo lo deja escribir ahí), con el id del producto y la hora
+// (un nombre nuevo en cada cambio: el teléfono que ya tenía la foto vieja en caché ve la nueva sin esperar a que caduque).
+function tiendaFotoRuta(coachUid, productoId, ts) {
+  const limpio = v => String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '');
+  const c = limpio(coachUid), p = limpio(productoId), t = parseInt(ts, 10);
+  if (!c || !p || !(t > 0)) return '';
+  return c + '/' + p + '-' + t + '.jpg';
+}
+// Medidas para achicarla sin deformarla: el lado más largo queda en `max` (si ya es más chica, se deja igual).
+function tiendaFotoMedidas(w, h, max) {
+  const m = max > 0 ? max : TIENDA_FOTO_LADO;
+  w = Math.round(+w || 0); h = Math.round(+h || 0);
+  if (!(w > 0) || !(h > 0)) return null;
+  const k = Math.min(1, m / Math.max(w, h));
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+}
 function tiendaResumenPedido(p) {
   return (parseInt(p && p.cantidad, 10) || 1) + ' × ' + String((p && p.producto_nombre) || '').trim();
 }
@@ -15743,6 +15771,11 @@ if (typeof module !== 'undefined' && module.exports) {
     tiendaVerExplicito,
     tiendaVerPorDefecto,
     tiendaMuestraProducto,
+    TIENDA_FOTO_BASE,
+    TIENDA_FOTO_LADO,
+    tiendaFotoUrl,
+    tiendaFotoRuta,
+    tiendaFotoMedidas,
     tiendaResumenPedido,
     tiendaPushTexto,
     TIENDA_CODIGOS,

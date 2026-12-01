@@ -27934,9 +27934,12 @@ test('v748 · «ventas» y «productos» NO viajan a la fila del asesorado: ni e
   assert.ok(sb.includes('ax_c') && !sb.includes('ax_supl'), '🔴 ax_supl entró a SB_KEYS (se subiría al blob compartido)');
   assert.ok(!/_COACH_SETTINGS_KEYS\s*=\s*\[[^\]]*ax_supl/.test(infra), '🔴 ax_supl viaja en los ajustes del coach');
   // la pantalla de ventas solo habla con sus dos tablas
-  const tablas = [..._supl748.ui.matchAll(/\.from\(([^)]*)\)/g)].map(m => m[1]);
+  const tablas = [..._supl748.ui.matchAll(/(?<!storage)\.from\(([^)]*)\)/g)].map(m => m[1]);
   assert.ok(tablas.length >= 3, 'no se leyeron las llamadas a la base');
   tablas.forEach(t => assert.ok(/^(SUPL_T_PROD|SUPL_T_VENT|tabla|'tienda_pedidos')$/.test(t), '🔴 las ventas hablan con otra tabla: ' + t));   // v756: la tienda lee SUS pedidos
+  // v767: las fotos de los productos van al almacén público `tienda` y a ningún otro (los de fotos de progreso son de las personas).
+  const almacenes = [..._supl748.ui.matchAll(/storage\.from\(([^)]*)\)/g)].map(m => m[1]);
+  assert.ok(almacenes.length >= 1 && almacenes.every(a => a === "'tienda'"), '🔴 la tienda habla con otro almacén: ' + almacenes.join(', '));
   assert.ok(/SUPL_T_PROD='coach_productos', SUPL_T_VENT='coach_ventas'/.test(_supl748.ui));
 });
 test('v748 · la migración: RLS encendido en las dos tablas y UNA sola política por tabla, solo del coach', () => {
@@ -29423,6 +29426,99 @@ test('🔴 v766 · la fila del calentamiento cabe a 360 px: el nombre con aire, 
   assert.ok(/\.wu-hueco-manija\{width:34px;flex-shrink:0\}/.test(css) && /\.wu-handle\{[^}]*min-width:34px/.test(css), '🔴 el hueco de la manija no mide lo mismo que la manija');
   // `.wu-guide-btn` (más abajo en la hoja) ponía background:none y dejaba el cuadro transparente: la miniatura gana con dos clases.
   assert.ok(/\.wu-guide-btn\.wu-ex-foto\{[^}]*background:var\(--br\)/.test(css), '🔴 la miniatura sin foto queda transparente');
+});
+
+test('🔴 v767 · la dirección de la foto: solo el almacén público `tienda` de este proyecto, sin `..`, y la MISMA regla en la base', () => {
+  const B = core.TIENDA_FOTO_BASE;
+  assert.strictEqual(B, 'https://eoebhrxbokyllqalyecj.supabase.co/storage/v1/object/public/tienda/');
+  const buena = B + '0a6484ed-42af-449d-9903-e440ac683ecf/p_123-1764500000000.jpg';
+  assert.strictEqual(core.tiendaFotoUrl(buena), buena, 'CONTROL · una dirección del almacén vale');
+  assert.strictEqual(core.tiendaFotoUrl('  ' + buena + ' '), buena, 'los espacios de los bordes no cuentan');
+  [
+    ['https://otro.sitio.com/tienda/x.jpg', 'otro sitio'],
+    ['https://eoebhrxbokyllqalyecj.supabase.co/storage/v1/object/public/progress-photos/u/x.jpg', 'otro almacén'],
+    ['https://eoebhrxbokyllqalyecj.supabase.co/storage/v1/object/sign/tienda/x.jpg?token=1', 'enlace firmado'],
+    [B + '../apex-photos/u/x.jpg', 'sale del almacén con ..'],
+    [B + 'x.jpg" onerror="alert(1)', 'comillas'],
+    [B + 'x y.jpg', 'espacio'],
+    [B, 'sin archivo'],
+    ['javascript:alert(1)', 'javascript:'],
+    [null, 'nulo'], [undefined, 'indefinido'], ['', 'vacío'],
+  ].forEach(([u, k]) => assert.strictEqual(core.tiendaFotoUrl(u), '', '🔴 aceptó una dirección mala (' + k + ')'));
+  // La base hace cumplir lo mismo: el patrón de la restricción ES la constante de la app.
+  const fs = require('fs'), path = require('path');
+  const sql = fs.readFileSync(path.join(__dirname, 'supabase', 'migrations', '20261130_tienda_fotos.sql'), 'utf8').replace(/\r/g, '').split('\n').map(l => l.replace(/--.*$/, '')).join('\n');
+  const pat = (sql.match(/foto ~ '\^([^']+)\[A-Za-z0-9\/_\.-\]\+\$'/) || [])[1] || '';
+  assert.strictEqual(pat.replace(/\\\./g, '.'), B, '🔴 la restricción de la base y la regla de la app no apuntan al mismo almacén');
+  assert.ok(/position\('\.\.' in foto\) = 0/.test(sql), '🔴 la base acepta `..` en la dirección');
+  assert.ok(/add constraint coach_productos_foto_url check/.test(sql) && /drop constraint if exists coach_productos_foto_url/.test(sql), '🔴 sin la restricción (o no se puede correr dos veces)');
+});
+
+test('🔴 v767 · la ruta y el tamaño de la foto: carpeta del coach, nombre nuevo en cada cambio, 800 px por el lado largo sin deformar', () => {
+  assert.strictEqual(core.tiendaFotoRuta('0a6484ed-42af', 'p_9', 1764500000000), '0a6484ed-42af/p_9-1764500000000.jpg');
+  assert.strictEqual(core.tiendaFotoRuta('u/../x', 'p 9"', 5), 'ux/p9-5.jpg', '🔴 la ruta deja pasar barras, puntos o comillas');
+  assert.strictEqual(core.tiendaFotoRuta('', 'p', 5), '', 'sin coach no hay ruta');
+  assert.strictEqual(core.tiendaFotoRuta('u', 'p', 0), '', 'sin hora no hay ruta');
+  assert.ok(core.tiendaFotoUrl(core.TIENDA_FOTO_BASE + core.tiendaFotoRuta('0a6484ed-42af-449d', 'p_1', 1)), 'CONTROL · lo que arma la ruta lo acepta la regla');
+  assert.deepStrictEqual(core.tiendaFotoMedidas(4000, 3000), { w: 800, h: 600 });
+  assert.deepStrictEqual(core.tiendaFotoMedidas(1080, 1920), { w: 450, h: 800 }, 'la vertical: manda el alto');
+  assert.deepStrictEqual(core.tiendaFotoMedidas(500, 300), { w: 500, h: 300 }, '🔴 una foto chica se agrandó');
+  assert.strictEqual(core.tiendaFotoMedidas(0, 300), null);
+  assert.strictEqual(core.tiendaFotoMedidas('x', 300), null);
+});
+
+test('🔴 v767 · migración 20261130: el catálogo devuelve la foto con la MISMA regla de quién ve la tienda (20261123), sin costo ni stock; el almacén es público y solo el coach escribe', () => {
+  const fs = require('fs'), path = require('path');
+  const lee = n => fs.readFileSync(path.join(__dirname, 'supabase', 'migrations', n), 'utf8').replace(/\r/g, '').split('\n').map(l => l.replace(/--.*$/, '')).join('\n');
+  const nuevo = lee('20261130_tienda_fotos.sql'), viejo = lee('20261123_tienda_por_persona.sql');
+  const cuerpo = (sql, ini) => { const i = sql.indexOf(ini); assert.ok(i >= 0, 'CONTROL · se encontró ' + ini); const j = sql.indexOf('$$;', i); return sql.slice(sql.indexOf('as $$', i), j); };
+  const fN = cuerpo(nuevo, 'create function public.tienda_catalogo()');
+  const fV = cuerpo(viejo, 'create or replace function public.tienda_catalogo()');
+  // Todo igual salvo la columna nueva del select: se quita esa línea y el resto tiene que coincidir letra por letra.
+  const sinFoto = fN.replace(/ as disponible,\n\s*nullif\(p\.foto, ''\) as foto\n/, ' as disponible\n');
+  assert.notStrictEqual(sinFoto, fN, 'CONTROL · el catálogo nuevo trae la columna de la foto');
+  assert.strictEqual(sinFoto.replace(/\s+/g, ' '), fV.replace(/\s+/g, ' '), '🔴 el catálogo nuevo cambió algo más que la foto (la regla de quién ve la tienda, la edad o el filtro)');
+  const firma = (nuevo.match(/create function public\.tienda_catalogo\(\)\nreturns table \(([^)]*)\)/) || [])[1] || '';
+  assert.deepStrictEqual(firma.split(',').map(s => s.trim().split(' ')[0]), ['id', 'nombre', 'categoria', 'descripcion', 'precio', 'disponible', 'foto'], '🔴 el catálogo devuelve otras columnas: ' + firma);
+  assert.ok(/drop function if exists public\.tienda_catalogo\(\);\ncreate function public\.tienda_catalogo\(\)/.test(nuevo), '🔴 cambiar lo que devuelve exige borrar y crear la función');
+  assert.ok(/security definer\nset search_path = ''/.test(nuevo), '🔴 sin security definer y search_path vacío');
+  assert.ok(/revoke execute on function public\.tienda_catalogo\(\) from public, anon;/.test(nuevo) && /grant execute on function public\.tienda_catalogo\(\) to authenticated;/.test(nuevo), '🔴 al recrearla se perdieron los permisos (anon fuera, authenticated dentro)');
+  // El almacén: público de lectura, tope de tamaño y solo fotos; las 4 políticas solo para el coach y en su carpeta.
+  assert.ok(/values \('tienda', 'tienda', true, 2097152, array\['image\/jpeg', 'image\/png', 'image\/webp'\]\)/.test(nuevo), '🔴 el almacén no es público, o no tiene tope de 2 MB y solo imágenes');
+  const pols = [...nuevo.matchAll(/create policy (tienda_fotos_\w+) on storage\.objects\s+for (\w+) to authenticated\s+([\s\S]*?);/g)];
+  assert.deepStrictEqual(pols.map(m => m[2]).sort(), ['delete', 'insert', 'select', 'update'], '🔴 faltan o sobran políticas del almacén');
+  pols.forEach(m => {
+    const cond = m[3];
+    assert.ok(/bucket_id = 'tienda'/.test(cond) && /\(select auth\.uid\(\)\) = '0a6484ed-42af-449d-9903-e440ac683ecf'::uuid/.test(cond) && /\(storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/.test(cond), '🔴 la política ' + m[1] + ' deja escribir a alguien que no es el coach o fuera de su carpeta');
+  });
+  // CONTROL: el análisis de políticas sí ve una abierta
+  assert.ok(!/0a6484ed/.test('create policy x on storage.objects for insert to authenticated with check (bucket_id = \'tienda\');'), 'control');
+});
+
+test('🔴 v767 · la foto en la app: tarjeta de la tienda, hoja «Pedir», Mis productos y el formulario; pasa por la regla y por esc(); se sube antes de guardar', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  assert.ok(/coach_productos:\[[^\]]*'en_tienda','foto',/.test(a6), '🔴 la foto no viaja con el producto (SUPL_COLS)');
+  const fh = a6.slice(a6.indexOf('function _tiendaFotoHTML('), a6.indexOf('function _tiendaNombrePersona('));
+  assert.ok(/tiendaFotoUrl\(p&&p\.foto\)/.test(fh) && /src="\$\{esc\(u\)\}"/.test(fh), '🔴 la foto se pinta sin pasar por la regla o sin esc()');
+  assert.ok(/onerror="this\.parentNode\.classList\.remove\('con-foto'\);this\.remove\(\)"/.test(fh), '🔴 si la foto no carga no vuelve el ícono');
+  assert.ok(/h\+=`<div class="tn-card">\$\{_tiendaFotoHTML\(p,'tn-ic'\)\}/.test(a6), '🔴 la tarjeta de la tienda no lleva la foto');
+  assert.ok(/pf\.innerHTML=tiendaFotoUrl\(p\.foto\)\?_tiendaFotoHTML\(p,'pd-foto-g'\):''/.test(a6), '🔴 la hoja «Pedir» no muestra la foto grande');
+  assert.ok(/<div class="pr-izq">\$\{_tiendaFotoHTML\(p,'pr-thumb'\)\}/.test(a6), '🔴 Mis productos no muestra qué productos tienen foto');
+  // Guardar: la foto sube ANTES de escribir el producto (si no, la fila sale sin su dirección).
+  const g = a6.slice(a6.indexOf('async function suplGuardarProducto('), a6.indexOf('async function suplArchivarProducto('));
+  const iSube = g.indexOf('_tiendaFotoSubir(row.id,foto.blob)'), iEscribe = g.indexOf('suplEscribir(SUPL_T_PROD,row)');
+  assert.ok(iSube > 0 && iEscribe > iSube, '🔴 la foto no se sube antes de guardar el producto');
+  assert.ok(/else if\(foto\.quitar&&fotoVieja\)row\.foto='';/.test(g), '🔴 «Quitar foto» no la quita');
+  assert.ok(/necesitas señal/.test(g), '🔴 sin señal no se dice que la foto no subió');
+  const sube = a6.slice(a6.indexOf('async function _tiendaFotoSubir('), a6.indexOf('async function _tiendaFotoBorrar('));
+  assert.ok(/suplSellada\(\)/.test(sube) && /storage\.from\('tienda'\)\.upload\(ruta,blob,\{contentType:'image\/jpeg'/.test(sube) && /tiendaFotoRuta\(k\.u\.id,productoId,Date\.now\(\)\)/.test(sube), '🔴 la subida no va al almacén `tienda`, en la carpeta del coach, o escribe desde localhost');
+  assert.ok(/upsert:false/.test(sube), '🔴 la subida pisa archivos (cada foto lleva nombre nuevo)');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.ok(/<div id="pd-foto"><\/div>/.test(html), '🔴 la hoja «Pedir» no tiene dónde poner la foto');
+  assert.ok(/capture="environment" id="pr-foto-cam"/.test(html) && /accept="image\/\*" id="pr-foto-gal"/.test(html), '🔴 el formulario no ofrece la cámara y la galería');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.tn-card\{flex-wrap:wrap;/.test(css) && /\.tn-card>\.tn-mid\{flex:1 1 90px\}/.test(css), '🔴 la tarjeta no envuelve: con letra «Muy grande» la foto aplasta el nombre');
 });
 
 test('🔴 v765 · cerrar sesión ya no está en las barras de arriba y pide DOS toques (sin confirm), con aviso si no hay red', () => {

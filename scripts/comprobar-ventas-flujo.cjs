@@ -8,6 +8,10 @@
 // abono, archivar y borrar; la franja de pendientes en ficha, «Mis productos» y panel. (2) Hueco S2: todo el
 // flujo no toca `DB.clients` ni `clientToRow`. (3) Hueco S6: la venta vieja conserva su precio copiado.
 // (4) Detalles de las pantallas D y C.
+// v767 · RELOJ FIJO en el 30-nov-2026: las ventas de la prueba son de noviembre y «Ingresos del mes» solo cuenta las del mes
+// en curso. Con el reloj de verdad la parte D se caía sola el 1-dic (no era un error de la app).
+{ const Real = Date, FIJO = new Real('2026-11-30T12:00:00-05:00').getTime();
+  global.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(FIJO); } static now() { return FIJO; } }; }
 const fs = require('fs'), path = require('path');
 const { crear } = require('./arnes-ventas.cjs');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
@@ -22,7 +26,7 @@ const SABOTAJES = {
   'toast-pisado': [
     ["  return ok;   // quien llama decide el aviso", "  if(!ok)toast('⚠️ No se guardó en la nube (sin conexión).',5200); return ok;   // quien llama decide el aviso"],
     ["_suplAviso(ok,'Venta guardada')", "toast('Venta guardada')"],
-    ["_suplAviso(ok,(previo?'Producto actualizado':'Producto guardado')+avisoStock)", "toast(previo?'Producto actualizado':'Producto guardado')"],
+    ["_suplAviso(ok,(previo?'Producto actualizado':'Producto guardado')+avisoStock+avisoFoto)", "toast(previo?'Producto actualizado':'Producto guardado')"],
     ["_suplAviso(ok,val.saldoDespues===0?'Abono guardado: venta saldada':'Abono guardado')", "toast(val.saldoDespues===0?'Abono guardado: venta saldada':'Abono guardado')"],
   ],
   // La franja de pendientes solo en la ficha (como la v748)

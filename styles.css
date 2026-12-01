@@ -2848,6 +2848,31 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 .tn-franja svg{flex-shrink:0;color:var(--gt);margin-top:1px}
 .tn-card{display:flex;align-items:center;gap:12px;background:var(--w);border:1px solid var(--br);border-radius:var(--r);padding:12px;margin-bottom:10px}
 .tn-ic{width:52px;height:52px;border-radius:14px;background:var(--gl);color:var(--gt);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* v767 · foto del producto. Las fotos de las marcas vienen sobre blanco: la caja con foto es blanca en los DOS temas (como una
+   etiqueta impresa). El ícono queda debajo y vuelve si la foto no carga (el img se quita solo). La tarjeta envuelve: con letra
+   «Muy grande» el botón baja a su línea en vez de aplastar el nombre (mismo arreglo que la fila del calentamiento en v766). */
+.tn-ic{width:84px;height:84px;border-radius:12px}
+.tn-card{flex-wrap:wrap;row-gap:8px}
+.tn-card>.tn-mid{flex:1 1 90px}   /* 84 + 90 + «Pedir» caben en 360 px con letra normal (como la maqueta); con «Grande» o «Muy grande» el botón baja */
+.tn-card>.btn{margin-left:auto}
+.tn-card .vt-nm{text-wrap:balance}   /* «Creatina ON / 300 g» y no «Creatina ON 300 / g» */
+.tn-foto-caja{position:relative;overflow:hidden}
+.tn-foto-caja.con-foto{background:#fff;border:1px solid var(--br)}
+.tn-foto-caja.con-foto>.avic{visibility:hidden}
+.tn-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px;background:#fff}
+.pd-foto-g{width:100%;height:220px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 0 14px;background:var(--gl);color:var(--gt)}
+.pd-foto-g .tn-img{padding:10px}
+.pr-izq{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.pr-thumb{width:44px;height:44px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gl);color:var(--gt)}
+.pr-thumb .tn-img{padding:2px}
+.pr-foto{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pr-foto-ver{width:96px;height:96px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gl);color:var(--gt)}
+.pr-foto-acc{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0;flex:1 1 150px}
+.pr-foto-btn{position:relative;overflow:hidden;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:normal;text-align:center;background:var(--w);color:var(--gt);border-color:var(--g)}
+.pr-foto-btn:hover{background:var(--gl)}
+.pr-foto-btn:focus-within{outline:2px solid var(--g);outline-offset:2px}
+.pr-foto-nota{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--yll);color:var(--ylt);font-size:12.5px;line-height:1.45}
+.pr-foto-inp{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .tn-mid{flex:1;min-width:0}
 .tn-precio{font-family:'JetBrains Mono',monospace;font-weight:800;font-size:16px;color:var(--gt);margin:3px 0 5px}
 .tn-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:800;padding:2px 9px;border-radius:20px;white-space:nowrap}

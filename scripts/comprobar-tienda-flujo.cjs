@@ -17,7 +17,7 @@ const SABOTAJES = {
   // el teléfono manda un precio (el servidor debe sacarlo del catálogo)
   'precio-del-telefono': [["{p_producto:u.id,p_cantidad:u.cant}", "{p_producto:u.id,p_cantidad:u.cant,p_precio:1}"]],
   // el upsert del producto sube el stock (una copia vieja del teléfono lo pisaría)
-  'stock-en-upsert': [["'activo','descripcion','en_tienda','creado','actualizado'],", "'activo','descripcion','en_tienda','stock_entradas','stock_desde','stock_ultima_carga','creado','actualizado'],"]],
+  'stock-en-upsert': [["'activo','descripcion','en_tienda','foto','creado','actualizado'],", "'activo','descripcion','en_tienda','foto','stock_entradas','stock_desde','stock_ultima_carga','creado','actualizado'],"]],
   // la tienda muestra los «No para menores» a un menor
   'menor-ve-todo': [["const lista=(TIENDA.catalogo||[]).filter(p=>tiendaMuestraProducto(p,c));", "const lista=(TIENDA.catalogo||[]);"]],
   // sin señal el pedido se encola en vez de decir que no salió

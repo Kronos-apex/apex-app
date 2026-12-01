@@ -3697,7 +3697,8 @@ const SUPL_COLS={
   // 🔴 v756: el stock (`stock_entradas`, `stock_desde`, `stock_ultima_carga`) NO está aquí A PROPÓSITO. Este upsert sube el producto
   // ENTERO desde la copia del teléfono: una copia vieja pisaría el stock. Esas columnas solo las toca `tienda_cargar_stock`.
   // `descripcion` y `en_tienda` solo viajan si la fila ya las trae (o el coach las usó): sin la migración, el producto se guarda como siempre.
-  coach_productos:['id','coach_id','nombre','categoria','precio','costo','no_menores','activo','descripcion','en_tienda','creado','actualizado'],
+  // `foto` (v767) viaja igual que `descripcion`: solo si la fila la trae (el teléfono la pone al subir o al quitar la foto).
+  coach_productos:['id','coach_id','nombre','categoria','precio','costo','no_menores','activo','descripcion','en_tienda','foto','creado','actualizado'],
   coach_ventas:['id','coach_id','client_id','producto_id','producto_nombre','precio','costo','cuotas','fecha','abonos','borrado','cantidad','pedido_id','creado','actualizado'],
 };
 const SUPL={productos:[],ventas:[],cargado:false,cargando:null,offline:false,_init:false,pend:{coach_productos:{},coach_ventas:{}},sucio:{coach_productos:{},coach_ventas:{}},ui:{}};
@@ -3864,7 +3865,7 @@ function suplRenderProductos(){
   const arch=SUPL.productos.filter(p=>p.activo===false).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   const sub=_suplEl('pr-sub'); if(sub)sub.textContent='Solo tú los ves · '+act.length+(act.length===1?' producto':' productos');
   if(!TIENDA.stockCargado&&!TIENDA.stockCargando&&!TIENDA.sinFunciones)tiendaStockCargar();
-  const fila=p=>`<div class="pr-item"><div class="pr-row" role="button" tabindex="0" style="cursor:pointer" onclick="suplAbrirProducto('${esc(p.id)}')"><div style="min-width:0"><div class="vt-nm">${esc(p.nombre)}</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="pr-chip">${esc(suplCategoria(p.categoria).label)}</span>${p.no_menores?`<span class="pr-chip" style="background:var(--orl);border-color:var(--or);color:var(--ort)">No para menores</span>`:''}${p.en_tienda?`<span class="pr-chip" style="background:var(--gl);border-color:var(--g);color:var(--gt)">En la tienda</span>`:''}${p.activo===false?`<span class="pr-chip">Archivado</span>`:''}</div><div class="vt-sub" style="margin-top:6px">Costo ${_suplMon(p.costo)}</div></div><div style="text-align:right;flex-shrink:0"><div class="pr-price">${_suplMon(p.precio)}</div><div style="margin-top:6px"><span class="pr-mg">${suplMargen(p.precio,p.costo)}%</span></div></div></div>${_tiendaStockHTML(p)}</div>`;
+  const fila=p=>`<div class="pr-item"><div class="pr-row" role="button" tabindex="0" style="cursor:pointer" onclick="suplAbrirProducto('${esc(p.id)}')"><div class="pr-izq">${_tiendaFotoHTML(p,'pr-thumb')}<div style="min-width:0"><div class="vt-nm">${esc(p.nombre)}</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="pr-chip">${esc(suplCategoria(p.categoria).label)}</span>${p.no_menores?`<span class="pr-chip" style="background:var(--orl);border-color:var(--or);color:var(--ort)">No para menores</span>`:''}${p.en_tienda?`<span class="pr-chip" style="background:var(--gl);border-color:var(--g);color:var(--gt)">En la tienda</span>`:''}${p.activo===false?`<span class="pr-chip">Archivado</span>`:''}</div><div class="vt-sub" style="margin-top:6px">Costo ${_suplMon(p.costo)}</div></div></div><div style="text-align:right;flex-shrink:0"><div class="pr-price">${_suplMon(p.precio)}</div><div style="margin-top:6px"><span class="pr-mg">${suplMargen(p.precio,p.costo)}%</span></div></div></div>${_tiendaStockHTML(p)}</div>`;
   let h=_suplFranja()+((act.length||arch.length)?_tiendaCifrasMes():'');
   if(!act.length&&!arch.length)h+=`<div class="card"><div class="cb" style="text-align:center;font-size:13px;color:var(--t2);padding:22px 16px;line-height:1.5">Aún no tienes productos.<br>Agrega el primero con «+ Producto» y al vender se llenan solos el precio y el costo.</div></div>`;
   else{
@@ -3895,7 +3896,74 @@ function suplAbrirProducto(id,volverAVenta){
   const tn=_suplEl('pr-tienda-sec'); if(tn)tn.style.display=TIENDA.listo?'block':'none';
   _suplEl('pr-err').style.display='none';
   const arch=_suplEl('pr-arch'); if(arch){ arch.style.display=p?'inline':'none'; arch.textContent=p&&p.activo===false?'Volver a activar este producto':'Archivar este producto'; }
+  // v767 · la foto: la que ya tiene (si vale), sin una nueva elegida y sin «quitar». Solo se ofrece con la tienda funcionando.
+  _suplFotoSoltar();
+  SUPL.ui.prodFoto={url:tiendaFotoUrl(p&&p.foto),blob:null,ver:'',quitar:false,achicando:false};
+  const fs=_suplEl('pr-foto-sec'); if(fs)fs.style.display=TIENDA.listo?'block':'none';
+  suplProductoFotoPintar();
   suplProductoPintar(); om('m-producto');
+}
+// ── Foto del producto (v767) ──
+// La elegida se achica en el teléfono (800 px por el lado largo, JPEG, fondo blanco para los PNG transparentes) y se sube al GUARDAR.
+function _suplFotoSoltar(){ const f=SUPL.ui&&SUPL.ui.prodFoto; if(f&&f.ver){ try{ URL.revokeObjectURL(f.ver); }catch(_e){} f.ver=''; } }
+function suplProductoFotoPintar(){
+  const f=SUPL.ui.prodFoto||{}; const box=_suplEl('pr-foto-ver'); if(!box)return;
+  const p={categoria:_suplEl('pr-cat')?_suplEl('pr-cat').value:'otro'};
+  const url=f.blob?f.ver:(f.quitar?'':f.url);
+  box.innerHTML=_tiendaFotoHTML(p,'pr-foto-ver',url||'');
+  const q=_suplEl('pr-foto-quitar'); if(q)q.style.display=url?'inline':'none';
+  const n=_suplEl('pr-foto-nota');
+  if(n)n.textContent=f.achicando?'Preparando la foto…':(f.error||(f.blob?'Se sube al tocar «Guardar producto».':'Que se vea el producto que de verdad entregas: el tarro de frente o el sobre, con buena luz. Si usas una imagen de internet, que sea la de ese mismo producto.'));
+}
+function _tiendaFotoAchicar(file){
+  return new Promise((ok,mal)=>{
+    const src=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{
+      try{
+        const m=tiendaFotoMedidas(im.naturalWidth,im.naturalHeight,TIENDA_FOTO_LADO); if(!m){ URL.revokeObjectURL(src); return mal(new Error('medidas')); }
+        const cv=document.createElement('canvas'); cv.width=m.w; cv.height=m.h;
+        const cx=cv.getContext('2d'); cx.fillStyle='#ffffff'; cx.fillRect(0,0,m.w,m.h); cx.drawImage(im,0,0,m.w,m.h);
+        URL.revokeObjectURL(src);
+        cv.toBlob(b=>b?ok(b):mal(new Error('toBlob')),'image/jpeg',0.85);
+      }catch(e){ URL.revokeObjectURL(src); mal(e); }
+    };
+    im.onerror=()=>{ URL.revokeObjectURL(src); mal(new Error('no es imagen')); };
+    im.src=src;
+  });
+}
+async function suplProductoFotoElegida(inp){
+  const file=inp&&inp.files&&inp.files[0]; if(inp)inp.value='';
+  const f=SUPL.ui.prodFoto; if(!file||!f)return;
+  if(!/^image\//.test(file.type||'')){ f.error='Ese archivo no es una foto. Escoge una imagen.'; suplProductoFotoPintar(); return; }
+  f.achicando=true; f.error=''; suplProductoFotoPintar();
+  try{
+    const b=await _tiendaFotoAchicar(file);
+    if(SUPL.ui.prodFoto!==f)return;   // cerró el formulario mientras se achicaba
+    _suplFotoSoltar(); f.blob=b; f.ver=URL.createObjectURL(b); f.quitar=false;
+  }catch(_e){ f.error='No se pudo abrir esa foto. Prueba con otra.'; }
+  f.achicando=false; suplProductoFotoPintar();
+}
+function suplProductoFotoQuitar(){
+  const f=SUPL.ui.prodFoto; if(!f)return;
+  _suplFotoSoltar(); f.blob=null; f.quitar=true; f.error=''; suplProductoFotoPintar();
+}
+// Sube la foto al almacén `tienda` (carpeta del coach). Devuelve {url} o {error:'sin_red'|'sellado'|'otro'}; nunca lanza.
+async function _tiendaFotoSubir(productoId,blob){
+  if(suplSellada())return {error:'sellado'};
+  const k=await suplCliente(); if(!k||!k.c||!k.c.storage)return {error:'sin_red'};
+  const ruta=tiendaFotoRuta(k.u.id,productoId,Date.now()); if(!ruta)return {error:'otro'};
+  try{
+    const r=await k.c.storage.from('tienda').upload(ruta,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
+    if(r&&r.error){ warn('AVI tienda foto:',r.error.message); return {error:navigator.onLine===false?'sin_red':'otro'}; }
+    const pub=k.c.storage.from('tienda').getPublicUrl(ruta);
+    const url=tiendaFotoUrl(pub&&pub.data&&pub.data.publicUrl);
+    return url?{url}:{error:'otro'};
+  }catch(_e){ return {error:'sin_red'}; }
+}
+// La foto vieja se borra del almacén cuando ya no la usa el producto (si falla, solo queda un archivo de más).
+async function _tiendaFotoBorrar(url){
+  const u=tiendaFotoUrl(url); if(!u||suplSellada())return;
+  try{ const k=await suplCliente(); if(k&&k.c&&k.c.storage)await k.c.storage.from('tienda').remove([u.slice(TIENDA_FOTO_BASE.length)]); }catch(_e){}
 }
 function suplProductoPintar(){
   const t=_suplEl('pr-menores'); t.classList.toggle('on',!!SUPL.ui.prodMenores); t.setAttribute('aria-checked',SUPL.ui.prodMenores?'true':'false');
@@ -3908,7 +3976,7 @@ function suplProductoMenores(){ SUPL.ui.prodMenores=!SUPL.ui.prodMenores; suplPr
 function suplProductoTienda(){ SUPL.ui.prodTienda=!SUPL.ui.prodTienda; suplProductoPintar(); }
 function suplProductoStock(){ SUPL.ui.prodStock=!SUPL.ui.prodStock; suplProductoPintar(); }
 // Cambiar de categoría solo reajusta «no para menores» si es un producto nuevo (en uno editado manda lo que el coach dejó).
-function suplProductoCatCambio(){ if(!SUPL.ui.prodId){ SUPL.ui.prodMenores=suplNoMenoresPorDefecto(_suplEl('pr-cat').value); suplProductoPintar(); } }
+function suplProductoCatCambio(){ suplProductoFotoPintar(); if(!SUPL.ui.prodId){ SUPL.ui.prodMenores=suplNoMenoresPorDefecto(_suplEl('pr-cat').value); suplProductoPintar(); } }
 function suplProductoCalc(){
   const pr=suplMonto(_suplEl('pr-precio').value), co=suplMonto(_suplEl('pr-costo').value);
   _suplEl('pr-calc').innerHTML=pr>0?`Ganancia: <b>${_suplMon(pr-co)}</b> · margen: <b>${suplMargen(pr,co)}%</b>`:'Escribe el precio de venta y lo que te cuesta para ver tu ganancia.';
@@ -3927,9 +3995,22 @@ async function suplGuardarProducto(){
   if(desc||(previo&&previo.descripcion!==undefined))row.descripcion=desc;
   if((SUPL.ui.prodTienda&&TIENDA.listo)||(previo&&previo.en_tienda!==undefined))row.en_tienda=TIENDA.listo?!!SUPL.ui.prodTienda:!!(previo&&previo.en_tienda);
   const quiereStock=TIENDA.listo&&!!SUPL.ui.prodStock, unidades=parseInt(String(_suplEl('pr-stock-n').value).replace(/[^\d]/g,''),10);
+  const foto=SUPL.ui.prodFoto||{}; SUPL.ui.prodFoto=null;
+  if(foto.achicando){ SUPL.ui.prodFoto=foto; err.textContent='Espera un momento: la foto se está preparando.'; err.style.display='block'; return; }
   cm('m-producto');
   const vuelve=SUPL.ui.prodVuelve;
+  // v767 · la foto sube ANTES que el producto, para que la fila ya lleve su dirección. Sin señal el producto se guarda igual
+  // (sin cambiar la foto) y se dice; «Quitar foto» deja `foto` vacía.
+  const fotoVieja=tiendaFotoUrl(previo&&previo.foto);
+  let avisoFoto='';
+  if(foto.blob&&TIENDA.listo){
+    const r=await _tiendaFotoSubir(row.id,foto.blob);
+    if(r.url)row.foto=r.url;
+    else avisoFoto=r.error==='sin_red'?' · La foto no se subió: necesitas señal':' · La foto no se subió, vuelve a intentarlo';
+  }else if(foto.quitar&&fotoVieja)row.foto='';
+  if(foto.ver){ try{ URL.revokeObjectURL(foto.ver); }catch(_e){} }
   const ok=await suplEscribir(SUPL_T_PROD,row);
+  if(ok&&fotoVieja&&row.foto!==undefined&&row.foto!==fotoVieja)_tiendaFotoBorrar(fotoVieja);
   // El stock NUNCA va en el upsert: se carga por la función del servidor (solo si el producto ya llegó a la nube).
   let avisoStock='';
   if(ok&&TIENDA.listo){
@@ -3942,7 +4023,7 @@ async function suplGuardarProducto(){
     }
   }
   if(vuelve&&!previo)suplVentaElegir(row.id);
-  suplRepintar(); _suplAviso(ok,(previo?'Producto actualizado':'Producto guardado')+avisoStock);
+  suplRepintar(); _suplAviso(ok,(previo?'Producto actualizado':'Producto guardado')+avisoStock+avisoFoto);
 }
 async function suplArchivarProducto(){
   const p=SUPL.productos.find(x=>x.id===SUPL.ui.prodId); if(!p)return;
@@ -4159,6 +4240,13 @@ function _tiendaIcono(cat){
   const m={preentreno:'bolt',cafeina:'bolt',quemador:'bolt',creatina:'dumbbell',proteina:'dumbbell',ganador:'dumbbell',aminoacidos:'dumbbell',barras:'box'};
   return m[cat]||'bag';
 }
+// La foto del producto (v767) sobre su ícono: si la foto no está o no carga (sin señal la primera vez), queda el ícono de la categoría.
+// `clase`: 'tn-ic' (tarjeta de la tienda), 'pr-thumb' (Mis productos), 'pd-foto-g' (hoja «Pedir»), 'pr-foto-ver' (formulario).
+function _tiendaFotoHTML(p,clase,urlForzada){
+  const u=urlForzada!==undefined?urlForzada:tiendaFotoUrl(p&&p.foto);
+  const ic=aviIcon(_tiendaIcono(p&&p.categoria),clase==='pd-foto-g'?44:(clase==='pr-thumb'?18:26));
+  return `<div class="${clase} tn-foto-caja${u?' con-foto':''}">${ic}${u?`<img class="tn-img" src="${esc(u)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('con-foto');this.remove()">`:''}</div>`;
+}
 function _tiendaNombrePersona(p){
   const c=(DB.clients||[]).find(x=>x&&x.id===p.client_id);
   return (c&&c.name)||p.client_nombre||'Alguien';
@@ -4235,7 +4323,7 @@ function tiendaRender(){
   if(!lista.length)h+=`<div class="card"><div class="cb" style="text-align:center;font-size:13px;color:var(--t2);padding:22px 16px">Por ahora tu coach no tiene productos en la tienda.</div></div>`;
   lista.forEach(p=>{
     const hay=p.disponible!==false;
-    h+=`<div class="tn-card"><div class="tn-ic">${aviIcon(_tiendaIcono(p.categoria),26)}</div><div class="tn-mid"><div class="vt-nm">${esc(p.nombre)}</div>${p.descripcion?`<div class="vt-sub">${esc(p.descripcion)}</div>`:''}<div class="tn-precio">${esc(tiendaMoneda(p.precio))}</div><span class="tn-badge ${hay?'ok':'no'}">${hay?'Disponible':'Agotado'}</span></div><button type="button" class="btn ${hay?'bp':'bg tn-off'} bsm" ${hay?`onclick="tiendaPedir('${esc(p.id)}')"`:'disabled aria-disabled="true"'}>${hay?'Pedir':'Agotado'}</button></div>`;
+    h+=`<div class="tn-card">${_tiendaFotoHTML(p,'tn-ic')}<div class="tn-mid"><div class="vt-nm">${esc(p.nombre)}</div>${p.descripcion?`<div class="vt-sub">${esc(p.descripcion)}</div>`:''}<div class="tn-precio">${esc(tiendaMoneda(p.precio))}</div><span class="tn-badge ${hay?'ok':'no'}">${hay?'Disponible':'Agotado'}</span></div><button type="button" class="btn ${hay?'bp':'bg tn-off'} bsm" ${hay?`onclick="tiendaPedir('${esc(p.id)}')"`:'disabled aria-disabled="true"'}>${hay?'Pedir':'Agotado'}</button></div>`;
   });
   const mis=tiendaRecientes(TIENDA.mis,30);
   if(mis.length){
@@ -4262,6 +4350,8 @@ function tiendaPedirPintar(){
   const u=TIENDA.ui.pedir; if(!u)return;
   const p=(TIENDA.catalogo||[]).find(x=>x.id===u.id); if(!p)return;
   _suplEl('pd-nombre').textContent=p.nombre;
+  // v767 · con foto, sale grande para ver bien qué se pide; sin foto no se dibuja nada (el nombre basta).
+  const pf=_suplEl('pd-foto'); if(pf)pf.innerHTML=tiendaFotoUrl(p.foto)?_tiendaFotoHTML(p,'pd-foto-g'):'';
   _suplEl('pd-cant').textContent=String(u.cant);
   _suplEl('pd-total').textContent=tiendaMoneda(suplMonto(p.precio)*u.cant);
   _suplEl('pd-mas').disabled=u.cant>=TIENDA_MAX_CANTIDAD; _suplEl('pd-menos').disabled=u.cant<=1;
