@@ -2862,6 +2862,9 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 .tn-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px;background:#fff}
 .pd-foto-g{width:100%;height:220px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 0 14px;background:var(--gl);color:var(--gt)}
 .pd-foto-g .tn-img{padding:10px}
+/* v768 · «Presentación y beneficios»: completo en la hoja «Pedir»; los saltos de línea del coach se respetan */
+.pd-detalle{font-size:13.5px;line-height:1.55;color:var(--t1);white-space:pre-line;overflow-wrap:anywhere;margin:0 0 14px}
+.pr-detalle{width:100%;resize:vertical;min-height:110px;font-family:inherit;line-height:1.45}
 .pr-izq{display:flex;gap:10px;align-items:flex-start;min-width:0}
 .pr-thumb{width:44px;height:44px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gl);color:var(--gt)}
 .pr-thumb .tn-img{padding:2px}

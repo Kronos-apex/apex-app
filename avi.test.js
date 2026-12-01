@@ -29521,6 +29521,47 @@ test('🔴 v767 · la foto en la app: tarjeta de la tienda, hoja «Pedir», Mis 
   assert.ok(/\.tn-card\{flex-wrap:wrap;/.test(css) && /\.tn-card>\.tn-mid\{flex:1 1 90px\}/.test(css), '🔴 la tarjeta no envuelve: con letra «Muy grande» la foto aplasta el nombre');
 });
 
+test('🔴 v768 · migración 20261201: el catálogo devuelve «Presentación y beneficios» con la MISMA regla de quién ve la tienda (20261130), y el texto tiene tope de 400 letras', () => {
+  const fs = require('fs'), path = require('path');
+  const lee = n => fs.readFileSync(path.join(__dirname, 'supabase', 'migrations', n), 'utf8').replace(/\r/g, '').split('\n').map(l => l.replace(/--.*$/, '')).join('\n');
+  const nuevo = lee('20261201_tienda_detalle.sql'), viejo = lee('20261130_tienda_fotos.sql');
+  const cuerpo = (sql, ini) => { const i = sql.indexOf(ini); assert.ok(i >= 0, 'CONTROL · se encontró ' + ini); const j = sql.indexOf('$$;', i); return sql.slice(sql.indexOf('as $$', i), j); };
+  const fN = cuerpo(nuevo, 'create function public.tienda_catalogo()'), fV = cuerpo(viejo, 'create function public.tienda_catalogo()');
+  const sinDetalle = fN.replace(/ as foto,\n\s*nullif\(p\.detalle, ''\) as detalle\n/, ' as foto\n');
+  assert.notStrictEqual(sinDetalle, fN, 'CONTROL · el catálogo nuevo trae la columna del detalle');
+  assert.strictEqual(sinDetalle.replace(/\s+/g, ' '), fV.replace(/\s+/g, ' '), '🔴 el catálogo nuevo cambió algo más que el detalle (la regla de quién ve la tienda, la edad o el filtro)');
+  const firma = (nuevo.match(/create function public\.tienda_catalogo\(\)\nreturns table \(([^)]*)\)/) || [])[1] || '';
+  assert.deepStrictEqual(firma.split(',').map(x => x.trim().split(' ')[0]), ['id', 'nombre', 'categoria', 'descripcion', 'precio', 'disponible', 'foto', 'detalle'], '🔴 el catálogo devuelve otras columnas: ' + firma);
+  assert.ok(/drop function if exists public\.tienda_catalogo\(\);\ncreate function public\.tienda_catalogo\(\)/.test(nuevo), '🔴 cambiar lo que devuelve exige borrar y crear la función');
+  assert.ok(/security definer\nset search_path = ''/.test(nuevo), '🔴 sin security definer y search_path vacío');
+  assert.ok(/revoke execute on function public\.tienda_catalogo\(\) from public, anon;/.test(nuevo) && /grant execute on function public\.tienda_catalogo\(\) to authenticated;/.test(nuevo), '🔴 al recrearla se perdieron los permisos');
+  assert.ok(/add column if not exists detalle text;/.test(nuevo) && /drop constraint if exists coach_productos_detalle_largo;/.test(nuevo), '🔴 la migración no es idempotente');
+  const tope = +((nuevo.match(/coach_productos_detalle_largo check \(detalle is null or char_length\(detalle\) <= (\d+)\)/) || [])[1] || 0);
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'), html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const enApp = +((a6.match(/const TIENDA_DETALLE_MAX=(\d+);/) || [])[1] || 0), enForm = +((html.match(/id="pr-detalle" maxlength="(\d+)"/) || [])[1] || 0);
+  assert.ok(tope === 400 && enApp === 400 && enForm === 400, '🔴 el tope del texto no es el mismo en la base (' + tope + '), al guardar (' + enApp + ') y en el formulario (' + enForm + ')');
+});
+
+test('🔴 v768 · «Presentación y beneficios» en la app: se escribe en el formulario, viaja solo si existe, y en «Pedir» se lee completo como TEXTO (nunca HTML)', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  assert.ok(/coach_productos:\[[^\]]*'foto','detalle'[^\]]*\]/.test(a6), '🔴 `detalle` no está entre las columnas que sube el producto');
+  const g = a6.slice(a6.indexOf('async function suplGuardarProducto('), a6.indexOf('async function suplArchivarProducto('));
+  assert.ok(/det=detEl\?String\(detEl\.value\)\.trim\(\)\.slice\(0,TIENDA_DETALLE_MAX\):''/.test(g), '🔴 al guardar no se recorta al tope');
+  assert.ok(/if\(det\|\|\(previo&&previo\.detalle!==undefined&&previo\.detalle!==null\)\)row\.detalle=det;/.test(g), '🔴 el detalle viaja aunque nadie lo escribió (sin la migración rompería el guardado)');
+  const ab = a6.slice(a6.indexOf('function suplAbrirProducto('), a6.indexOf('function _suplFotoSoltar('));
+  assert.ok(/det\.value=p&&p\.detalle\?String\(p\.detalle\):''/.test(ab), '🔴 al abrir el producto no se carga lo que ya tenía');
+  const pp = a6.slice(a6.indexOf('function tiendaPedirPintar('), a6.indexOf('function tiendaPedirPintar(') + 1500);
+  assert.ok(/pdd\.textContent=t;/.test(pp) && !/pdd\.innerHTML/.test(pp), '🔴 el detalle se pinta como HTML: lo que escribe el coach podría meter código');
+  assert.ok(/pdd\.style\.display=t\?'block':'none'/.test(pp), '🔴 sin detalle queda una caja vacía');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const sec = html.slice(html.indexOf('<div id="pr-tienda-sec"'), html.indexOf('id="pr-err"'));
+  assert.ok(/id="pr-detalle"/.test(sec), '🔴 el campo no está con lo de la tienda (se ve aunque la tienda no funcione)');
+  assert.ok(/<div id="pd-foto"><\/div>\s*<div id="pd-detalle" class="pd-detalle" style="display:none"><\/div>/.test(html), '🔴 la hoja «Pedir» no tiene el detalle debajo de la foto');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.pd-detalle\{[^}]*white-space:pre-line/.test(css), '🔴 los saltos de línea del coach se pierden');
+});
+
 test('🔴 v765 · cerrar sesión ya no está en las barras de arriba y pide DOS toques (sin confirm), con aviso si no hay red', () => {
   const fs = require('fs'), path = require('path');
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');

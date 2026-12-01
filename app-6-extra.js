@@ -3698,9 +3698,12 @@ const SUPL_COLS={
   // ENTERO desde la copia del teléfono: una copia vieja pisaría el stock. Esas columnas solo las toca `tienda_cargar_stock`.
   // `descripcion` y `en_tienda` solo viajan si la fila ya las trae (o el coach las usó): sin la migración, el producto se guarda como siempre.
   // `foto` (v767) viaja igual que `descripcion`: solo si la fila la trae (el teléfono la pone al subir o al quitar la foto).
-  coach_productos:['id','coach_id','nombre','categoria','precio','costo','no_menores','activo','descripcion','en_tienda','foto','creado','actualizado'],
+  // `detalle` (v768, «Presentación y beneficios») también: solo si el coach lo escribió o la fila ya lo trae.
+  coach_productos:['id','coach_id','nombre','categoria','precio','costo','no_menores','activo','descripcion','en_tienda','foto','detalle','creado','actualizado'],
   coach_ventas:['id','coach_id','client_id','producto_id','producto_nombre','precio','costo','cuotas','fecha','abonos','borrado','cantidad','pedido_id','creado','actualizado'],
 };
+// v768 · «Presentación y beneficios» del producto: la MISMA cifra en el formulario (maxlength), al guardar y en la base (20261201).
+const TIENDA_DETALLE_MAX=400;
 const SUPL={productos:[],ventas:[],cargado:false,cargando:null,offline:false,_init:false,pend:{coach_productos:{},coach_ventas:{}},sucio:{coach_productos:{},coach_ventas:{}},ui:{}};
 function _suplMon(n){ return '$'+Number(n||0).toLocaleString('es-CO'); }
 function _suplHoy(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -3893,6 +3896,7 @@ function suplAbrirProducto(id,volverAVenta){
   const est=p?tiendaStockEstado(TIENDA.stock[p.id]):null;
   SUPL.ui.prodTienda=!!(p&&p.en_tienda); SUPL.ui.prodTieneStock=!!(est&&est.nivel!=='sin_stock'); SUPL.ui.prodStock=SUPL.ui.prodTieneStock;
   _suplEl('pr-desc').value=p&&p.descripcion?p.descripcion:''; _suplEl('pr-stock-n').value='';
+  const det=_suplEl('pr-detalle'); if(det){ det.value=p&&p.detalle?String(p.detalle):''; suplDetalleCuenta(); }
   const tn=_suplEl('pr-tienda-sec'); if(tn)tn.style.display=TIENDA.listo?'block':'none';
   _suplEl('pr-err').style.display='none';
   const arch=_suplEl('pr-arch'); if(arch){ arch.style.display=p?'inline':'none'; arch.textContent=p&&p.activo===false?'Volver a activar este producto':'Archivar este producto'; }
@@ -3965,6 +3969,8 @@ async function _tiendaFotoBorrar(url){
   const u=tiendaFotoUrl(url); if(!u||suplSellada())return;
   try{ const k=await suplCliente(); if(k&&k.c&&k.c.storage)await k.c.storage.from('tienda').remove([u.slice(TIENDA_FOTO_BASE.length)]); }catch(_e){}
 }
+// v768 · cuántas letras van de «Presentación y beneficios»
+function suplDetalleCuenta(){ const d=_suplEl('pr-detalle'), n=_suplEl('pr-detalle-n'); if(d&&n)n.textContent=d.value.length+' / '+TIENDA_DETALLE_MAX; }
 function suplProductoPintar(){
   const t=_suplEl('pr-menores'); t.classList.toggle('on',!!SUPL.ui.prodMenores); t.setAttribute('aria-checked',SUPL.ui.prodMenores?'true':'false');
   const tt=_suplEl('pr-tienda'); if(tt){ tt.classList.toggle('on',!!SUPL.ui.prodTienda); tt.setAttribute('aria-checked',SUPL.ui.prodTienda?'true':'false'); }
@@ -3993,6 +3999,9 @@ async function suplGuardarProducto(){
   // Descripción y «en la tienda»: solo viajan si hay algo que decir o la fila ya las traía (antes de la migración, el guardado es el de siempre).
   const desc=_suplEl('pr-desc').value.trim().slice(0,60);
   if(desc||(previo&&previo.descripcion!==undefined))row.descripcion=desc;
+  // v768 · sin la migración 20261201 la columna no existe: solo viaja si el coach lo escribió o la fila ya lo trae (igual que la descripción).
+  const detEl=_suplEl('pr-detalle'), det=detEl?String(detEl.value).trim().slice(0,TIENDA_DETALLE_MAX):'';
+  if(det||(previo&&previo.detalle!==undefined&&previo.detalle!==null))row.detalle=det;
   if((SUPL.ui.prodTienda&&TIENDA.listo)||(previo&&previo.en_tienda!==undefined))row.en_tienda=TIENDA.listo?!!SUPL.ui.prodTienda:!!(previo&&previo.en_tienda);
   const quiereStock=TIENDA.listo&&!!SUPL.ui.prodStock, unidades=parseInt(String(_suplEl('pr-stock-n').value).replace(/[^\d]/g,''),10);
   const foto=SUPL.ui.prodFoto||{}; SUPL.ui.prodFoto=null;
@@ -4352,6 +4361,8 @@ function tiendaPedirPintar(){
   _suplEl('pd-nombre').textContent=p.nombre;
   // v767 · con foto, sale grande para ver bien qué se pide; sin foto no se dibuja nada (el nombre basta).
   const pf=_suplEl('pd-foto'); if(pf)pf.innerHTML=tiendaFotoUrl(p.foto)?_tiendaFotoHTML(p,'pd-foto-g'):'';
+  // v768 · la presentación y los beneficios, completos, antes de confirmar (textContent: lo que escribe el coach nunca es HTML).
+  const pdd=_suplEl('pd-detalle'); if(pdd){ const t=String(p.detalle||'').trim(); pdd.textContent=t; pdd.style.display=t?'block':'none'; }
   _suplEl('pd-cant').textContent=String(u.cant);
   _suplEl('pd-total').textContent=tiendaMoneda(suplMonto(p.precio)*u.cant);
   _suplEl('pd-mas').disabled=u.cant>=TIENDA_MAX_CANTIDAD; _suplEl('pd-menos').disabled=u.cant<=1;
