@@ -29560,6 +29560,10 @@ test('🔴 v768 · «Presentación y beneficios» en la app: se escribe en el fo
   assert.ok(/<div id="pd-foto"><\/div>\s*<div id="pd-detalle" class="pd-detalle" style="display:none"><\/div>/.test(html), '🔴 la hoja «Pedir» no tiene el detalle debajo de la foto');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(/\.pd-detalle\{[^}]*white-space:pre-line/.test(css), '🔴 los saltos de línea del coach se pierden');
+  // Con la presentación larga, «Confirmar pedido» no puede quedar escondido abajo: cantidad, total y botones van en un pie pegado.
+  const pie = html.slice(html.indexOf('<div class="pd-pie">'), html.indexOf('<div class="mdbg"', html.indexOf('<div class="pd-pie">')));
+  assert.ok(/id="pd-cant"/.test(pie) && /id="pd-total"/.test(pie) && /id="pd-ok"/.test(pie), '🔴 el pie de «Pedir» no tiene la cantidad, el total y el botón');
+  assert.ok(/#m-pedir \.pd-pie\{position:sticky;bottom:-24px;/.test(css), '🔴 el pie de «Pedir» no queda pegado abajo');
 });
 
 test('🔴 v765 · cerrar sesión ya no está en las barras de arriba y pide DOS toques (sin confirm), con aviso si no hay red', () => {

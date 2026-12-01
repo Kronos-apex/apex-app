@@ -2865,6 +2865,12 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 /* v768 · «Presentación y beneficios»: completo en la hoja «Pedir»; los saltos de línea del coach se respetan */
 .pd-detalle{font-size:13.5px;line-height:1.55;color:var(--t1);white-space:pre-line;overflow-wrap:anywhere;margin:0 0 14px}
 .pr-detalle{width:100%;resize:vertical;min-height:110px;font-family:inherit;line-height:1.45}
+/* v768 · el pie de «Pedir» (cantidad, total y botones) se queda pegado abajo de la hoja mientras se lee la presentación.
+   La hoja (.md) tiene 24 px de relleno: el pie los cubre con su fondo para que el texto no se asome por debajo. */
+#m-pedir .pd-pie{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:14px 24px 20px;background:var(--w);border-top:1px solid var(--br);z-index:1}
+#m-pedir .pd-pie .vt-tot{margin:12px 0 0}
+#m-pedir .pd-pie .mdfooter{margin-top:12px;flex-wrap:wrap}
+#m-pedir .pd-pie .mdfooter .btn{flex:1 1 auto;justify-content:center}   /* con «Muy grande» los dos botones no caben en una línea: bajan, nunca se salen */
 .pr-izq{display:flex;gap:10px;align-items:flex-start;min-width:0}
 .pr-thumb{width:44px;height:44px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gl);color:var(--gt)}
 .pr-thumb .tn-img{padding:2px}

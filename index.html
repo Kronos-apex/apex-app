@@ -2019,10 +2019,11 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
     <div class="vt-sub" style="margin:0 0 14px">Tu coach te lo entrega en el gym. Se paga al recibirlo.</div>
     <div id="pd-foto"></div>
     <div id="pd-detalle" class="pd-detalle" style="display:none"></div>
-    <div class="tn-cant"><button type="button" class="btn bg" id="pd-menos" aria-label="Menos" onclick="tiendaCant(-1)">−</button><b id="pd-cant">1</b><button type="button" class="btn bg" id="pd-mas" aria-label="Más" onclick="tiendaCant(1)">+</button></div>
+    <!-- v768 · cantidad, total y «Confirmar pedido» quedan FIJOS abajo: con la presentación larga el botón no se esconde -->
+    <div class="pd-pie"><div class="tn-cant"><button type="button" class="btn bg" id="pd-menos" aria-label="Menos" onclick="tiendaCant(-1)">−</button><b id="pd-cant">1</b><button type="button" class="btn bg" id="pd-mas" aria-label="Más" onclick="tiendaCant(1)">+</button></div>
     <div class="vt-tot" style="margin-top:14px"><span style="color:var(--t2)">Total</span><b id="pd-total">$0</b></div>
     <div id="pd-err" style="font-size:12.5px;color:var(--rdt);margin-top:10px;display:none"></div>
-    <div class="mdfooter"><button class="btn bg" onclick="cm('m-pedir')">Cancelar</button><button class="btn bp" id="pd-ok" onclick="tiendaConfirmarPedido()">Confirmar pedido</button></div>
+    <div class="mdfooter"><button class="btn bg" onclick="cm('m-pedir')">Cancelar</button><button class="btn bp" id="pd-ok" onclick="tiendaConfirmarPedido()">Confirmar pedido</button></div></div>
   </div>
 </div>
 
