@@ -28382,6 +28382,10 @@ testPesado('v756 · SABOTAJES de la tienda: cada candado cae con el código roto
     'compras-sin-interruptor': /en Compras sale «Ve la tienda/,
     'compras-yo-en-blanco': /Compras NO queda en blanco/,
     'apagar-esconde-pedidos': /con la tienda apagada, su pedido pendiente sigue/,
+    'agotado-no-abre': /un producto AGOTADO también abre su ficha/,
+    'agotado-confirmable': /agotado, la ficha no deja confirmar/,
+    'tarjeta-no-abre': /cada tarjeta, entera, abre la ficha/,
+    'ampliar-mudo': /«Ampliar» no abre el visor con la foto del producto/,
   };
   // En CI (7 GB, sin nada más abierto) los casos van de 3 en 3; en local EN SERIE (la PC del dueño no aguanta tres arneses a la vez).
   const _res = {};
@@ -29502,8 +29506,8 @@ test('🔴 v767 · la foto en la app: tarjeta de la tienda, hoja «Pedir», Mis 
   const fh = a6.slice(a6.indexOf('function _tiendaFotoHTML('), a6.indexOf('function _tiendaNombrePersona('));
   assert.ok(/tiendaFotoUrl\(p&&p\.foto\)/.test(fh) && /src="\$\{esc\(u\)\}"/.test(fh), '🔴 la foto se pinta sin pasar por la regla o sin esc()');
   assert.ok(/onerror="this\.parentNode\.classList\.remove\('con-foto'\);this\.remove\(\)"/.test(fh), '🔴 si la foto no carga no vuelve el ícono');
-  assert.ok(/h\+=`<div class="tn-card">\$\{_tiendaFotoHTML\(p,'tn-ic'\)\}/.test(a6), '🔴 la tarjeta de la tienda no lleva la foto');
-  assert.ok(/pf\.innerHTML=tiendaFotoUrl\(p\.foto\)\?_tiendaFotoHTML\(p,'pd-foto-g'\):''/.test(a6), '🔴 la hoja «Pedir» no muestra la foto grande');
+  assert.ok(/h\+=`<div class="tn-card tn-toca" onclick="tiendaPedir\('\$\{pid\}'\)">\$\{_tiendaFotoHTML\(p,'tn-ic'\)\}/.test(a6), '🔴 la tarjeta de la tienda no lleva la foto');
+  assert.ok(/pf\.innerHTML=tiendaFotoUrl\(p\.foto\)\?`<button type="button" class="pd-foto-btn" onclick="tiendaFotoAmpliar\(\)"[^>]*>\$\{_tiendaFotoHTML\(p,'pd-foto-g'\)\}[^`]*`:''/.test(a6), '🔴 la hoja «Pedir» no muestra la foto grande (o no se puede ampliar)');
   assert.ok(/<div class="pr-izq">\$\{_tiendaFotoHTML\(p,'pr-thumb'\)\}/.test(a6), '🔴 Mis productos no muestra qué productos tienen foto');
   // Guardar: la foto sube ANTES de escribir el producto (si no, la fila sale sin su dirección).
   const g = a6.slice(a6.indexOf('async function suplGuardarProducto('), a6.indexOf('async function suplArchivarProducto('));

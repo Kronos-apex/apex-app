@@ -96,6 +96,14 @@ const SABOTAJES = {
   'apagar-esconde-pedidos': [["function tiendaPorEntregar(){ return (TIENDA.pedidos||[]).filter(p=>p&&p.estado==='pendiente'); }", "function tiendaPorEntregar(){ return (TIENDA.pedidos||[]).filter(p=>p&&p.estado==='pendiente'&&((DB.clients||[]).find(c=>c.id===p.client_id)||{}).tiendaVer!==false); }"]],
   // el botón de un producto agotado queda activo
   'agotado-activo': [["'disabled aria-disabled=\"true\"'", "''"]],
+  // v769 · tocar un producto agotado no abre su ficha (como antes: solo «Pedir» la abría)
+  'agotado-no-abre': [["const p=(TIENDA.catalogo||[]).find(x=>x.id===id); if(!p)return;   // v769", "const p=(TIENDA.catalogo||[]).find(x=>x.id===id); if(!p||p.disponible===false)return;   // v769"]],
+  // v769 · la ficha de un agotado deja «Confirmar pedido» activo
+  'agotado-confirmable': [["ok.disabled=!hay; ok.textContent=hay?'Confirmar pedido':'Agotado por ahora';", "ok.disabled=false; ok.textContent='Confirmar pedido';"]],
+  // v769 · la tarjeta vuelve a no abrir nada (solo el botón)
+  'tarjeta-no-abre': [["<div class=\"tn-card tn-toca\" onclick=\"tiendaPedir('${pid}')\">", "<div class=\"tn-card tn-toca\">"]],
+  // v769 · «Ampliar» no hace nada
+  'ampliar-mudo': [["  openExImg(url,p.nombre);\n}", "}"]],
 };
 const sabotajes = SAB ? (SABOTAJES[SAB] || (() => { throw new Error('sabotaje desconocido: ' + SAB); })()) : [];
 
@@ -499,7 +507,7 @@ const SIN_SENAL = 'Sin señal: tu pedido no salió. Inténtalo cuando tengas int
       const entrarMenor = () => { H.setUid('uB'); H.S.uid = 'uB'; H.S.nombre = 'Beto Prueba'; H.ctx._authUid = 'uB'; H.ctx.CUR.clientId = 'uB'; };
       return { H, salir, entrarMenor, B: H.ctx.DB.clients[1] };
     };
-    const vista = H => { const h = H.el('tienda-body').innerHTML; return { cat: (h.match(/<div class="tn-card">[\s\S]*?vt-nm">([^<]*)/g) || []).map(x => x.replace(/[\s\S]*vt-nm">/, '')), mis: /Mis pedidos/.test(h), franja: /tn-franja/.test(h), h }; };
+    const vista = H => { const h = H.el('tienda-body').innerHTML; return { cat: (h.match(/<div class="tn-card[^"]*"[^>]*>[\s\S]*?vt-nm">([^<]*)/g) || []).map(x => x.replace(/[\s\S]*vt-nm">/, '')), mis: /Mis pedidos/.test(h), franja: /tn-franja/.test(h), h }; };
     // P1 · el catálogo y «Mis pedidos» de la adulta llegan TARDE, cuando el menor ya entró
     for (const senal of [true, false]) {
       const M = montar(); const { H } = M, { ctx } = H;
@@ -668,6 +676,38 @@ const SIN_SENAL = 'Sin señal: tu pedido no salió. Inténtalo cuando tengas int
     ok(/Ana Coach · 1 × Preentreno · sachet/.test(el('pd-list').innerHTML) && el('pd-sub').textContent === '1 por entregar', '🔴 U: Tienda → Pedidos sigue mostrando el pedido de Ana: «' + el('pd-sub').textContent + '»');
     ok(/Tienda · 1 pedido por entregar/.test(el('h-tienda').innerHTML), '🔴 U: la tarjeta de la Tienda en el Inicio sigue diciendo «1 pedido por entregar»');
     ctx.tiendaToggleVer('c1'); ok(ctx.DB.clients[0].tiendaVer === true && ctx.tiendaPorEntregar().length === 1, 'U: CONTROL, prenderla otra vez tampoco cambia el pedido');
+  }
+
+  // ═════ V · v769: tocar el producto abre su ficha; agotado también abre, pero no deja pedir ═════
+  {
+    const barra = Object.assign({}, productosTienda[2], { detalle: 'Barra con 20 g de proteína.\nIdeal después de entrenar.' });
+    const cat = [productosTienda[0], productosTienda[1], barra];
+    const H = crear(ROOT, { sabotajes, uid: 'u1', clients: [{ id: 'u1', name: 'Mariana Prueba', age: 33 }], servidor: { catalogo: cat, uid: 'u1' } });
+    const { ctx, el } = H;
+    ctx.CUR.clientId = 'u1'; await ctx.tiendaCatalogoBajar(); ctx.tiendaAbrir(); await esperar(30);
+    const tarjetas = el('tienda-body').innerHTML.split('<div class="tn-card').slice(1);
+    ok(tarjetas.length === 3 && tarjetas.every((t, i) => t.startsWith(` tn-toca" onclick="tiendaPedir('${cat[i].id}')"`)), '🔴 V: cada tarjeta, entera, abre la ficha de SU producto');
+    ok(/Ver detalles/.test(tarjetas[2]) && !/Ver detalles/.test(tarjetas[0] + tarjetas[1]), 'V: «Ver detalles» sale solo donde hay algo más que ver (presentación o foto)');
+    ok(/onclick="event\.stopPropagation\(\);tiendaPedir\('p1'\)">Pedir</.test(tarjetas[0]) && /class="tn-ver" onclick="event\.stopPropagation\(\);tiendaPedir\('p3'\)"/.test(tarjetas[2]), 'V: «Pedir» y «Ver detalles» cortan el toque (la tarjeta no abre la hoja dos veces)');
+    ctx.tiendaPedir('p3');
+    ok(el('m-pedir').classList.contains('on') && el('pd-nombre').textContent === 'Barra de proteína', '🔴 V: un producto AGOTADO también abre su ficha');
+    ok(el('pd-detalle').textContent === barra.detalle && el('pd-detalle').style.display === 'block' && el('pd-precio').textContent === ctx.tiendaMoneda(7500), 'V: la ficha trae la presentación completa y el precio');
+    ok(el('pd-ok').disabled === true && el('pd-ok').textContent === 'Agotado por ahora' && el('pd-ok').classList.contains('pd-agot') && el('pd-cantf').style.display === 'none' && el('pd-totf').style.display === 'none', '🔴 V: agotado, la ficha no deja confirmar ni muestra cantidad y total: ' + el('pd-ok').disabled + ' · ' + el('pd-ok').textContent);
+    ctx.cm('m-pedir'); ctx.tiendaPedir('p2');
+    ok(el('m-pedir').classList.contains('on') && el('pd-ok').disabled === false && el('pd-ok').textContent === 'Confirmar pedido' && !el('pd-ok').classList.contains('pd-agot') && el('pd-cantf').style.display === '' && el('pd-totf').style.display === '', '🔴 V: CONTROL, al abrir uno disponible después vuelven la cantidad, el total y «Confirmar pedido»');
+    ok(el('pd-detalle').style.display === 'none' && el('pd-precio').textContent === ctx.tiendaMoneda(85000), 'V: sin presentación no queda la del producto anterior');
+    // «Ampliar»: con foto, tocarla abre el visor con ESA foto y el nombre; sin foto, o si la foto no cargó, no abre nada.
+    const vistos = []; ctx.openExImg = (u, n) => vistos.push([u, n]);
+    const url = H.core.TIENDA_FOTO_BASE + 'coach/p2-1.jpg';
+    H.S.catalogo = cat.map(x => x.id === 'p2' ? Object.assign({}, x, { foto: url }) : x); await ctx.tiendaCatalogoBajar();
+    ctx.tiendaPedir('p2');
+    ok(/class="pd-foto-btn" onclick="tiendaFotoAmpliar\(\)"/.test(el('pd-foto').innerHTML) && /Ampliar<\/span>/.test(el('pd-foto').innerHTML), '🔴 V: la foto de la ficha no se puede ampliar (falta el botón «Ampliar»)');
+    ctx.tiendaFotoAmpliar();
+    ok(vistos.length === 1 && vistos[0][0] === url && vistos[0][1] === 'Creatina 300 g', '🔴 V: «Ampliar» no abre el visor con la foto del producto: ' + JSON.stringify(vistos));
+    el('pd-foto').innerHTML = el('pd-foto').innerHTML.replace(/<img[^>]*>/, ''); ctx.tiendaFotoAmpliar();
+    ok(vistos.length === 1, 'V: si la foto no cargó, «Ampliar» no abre un visor vacío');
+    ctx.tiendaPedir('p1'); ctx.tiendaFotoAmpliar();
+    ok(el('pd-foto').innerHTML === '' && vistos.length === 1, 'V: CONTROL, sin foto no hay botón ni visor');
   }
 
   if (fallas.length) { console.error('FALLA (' + fallas.length + ')' + (SAB ? ' [sabotaje ' + SAB + ']' : '') + ':\n - ' + fallas.join('\n - ')); process.exit(1); }

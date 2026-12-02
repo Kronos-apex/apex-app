@@ -4331,8 +4331,11 @@ function tiendaRender(){
   if(TIENDA.ui.exito)h+=`<div class="tn-franja" role="status">${aviIcon('check',16)}<span>${esc(TIENDA.ui.exito)}</span></div>`;
   if(!lista.length)h+=`<div class="card"><div class="cb" style="text-align:center;font-size:13px;color:var(--t2);padding:22px 16px">Por ahora tu coach no tiene productos en la tienda.</div></div>`;
   lista.forEach(p=>{
-    const hay=p.disponible!==false;
-    h+=`<div class="tn-card">${_tiendaFotoHTML(p,'tn-ic')}<div class="tn-mid"><div class="vt-nm">${esc(p.nombre)}</div>${p.descripcion?`<div class="vt-sub">${esc(p.descripcion)}</div>`:''}<div class="tn-precio">${esc(tiendaMoneda(p.precio))}</div><span class="tn-badge ${hay?'ok':'no'}">${hay?'Disponible':'Agotado'}</span></div><button type="button" class="btn ${hay?'bp':'bg tn-off'} bsm" ${hay?`onclick="tiendaPedir('${esc(p.id)}')"`:'disabled aria-disabled="true"'}>${hay?'Pedir':'Agotado'}</button></div>`;
+    const hay=p.disponible!==false, pid=esc(p.id), ficha=!!(String(p.detalle||'').trim()||tiendaFotoUrl(p.foto));
+    // v769 · tocar el producto (foto, nombre, precio) abre su ficha: foto grande, presentación y beneficios. Antes solo «Pedir»
+    // la abría y nadie se enteraba de qué era sin dar ese paso. También agotado: se ve qué es, pero no se puede pedir.
+    // «Ver detalles» es la pista visible (y lo que alcanza el teclado); los botones de adentro cortan el toque para no abrirla dos veces.
+    h+=`<div class="tn-card tn-toca" onclick="tiendaPedir('${pid}')">${_tiendaFotoHTML(p,'tn-ic')}<div class="tn-mid"><div class="vt-nm">${esc(p.nombre)}</div>${p.descripcion?`<div class="vt-sub">${esc(p.descripcion)}</div>`:''}<div class="tn-precio">${esc(tiendaMoneda(p.precio))}</div><div class="tn-fila"><span class="tn-badge ${hay?'ok':'no'}">${hay?'Disponible':'Agotado'}</span>${ficha?`<button type="button" class="tn-ver" onclick="event.stopPropagation();tiendaPedir('${pid}')">Ver detalles<span aria-hidden="true"> ›</span></button>`:''}</div></div><button type="button" class="btn ${hay?'bp':'bg tn-off'} bsm" ${hay?`onclick="event.stopPropagation();tiendaPedir('${pid}')"`:'disabled aria-disabled="true"'}>${hay?'Pedir':'Agotado'}</button></div>`;
   });
   const mis=tiendaRecientes(TIENDA.mis,30);
   if(mis.length){
@@ -4344,9 +4347,9 @@ function tiendaRender(){
   }
   body.innerHTML=h;
 }
-// ── Hoja «Pedir»: cantidad (1 a 10) y total ──
+// ── Hoja «Pedir» = ficha del producto: foto, precio, presentación; si hay, cantidad (1 a 10) y total ──
 function tiendaPedir(id){
-  const p=(TIENDA.catalogo||[]).find(x=>x.id===id); if(!p||p.disponible===false)return;
+  const p=(TIENDA.catalogo||[]).find(x=>x.id===id); if(!p)return;   // v769 · agotado también abre (para leer); el pie no deja confirmar
   TIENDA.ui.pedir={id,cant:1,enviando:false};
   _suplEl('pd-err').style.display='none';
   tiendaPedirPintar(); om('m-pedir');
@@ -4360,12 +4363,26 @@ function tiendaPedirPintar(){
   const p=(TIENDA.catalogo||[]).find(x=>x.id===u.id); if(!p)return;
   _suplEl('pd-nombre').textContent=p.nombre;
   // v767 · con foto, sale grande para ver bien qué se pide; sin foto no se dibuja nada (el nombre basta).
-  const pf=_suplEl('pd-foto'); if(pf)pf.innerHTML=tiendaFotoUrl(p.foto)?_tiendaFotoHTML(p,'pd-foto-g'):'';
+  // v769 · y al tocarla se ve en pantalla completa («Ampliar»), para leer la etiqueta.
+  const pf=_suplEl('pd-foto'); if(pf)pf.innerHTML=tiendaFotoUrl(p.foto)?`<button type="button" class="pd-foto-btn" onclick="tiendaFotoAmpliar()" aria-label="Ampliar la foto">${_tiendaFotoHTML(p,'pd-foto-g')}<span class="pd-lupa" aria-hidden="true">${aviIcon('search',13)}Ampliar</span></button>`:'';
   // v768 · la presentación y los beneficios, completos, antes de confirmar (textContent: lo que escribe el coach nunca es HTML).
   const pdd=_suplEl('pd-detalle'); if(pdd){ const t=String(p.detalle||'').trim(); pdd.textContent=t; pdd.style.display=t?'block':'none'; }
+  const pp=_suplEl('pd-precio'); if(pp)pp.textContent=tiendaMoneda(p.precio);
   _suplEl('pd-cant').textContent=String(u.cant);
   _suplEl('pd-total').textContent=tiendaMoneda(suplMonto(p.precio)*u.cant);
   _suplEl('pd-mas').disabled=u.cant>=TIENDA_MAX_CANTIDAD; _suplEl('pd-menos').disabled=u.cant<=1;
+  // v769 · agotado: sin cantidad ni total, y el botón dice que no hay (mientras envía, «Enviando…» no se toca).
+  const hay=p.disponible!==false, cf=_suplEl('pd-cantf'), tf=_suplEl('pd-totf'), ok=_suplEl('pd-ok');
+  if(cf)cf.style.display=hay?'':'none'; if(tf)tf.style.display=hay?'':'none';
+  if(ok&&!u.enviando){ ok.disabled=!hay; ok.textContent=hay?'Confirmar pedido':'Agotado por ahora'; ok.classList.toggle('pd-agot',!hay); }
+}
+// v769 · la foto del producto en pantalla completa, con el visor de las fotos de ejercicio (tiene su capa de historial:
+// el atrás lo cierra a él primero y deja la ficha abierta). Si la foto no cargó (sin señal), no abre un visor vacío.
+function tiendaFotoAmpliar(){
+  const u=TIENDA.ui.pedir; if(!u)return;
+  const p=(TIENDA.catalogo||[]).find(x=>x.id===u.id), url=p&&tiendaFotoUrl(p.foto), pf=_suplEl('pd-foto');
+  if(!url||!pf||!/<img\b/.test(pf.innerHTML)||typeof openExImg!=='function')return;
+  openExImg(url,p.nombre);
 }
 async function tiendaConfirmarPedido(){
   const u=TIENDA.ui.pedir; if(!u||u.enviando)return;
