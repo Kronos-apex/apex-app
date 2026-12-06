@@ -4379,6 +4379,7 @@ function rfExRow(i,n,abMark){
           <div style="font-size:13px;font-weight:600;line-height:1.3">${esc(e.name)}</div>
           <div style="font-size:11px;color:var(--t2);margin-top:1px">${esc([typeof muscleHuman==='function'?muscleHuman(e.muscle):e.muscle,e.type].filter(Boolean).join(' · '))}</div>
           ${_exWarnChip(e,_lim.keys,_lim.propio)}
+          ${_exNivelChip(e)}
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">${linkBtn}${ab(-1,upDis)}${ab(1,dnDis)}</div>
       </div>
@@ -4386,6 +4387,14 @@ function rfExRow(i,n,abMark){
     </div>`;
 }
 
+// v773 · etiqueta DISCRETA (no un bloque rojo) en la fila del ejercicio cuando es avanzado y la persona es menor de 18 o Principiante.
+// Solo avisa: la decisión es del coach. El texto sale de `exAvisoNivel` (pura); sin persona (una plantilla) no hay aviso.
+function _exNivelChip(ex){
+  if(typeof exAvisoNivel!=='function') return '';
+  const c=(DB.clients||[]).find(x=>x.id===CUR.clientId);
+  const t=c?exAvisoNivel(ex,c):'';
+  return t?`<div class="ex-nivel">${esc(t)}</div>`:'';
+}
 function renderRfExList(){
   const con=document.getElementById('rf-exlist');
   if(!CUR.routineExs.length){

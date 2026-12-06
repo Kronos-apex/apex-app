@@ -3221,6 +3221,18 @@ function exLevel(ex) {
   return (v === 'P' || v === 'I' || v === 'A') ? v : 'I';
 }
 function exLevelRank(ex) { return _LVL_RANK[exLevel(ex)]; }
+// v773 · AVISO AL COACH: un ejercicio AVANZADO en la rutina de un menor de 18 o de alguien de nivel Principiante. Solo AVISA: no
+// bloquea, no quita y no cambia ninguna rutina (la decisión es del coach: «el Clean & Press sigue, los niños hacen ese
+// ejercicio», 6-dic). PURA: `ex` el ejercicio (su nivel sale de `exLevel`) y `client` la persona (edad y nivel declarados).
+// Devuelve el texto de la etiqueta o '' si no aplica. La edad manda sobre el nivel; el nivel debe estar DECLARADO como
+// Principiante (sin nivel no se supone nada) y el coach consigo mismo (`isSelf`) no se avisa a sí mismo.
+function exAvisoNivel(ex, client) {
+  if (!ex || !client || client.isSelf || exLevel(ex) !== 'A') return '';
+  const edad = parseInt(client.age);
+  if (Number.isFinite(edad) && edad > 0 && edad < 18) return 'Avanzado · tiene ' + edad + ' años';
+  if (client.level === 'Principiante') return 'Avanzado para alguien Principiante';
+  return '';
+}
 
 // ── EL REORDEN DE HOY, RECONSTRUIDO (v538) ───────────────────────────────────────────────────
 // Reporte del PO: rotó dos ejercicios, la app se actualizó a mitad del entreno y al volver la
@@ -6705,7 +6717,9 @@ const QUICK_CARDIO_OPTIONS = [
   // Caminata»): el filtro de lesiones (Laura) y el historial no cambian; cambia el gasto (`met`), que viaja en la sesión,
   // el nombre y la foto (Caminar usa la de la caminata en cinta: la de e20 es trotando). Caminar conserva el id `e20`,
   // así su rutina (`qw_cardio_e20`) recuerda los minutos de quien ya usaba la opción vieja.
-  { id: 'e20',  label: 'Caminar',              sub: 'Afuera o en la caminadora, a paso vivo', ic: 'footprints', nombre: 'Caminata', met: 4, img: 'e375' },
+  // v773 · `caminata`: esta opción se JUZGA por lo que es, una caminata, y no por el nombre del catálogo («Carrera / Caminata»): la
+  // regla de abdomen y piso pélvico busca «carrera» y le quitaba Caminar a embarazo, postparto y hernia umbilical (ver `quickWorkoutFit`).
+  { id: 'e20',  label: 'Caminar',              sub: 'Afuera o en la caminadora, a paso vivo', ic: 'footprints', nombre: 'Caminata', met: 4, img: 'e375', caminata: true },
   { id: 'e20t', ex: 'e20', label: 'Trotar',  sub: 'Afuera o en la caminadora, a un ritmo que aguantes', ic: 'footprints', nombre: 'Trote', met: 7 },
   { id: 'e375', label: 'Caminadora inclinada', sub: 'Caminar en subida, sin correr',   ic: 'footprints' },
   { id: 'e64',  label: 'Bicicleta estática',   sub: 'Sin impacto en las rodillas',     ic: 'bike' },
@@ -6713,6 +6727,10 @@ const QUICK_CARDIO_OPTIONS = [
   { id: 'e135', label: 'Escaladora',           sub: 'Subir escalones a tu ritmo',      ic: 'heart' },
   { id: 'e65',  label: 'Remo',                 sub: 'Piernas, espalda y brazos',       ic: 'heart' },
 ];
+// v773 · las zonas donde «Caminar» se juzga como caminata. SOLO la de abdomen y piso pélvico (la que se lo quitaba a embarazo,
+// postparto y hernia umbilical por leer «Carrera» en el nombre del catálogo). El tobillo también lo excluye por «carrera», y abrirle
+// Caminar a una lesión de tobillo es una decisión clínica que no se tomó: queda como estaba hasta que la dicte Laura.
+const QUICK_CAMINATA_ABRE = ['core_central'];
 // Arma la rutina de un solo bloque de cardio continuo. `catalog` = la lista donde buscar el ejercicio
 // (la del dispositivo primero y el catálogo del código después: una copia vieja de `ax_e` puede no
 // tener los más nuevos). Siempre `track:'cardio'` y 1 serie, aunque el coach le haya cambiado el tipo.
@@ -6752,7 +6770,15 @@ function quickWorkoutFit(items, limKeys, lib, opts) {
     // v741 · en un rápido con protocolo HIIT (`hiit: {work, rest}`) el ejercicio se hace en HIIT aunque su tipo no lo sea:
     // con presión arterial o embarazo, «HIIT sin equipo» seguía ofreciéndose con los escaladores a 30 s fuerte / 15 s.
     if (it.hiit) copias.push({ id: it.id, name: copias[copias.length - 1].name || '', type: 'HIIT' });
-    const zonas = keys.filter(z => copias.some(ex => exerciseContraindicated(ex, [z], L)));
+    // v773 · «Caminar» es el MISMO e20 que «Trotar» y en el catálogo se llama «Carrera / Caminata»: la regla de abdomen y piso
+    // pélvico (`core_central`) busca «carrera» y se la quitaba a embarazo, postparto y hernia umbilical, o sea a quien más le
+    // sirve caminar. Una opción marcada `caminata` se juzga, en esas zonas (`QUICK_CAMINATA_ABRE`), con el nombre de lo que es
+    // y sin el del catálogo (`lib` vacío: no vuelve a leer «Carrera»). En las demás zonas sigue como hasta hoy, y Trotar
+    // —sin la marca— sale exactamente donde salía.
+    const comoCaminata = it.caminata ? copias.map(e => Object.assign({}, e, { name: 'Caminata' })) : null;
+    const zonas = keys.filter(z => (comoCaminata && QUICK_CAMINATA_ABRE.indexOf(z) >= 0)
+      ? comoCaminata.some(ex => exerciseContraindicated(ex, [z], []))
+      : copias.some(ex => exerciseContraindicated(ex, [z], L)));
     // v749 · edad y nivel SOLO donde el ítem lo pide (`soloAdultoNivel`: hoy la llanta del rápido `qw_llantas`).
     // La v747 pasaba a todos los rápidos por la regla de carga axial del generador y le quitaba a un menor de 15 la
     // «Sentadilla con Salto» (peso corporal) de «HIIT sin equipo» y «Cardio Pliométrico»: nadie pidió eso.
@@ -6784,7 +6810,7 @@ function quickFitZonas(zonas) {
 function quickWorkoutsFor(list, limKeys, lib, opts) {
   return (list || []).map(w => {
     // v763 · el filtro mira el EJERCICIO (`ex`); la pantalla, la OPCIÓN (`opt`): Caminar y Trotar son el mismo e20.
-    const items = w.cardio ? QUICK_CARDIO_OPTIONS.map(o => ({ id: o.ex || o.id, opt: o.id })) : (w.items || []);
+    const items = w.cardio ? QUICK_CARDIO_OPTIONS.map(o => (o.caminata ? { id: o.ex || o.id, opt: o.id, caminata: true } : { id: o.ex || o.id, opt: o.id })) : (w.items || []);
     const fit = quickWorkoutFit(items, limKeys, lib, opts);
     return {
       w: w.cardio ? w : Object.assign({}, w, { items: fit.keep }),
@@ -10000,7 +10026,16 @@ function nutDayTarget(base, kind, trainDays, legDays) {
   const k = suma > 0 ? 7 / suma : 1;
   const w = NUT_DAY_W[kind] != null ? NUT_DAY_W[kind] : NUT_DAY_W.entreno;
   let carb = Math.round(C * w * k);
-  const kcal = Math.round(m.prot_g * 4 + carb * 4 + m.fat_g * 9);
+  let kcal = Math.round(m.prot_g * 4 + carb * 4 + m.fat_g * 9);
+  // v773 · EL PISO TAMBIÉN POR DÍA (menores y embarazo). El piso de v485/v730 (gasto × 1,05) se aplica al TOTAL del plan, pero
+  // este reparto mueve carbohidratos entre días conservando el total de la semana, y el día de descanso (−15 % de carbohidrato)
+  // quedaba por debajo de lo prometido (2 menores reales; 36 de 36 combinaciones de embarazo en la matriz de la auditoría). Si
+  // la base trae `pisoKcal`, ese día sube sus carbohidratos hasta alcanzarlo: ningún día queda bajo el piso y el total de la
+  // semana puede subir un poco. Quien no es menor ni está embarazada no trae `pisoKcal` y queda exactamente igual.
+  if (base.pisoKcal > 0 && kcal < base.pisoKcal) {
+    carb += Math.ceil((base.pisoKcal - kcal) / 4);
+    kcal = Math.round(m.prot_g * 4 + carb * 4 + m.fat_g * 9);
+  }
   return { kind, kcal, prot_g: m.prot_g, fat_g: m.fat_g, carb_g: carb };
 }
 
@@ -10827,6 +10862,25 @@ function nutMinorBandBase(base, client, weightKg) {
   return nutMinorFloorBase(nutMinorCapBase(base, client, weightKg), client, weightKg);
 }
 
+// v773 · el piso en kcal que NINGÚN DÍA puede cruzar: el mayor entre el de menores (gasto × 1,05, `NUT_MENOR_PISO_MARGEN`) y el
+// de embarazo (gasto × 1,05, `NUT_EMB_MARGEN`); 0 si no es ninguna de las dos o no hay gasto conocido. PURA. `nutBaseFor` lo
+// pone en `base.pisoKcal` y `nutDayTarget` lo respeta al repartir los carbohidratos por tipo de día.
+function nutPisoDiaKcal(client, weightKg) {
+  if (!client) return 0;
+  const w = parseFloat(weightKg != null && weightKg !== '' ? weightKg : client.weight);
+  const tdee = nutMinorTdee(client, w);
+  if (!(tdee > 0)) return 0;
+  let piso = 0;
+  if (isMenor(client)) piso = Math.round(tdee * NUT_MENOR_PISO_MARGEN);
+  if (nutEmbarazo(client)) piso = Math.max(piso, Math.round(tdee * NUT_EMB_MARGEN));
+  return piso;
+}
+function nutConPisoDia(base, client, weightKg) {
+  if (!base) return base;
+  const piso = nutPisoDiaKcal(client, weightKg);
+  return piso > 0 ? Object.assign({}, base, { pisoKcal: piso }) : base;
+}
+
 function nutBaseFor(client, nut, weightKg) {
   const k = parseFloat(nut && nut.kcal);
   const p = parseFloat(nut && nut.prot);
@@ -10844,10 +10898,10 @@ function nutBaseFor(client, nut, weightKg) {
     // titular contra sus propios macros), no el efecto de nuestro candado. Mezclarlos le echaría
     // encima la culpa de algo que hicimos nosotros — el error de v471 con el botón «✨ Generar».
     // v730 · el piso del embarazo va ANTES de la banda de menores (orden de Andrés: embarazo → techo → piso de menores).
-    return nutMinorBandBase(nutEmbFloorBase({
+    return nutConPisoDia(nutMinorBandBase(nutEmbFloorBase({
       origen: 'coach', kcalObj: macros.kcal, macros,
       kcalEscrito: Math.round(k), desfase: macros.kcal - Math.round(k),
-    }, client, weightKg), client, weightKg);
+    }, client, weightKg), client, weightKg), client, weightKg);
   }
   const est = nutritionEstimate(client, weightKg);
   if (!est || !est.macros) return null;
@@ -10864,7 +10918,7 @@ function nutBaseFor(client, nut, weightKg) {
   if (est.minorFloor && !b.minorFloor) b.minorFloor = est.minorFloor;
   if (est.minorCap && !b.minorCap) b.minorCap = est.minorCap;
   if (est.minorFloorUnknown) b.minorFloorUnknown = true;
-  return b;
+  return nutConPisoDia(b, client, weightKg);
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -15347,6 +15401,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mcInkUp,
     inkOn,
     exLevelRank,
+    exAvisoNivel,
     healRoutineLevel,
     restoreWorkOrder,
     sessionKeyRemap,
@@ -15389,6 +15444,8 @@ if (typeof module !== 'undefined' && module.exports) {
     nutEmbarazo,
     nutEmbMacros,
     nutEmbFloorBase,
+    nutPisoDiaKcal,
+    nutConPisoDia,
     NUT_EMB_LABEL,
     GEN_CARDIAC_RE,
     GEN_COND_KEYS,

@@ -9,6 +9,11 @@
 - **Arreglo:** presión larga de 300 ms con dedo o lápiz (el ratón sigue inmediato; 8 px de desliz o `pointercancel` la cancelan; `touchmove` no pasivo solo durante el arrastre; `touch-action:pan-y`); `warmupOwnHecho` marca lo guardado a propósito y `wuCurarRoce` borra, una vez y en el teléfono, las listas sin marca con el mismo conjunto de piezas que la del coach o la receta; la lista propia pasa por `warmupContraindicated`, la del coach no (v642).
 - **QA:** 5 pruebas nuevas (suite 1745 → 1750), 8 sabotajes que caen, harness táctil real `scripts/e2e/_verify-calentamiento-v771.mjs`. PENDIENTE re-verificación de Fable.
 
+## 🔒 2026-12-06 — v773: salud, piso por día, Caminar y aviso de avanzado (R24, E2)
+- **Hueco:** el piso de menores y embarazo se cumplía en el total pero no en cada día (el de descanso quedaba bajo el piso); «Caminar» desaparecía para embarazo, postparto y abdomen/piso pélvico porque el catálogo la llama «Carrera / Caminata»; y nada avisaba al coach de un ejercicio avanzado para un menor o un Principiante.
+- **Arreglo:** `pisoKcal` en la base y `nutDayTarget` sube carbohidratos hasta el piso (solo menores y embarazo); `caminata: true` en la opción e20 y apertura solo en `core_central` (Trotar y tobillo, como estaban); `exAvisoNivel` + etiqueta discreta en la fila del editor (no en la ficha; el Clean & Press sigue).
+- **QA:** 3 pruebas nuevas (suite 1754 → 1757), 6 sabotajes que caen, harness `scripts/e2e/_verify-aviso-nivel-v773.mjs`. PENDIENTE re-verificación de Fable; Laura debe dictar si el tobillo abre Caminar.
+
 ## 🔒 2026-12-06 — v772: que el peso suba cuando toca (R24, E1 #1 y #2)
 - **Hueco:** una serie más liviana (aproximación) o una última más pesada trababa «dos seguidas» y «+2 en la última» (10 de 20 personas repitiendo «la próxima subes»); y el peso sugerido era solo el gris de la casilla: 563 de 2.396 series de peso (17 personas) se guardaban sin kilos y `progressionPlan` las descartaba.
 - **Arreglo:** cuenta la sesión con todas las series del plan hechas con kilos, a lo sumo una más liviana y las del peso alto en el tope; el texto dice «haz las N series con X kg» cuando eso es lo que falta; `gmLogRow` guarda el número gris (`data-sug`) si la persona no escribe kilos.

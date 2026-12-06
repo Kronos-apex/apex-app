@@ -25604,7 +25604,10 @@ test('🔒 v726 · candado 13: ningún rápido ofrece un ejercicio contraindicad
   for (const z of zonas) {
     for (const f of core.quickWorkoutsFor(_QW_REAL, [z], _LIB_REAL)) {
       // v763 · las opciones del cardio son de PANTALLA (Trotar = «e20t»); el ejercicio que se filtra es su `ex`.
-      const ids = f.w.cardio ? f.opciones.map(oid => { const o = core.QUICK_CARDIO_OPTIONS.find(x => x.id === oid); return o ? (o.ex || o.id) : oid; }) : f.w.items.map(i => i.id);
+      // v773 · «Caminar» (opción marcada `caminata`) se juzga como caminata en abdomen y piso pélvico: la sonda no la cuenta ahí
+      // como fuga aunque el catálogo la llame «Carrera / Caminata» (ver el candado de v773). Trotar y el resto, igual que siempre.
+      const caminataAbierta = oid => z === 'core_central' && !!(core.QUICK_CARDIO_OPTIONS.find(x => x.id === oid) || {}).caminata;
+      const ids = f.w.cardio ? f.opciones.filter(oid => !caminataAbierta(oid)).map(oid => { const o = core.QUICK_CARDIO_OPTIONS.find(x => x.id === oid); return o ? (o.ex || o.id) : oid; }) : f.w.items.map(i => i.id);
       for (const id of ids) {
         const ex = _LIB_REAL.find(e => e.id === id);
         assert.ok(ex, `el rápido «${f.w.name}» nombra ${id}, que no está en el catálogo`);
@@ -25614,7 +25617,7 @@ test('🔒 v726 · candado 13: ningún rápido ofrece un ejercicio contraindicad
     }
     // CONTROL DE DISCRIMINACIÓN: la biblioteca SIN filtrar sí trae contraindicados para esta zona.
     for (const w of _QW_REAL) {
-      const its = w.cardio ? core.QUICK_CARDIO_OPTIONS.map(o => ({ id: o.ex || o.id })) : w.items;
+      const its = w.cardio ? core.QUICK_CARDIO_OPTIONS.filter(o => !(z === 'core_central' && o.caminata)).map(o => ({ id: o.ex || o.id })) : w.items;
       // v741 · un ejercicio hecho con protocolo HIIT cuenta como HIIT para las condiciones que lo excluyen por tipo.
       const hiitPorTipo = (core.GEN_EXCL_TYPES[z] || []).indexOf('HIIT') >= 0;
       sinFiltroContra += its.filter(it => (it.hiit && hiitPorTipo) || core.exerciseContraindicated(_LIB_REAL.find(e => e.id === it.id), [z], _LIB_REAL)).length;
@@ -30004,6 +30007,139 @@ test('🔴 v772 · el guiado guarda el sugerido al anotar la serie: la casilla l
   assert.ok(/kgAGuardar\(/.test(tomar('gmLogRow', a6)), '🔴 gmLogRow no usa la regla pura');
   // Las filas auxiliares (calentamiento/dropset) NO guardan el sugerido: su número es una aproximación («~») y no entran a la progresión.
   assert.ok(!/kgAGuardar/.test(tomar('gmToggleAux', a6)), 'las filas de calentamiento/dropset no deben guardar un sugerido aproximado');
+});
+
+// ══════════════════════════════════════════════════════
+// v773 · Salud: el piso por día, Caminar y el aviso de avanzado
+// ══════════════════════════════════════════════════════
+
+test('🔴 v773 · candado 1: ningún DÍA de menores y embarazo queda bajo su piso (gasto × 1,05) — y quien no es ninguna de las dos, igual que siempre', () => {
+  // (a) La matriz de embarazo de la auditoría: 4 objetivos × 3 pesos × 3 factores de actividad = 36 combinaciones, todas las formas de semana.
+  const objetivos = ['Perder grasa', 'Ganar músculo', 'Recomposición', 'Mantener peso'];
+  let combinaciones = 0, dias = 0, bajoSinPiso = 0;
+  for (const goal of objetivos) for (const w of [52, 60, 72]) for (const af of [1.375, 1.55, 1.725]) {
+    combinaciones++;
+    const c = { sex: 'F', age: 28, weight: w, height: 164, goal, activityFactor: af, notes: 'Estoy embarazada de 20 semanas', routines: [] };
+    const base = core.nutBaseFor(c, null, w);
+    const piso = Math.round(core.calcTDEE(core.calcTMB(w, c.height, c.age, 'F'), af) * 1.05);
+    assert.strictEqual(base.pisoKcal, piso, `el piso no viaja en la base (${goal}, ${w} kg, ${af})`);
+    const sin = Object.assign({}, base); delete sin.pisoKcal;
+    for (let td = 1; td <= 6; td++) for (let ld = 0; ld <= td; ld++) for (const kind of ['descanso', 'entreno', 'pierna']) {
+      dias++;
+      const kcal = core.nutDayTarget(base, kind, td, ld).kcal;
+      assert.ok(kcal >= piso, `🔴 ${goal} ${w} kg ×${af}, ${td} días/${ld} de pierna, día de ${kind}: ${kcal} kcal, bajo el piso ${piso}`);
+      if (core.nutDayTarget(sin, kind, td, ld).kcal < piso) bajoSinPiso++;
+    }
+  }
+  assert.strictEqual(combinaciones, 36);
+  // CONTROL DE DISCRIMINACIÓN: sin el piso por día, esas mismas semanas SÍ dejaban días por debajo (si no, la prueba no prueba nada).
+  assert.ok(bajoSinPiso > 100, `CONTROL · sin el piso por día casi no hay días bajo el piso (${bajoSinPiso} de ${dias}): la matriz no discrimina`);
+  // (b) Un menor de 12 años con el plan que escribió el coach pegado al piso (el caso real): el día de descanso subía bajo el piso.
+  const menor = { sex: 'M', age: 12, weight: 40, height: 150, goal: 'Ganar músculo', activityFactor: 1.55, notes: '', routines: [] };
+  const pisoM = Math.round(core.calcTDEE(core.calcTMB(40, 150, 12, 'M'), 1.55) * 1.05);
+  const coach = { kcal: pisoM + 5, prot: 100, carbs: Math.round((pisoM + 5 - 100 * 4 - 70 * 9) / 4), fat: 70 };
+  const bm = core.nutBaseFor(menor, coach, 40);
+  assert.strictEqual(bm.pisoKcal, pisoM, 'el piso del menor no viaja en la base');
+  const semana = ['Lunes', 'Miércoles', 'Viernes'].map((d, i) => ({ day: d, name: i === 1 ? 'Pierna' : 'Empuje', exercises: [] }));
+  const sem = core.nutWeekTargets(bm, semana);
+  assert.strictEqual(sem.days.length, 7);
+  sem.days.forEach(d => assert.ok(d.target.kcal >= pisoM, `🔴 menor, ${d.day} (${d.kind}): ${d.target.kcal} kcal, bajo el piso ${pisoM}`));
+  const sinM = Object.assign({}, bm); delete sinM.pisoKcal;
+  assert.ok(core.nutWeekTargets(sinM, semana).days.some(d => d.target.kcal < pisoM), 'CONTROL · sin el piso por día, el menor sí tenía un día bajo el piso');
+  // El piso sube los carbohidratos, no toca la proteína ni la grasa.
+  const dR = core.nutDayTarget(bm, 'descanso', 3, 1), dN = core.nutDayTarget(sinM, 'descanso', 3, 1);
+  assert.ok(dR.carb_g > dN.carb_g && dR.prot_g === dN.prot_g && dR.fat_g === dN.fat_g, '🔴 el piso por día tocó proteína o grasa en vez de carbohidrato');
+  // (c) Quien NO es menor ni está embarazada: la base no trae piso y el reparto es el de siempre (la cuenta de v435, a mano).
+  const adulto = { sex: 'M', age: 30, weight: 75, height: 178, goal: 'Ganar músculo', activityFactor: 1.55, notes: '', routines: [] };
+  const ba = core.nutBaseFor(adulto, null, 75);
+  assert.ok(!('pisoKcal' in ba), '🔴 un adulto no embarazado trae piso por día');
+  const m = ba.macros, suma = 2 * 0.85 + 2 * 1.0 + 3 * 1.0 + 0 * 0.1; // 5 de entreno (0 de pierna) + 2 de descanso
+  const k = 7 / (2 * 0.85 + 5 * 1.0), carb = Math.round(m.carb_g * 0.85 * k);
+  assert.strictEqual(core.nutDayTarget(ba, 'descanso', 5, 0).kcal, Math.round(m.prot_g * 4 + carb * 4 + m.fat_g * 9), 'el reparto de un adulto cambió');
+  assert.ok(suma > 0);
+  // (d) Una mujer adulta NO embarazada tampoco lo trae; y la edad límite: 18 años ya no es menor.
+  assert.ok(!('pisoKcal' in core.nutBaseFor({ sex: 'F', age: 30, weight: 60, height: 164, goal: 'Perder grasa', activityFactor: 1.55, notes: '', routines: [] }, null, 60)));
+  assert.ok(!('pisoKcal' in core.nutBaseFor(Object.assign({}, menor, { age: 18 }), null, 40)), '18 años ya no es menor');
+  assert.ok(!('pisoKcal' in core.nutBaseFor({ sex: 'F', age: 28, weight: 60, height: 164, goal: 'Perder grasa', activityFactor: 1.55, notes: 'mi esposo está de viaje', routines: [] }, null, 60)));
+  // (e) Las dos a la vez (una embarazada menor de edad): manda el piso MÁS ALTO.
+  const dos = core.nutPisoDiaKcal({ sex: 'F', age: 16, weight: 55, height: 160, activityFactor: 1.55, notes: 'embarazada' }, 55);
+  assert.strictEqual(dos, Math.round(core.calcTDEE(core.calcTMB(55, 160, 16, 'F'), 1.55) * 1.05));
+  // (f) Sin gasto conocido (sin sexo) no se inventa un piso.
+  assert.strictEqual(core.nutPisoDiaKcal({ age: 12, weight: 40, height: 150 }, 40), 0);
+});
+
+test('🔴 v773 · candado 2: «Caminar» vuelve para embarazo, postparto y abdomen/piso pélvico; Trotar sale exactamente donde salía', () => {
+  const ops = lim => _qwDe(core.quickWorkoutsFor(_QW_REAL, lim, _LIB_REAL), 'qw_cardio').opciones;
+  const claves = nota => core.limitationsFor({ notes: nota, sex: 'F', routines: [] }, Date.now()).keys;
+  // Las notas reales de las tres poblaciones, leídas por el lector de verdad.
+  for (const [nombre, nota] of [['embarazo', 'Estoy embarazada de 20 semanas'], ['postparto', 'tuve a mi bebé hace 6 meses, postparto'], ['hernia umbilical', 'hernia umbilical']]) {
+    const k = claves(nota);
+    assert.ok(k.includes('core_central'), `CONTROL · la nota de ${nombre} no se lee como abdomen y piso pélvico: ${k}`);
+    const o = ops(k);
+    assert.ok(o.includes('e20'), `🔴 ${nombre}: «Caminar» no se ofrece`);
+    assert.ok(!o.includes('e20t'), `🔴 ${nombre}: «Trotar» se ofrece`);
+  }
+  assert.ok(ops(['core_central']).includes('e20') && !ops(['core_central']).includes('e20t'), '🔴 core_central solo: Caminar sí, Trotar no');
+  // Sin limitaciones salen las dos.
+  assert.ok(ops([]).includes('e20') && ops([]).includes('e20t'), 'CONTROL · sin limitaciones salen las dos');
+  // TROTAR NO SE ABRE A NADIE NUEVO: en CADA zona, Trotar sale si y solo si el ejercicio del catálogo (e20) no choca con ella, como siempre.
+  const e20 = _LIB_REAL.find(e => e.id === 'e20');
+  const zonas = Object.keys(core.GEN_ZONE_EXCL);
+  let zonasQueQuitan = 0;
+  for (const z of zonas) {
+    const hoy = !core.exerciseContraindicated(e20, [z], _LIB_REAL);
+    assert.strictEqual(ops([z]).includes('e20t'), hoy, `🔴 Trotar cambió de conducta en la zona «${z}»`);
+    if (!hoy) zonasQueQuitan++;
+    // Caminar: igual que antes en toda zona menos abdomen/piso pélvico (el tobillo se queda como estaba, hasta que lo dicte Laura).
+    assert.strictEqual(ops([z]).includes('e20'), z === 'core_central' ? true : hoy, `🔴 Caminar cambió de conducta en la zona «${z}»`);
+  }
+  assert.ok(zonasQueQuitan >= 2, `CONTROL · e20 casi no choca con ninguna zona (${zonasQueQuitan}): la prueba no discrimina`);
+  assert.ok(!ops(['tobillo']).includes('e20'), 'el tobillo sigue sin Caminar: abrirlo es una decisión clínica que no se tomó');
+  // Una mezcla: embarazo + tobillo → el tobillo gana (Caminar fuera).
+  assert.ok(!ops(['core_central', 'tobillo']).includes('e20'));
+  // Y la opción está marcada en el dato, que es de donde sale el cableado (la UI no la juzga por su cuenta).
+  assert.deepStrictEqual(core.QUICK_CARDIO_OPTIONS.filter(o => o.caminata).map(o => o.id), ['e20']);
+});
+
+test('🔴 v773 · candado 3: aviso al coach de ejercicio AVANZADO para un menor o un Principiante — solo avisa, solo en el editor', () => {
+  const fs = require('fs'), path = require('path');
+  const clean = { id: 'e1', name: 'Clean & Press', level: 'A' }, press = { id: 'e2', name: 'Press', level: 'I' }, plano = { id: 'e3', name: 'Plancha', level: 'P' };
+  assert.strictEqual(core.exLevel(clean), 'A', 'CONTROL · el ejercicio de prueba no es avanzado');
+  // Menor: dice la edad (el nivel no importa).
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 12, level: 'Principiante' }), 'Avanzado · tiene 12 años');
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 15, level: 'Intermedio' }), 'Avanzado · tiene 15 años');
+  assert.strictEqual(core.exAvisoNivel(clean, { age: '17' }), 'Avanzado · tiene 17 años');
+  // Principiante adulto.
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 30, level: 'Principiante' }), 'Avanzado para alguien Principiante');
+  assert.strictEqual(core.exAvisoNivel(clean, { level: 'Principiante' }), 'Avanzado para alguien Principiante', 'sin edad, el nivel basta');
+  // No avisa: adulto intermedio/avanzado, 18 años, nivel sin declarar, ejercicio no avanzado, el coach consigo mismo, sin persona.
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 30, level: 'Intermedio' }), '');
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 18, level: 'Avanzado' }), '', '18 años ya no es menor');
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 30 }), '', 'sin nivel declarado no se supone nada');
+  assert.strictEqual(core.exAvisoNivel(press, { age: 12, level: 'Principiante' }), '', '🔴 avisa por un ejercicio que no es avanzado');
+  assert.strictEqual(core.exAvisoNivel(plano, { age: 12, level: 'Principiante' }), '');
+  assert.strictEqual(core.exAvisoNivel(clean, { age: 12, isSelf: true }), '');
+  assert.strictEqual(core.exAvisoNivel(clean, null), '');
+  assert.strictEqual(core.exAvisoNivel(null, { age: 12 }), '');
+  // Con un ejercicio del catálogo de verdad (nivel por EX_LEVEL, no por el campo `level`).
+  const real = _LIB_REAL.find(e => core.exLevel(e) === 'A');
+  assert.ok(real, 'CONTROL · el catálogo no trae ningún avanzado');
+  assert.ok(/^Avanzado/.test(core.exAvisoNivel(real, { age: 12 })));
+  // Cableado: el editor pinta la etiqueta en la fila con `esc()`, y NINGÚN otro sitio (ni la ficha) la repite.
+  const e3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
+  const chip = e3.slice(e3.indexOf('function _exNivelChip('), e3.indexOf('function renderRfExList('));
+  assert.ok(/exAvisoNivel\(ex,c\)/.test(chip) && /esc\(t\)/.test(chip) && /class="ex-nivel"/.test(chip), '🔴 la etiqueta no sale de exAvisoNivel o no usa esc()');
+  assert.ok(/\$\{_exNivelChip\(e\)\}/.test(e3.slice(e3.indexOf('function rfExRow('), e3.indexOf('function _exNivelChip('))), '🔴 la fila del ejercicio del editor no pinta la etiqueta');
+  const usos = fs.readdirSync(__dirname).filter(f => /^app-.*\.js$/.test(f)).filter(f => /exAvisoNivel|_exNivelChip/.test(sinComentarios(fs.readFileSync(path.join(__dirname, f), 'utf8'))));
+  assert.deepStrictEqual(usos, ['app-3-coach.js'], '🔴 el aviso salió del editor (el dueño: solo en la fila del editor, no en la ficha)');
+  assert.strictEqual((e3.match(/_exNivelChip/g) || []).length, 2, '🔴 el aviso se pinta en más de un sitio de app-3-coach (solo la fila del editor: su definición y UN uso)');
+  assert.strictEqual((e3.match(/exAvisoNivel/g) || []).length, 2, '🔴 exAvisoNivel se usa fuera de la etiqueta del editor (p. ej. la ficha del coach)');
+  // No bloquea ni cambia nada: la función es pura y el chip solo devuelve HTML (ninguna asignación sobre la rutina).
+  assert.ok(!/CUR\.routineExs|\.exercises\s*=|splice|filter\(/.test(chip), '🔴 el aviso toca la rutina');
+  // Estilo discreto, con tokens (no un bloque rojo): fondo y tinta amarillos, jamás --rd.
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const regla = (css.match(/\.ex-nivel\{[^}]*\}/) || [''])[0];
+  assert.ok(/background:var\(--yll\)/.test(regla) && /color:var\(--ylt\)/.test(regla) && !/--rd|--rdl|#[0-9a-f]{3,6}/i.test(regla), '🔴 la etiqueta no usa los tokens amarillos o se volvió roja');
 });
 
 // ══════════════════════════════════════════════════════
