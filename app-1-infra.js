@@ -1915,6 +1915,10 @@ const EX_IMG_IDS=new Set(Object.values(EX_IMG_NAME));
 // (v498 y la tanda del 9-nov las sacaron por otra máquina y el banco inclinado); e265, e264 y e310 reciben su primera foto.
 // Fuera por su veredicto, se rehacen en la próxima tanda: e234 (muñecas), e238 (máquina), e321 (otro ejercicio), e297 (agarre).
 ['e235','e291','e265','e264','e310'].forEach(id=>EX_IMG_IDS.add(id));
+// v775 · 8 ejercicios con foto del LOTE-13 (veredictos del dueño del 5 y el 6-dic). La del FINAL, 720×720; el pullover (e232)
+// lleva la de INICIO, la única que hizo el bot y la que él aprobó. e234 y e238 vuelven rehechas (v764 las sacó: muñecas y máquina);
+// e236 y e345 son las de la tanda del 5-dic («prensa horizontal y vertical buenas»). Las 8 reciben su primera foto.
+['e234','e238','e239','e236','e345','e232','e352','e355'].forEach(id=>EX_IMG_IDS.add(id));
 // Nota del coach: cue profesional corto por ejercicio (lo ve el asesorado en el detalle).
 // Se resuelve por id al renderizar (como las imágenes) — sin tocar los datos guardados.
 // Lote 1 (2026-06-07): ejercicios con foto nueva + compuestos base. Rollout al resto pendiente.

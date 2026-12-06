@@ -29400,7 +29400,8 @@ test('🔴 v764 · las fotos que el dueño aprobó del LOTE-13 están registrada
     assert.deepStrictEqual(medida(path.join(__dirname, 'media', 'exercises', id + '.jpg')), [720, 720], '🔴 ' + id + '.jpg no es 720×720');
   });
   // Rechazadas por el dueño el 29-nov: ni registradas ni con archivo (un archivo sin registrar es la puerta a que alguien la suba sin mirar).
-  ['e234', 'e238', 'e321', 'e297'].forEach(id => {
+  // v775: e234 y e238 volvieron REHECHAS y el dueño las aprobó el 5-dic; las otras dos siguen fuera.
+  ['e321', 'e297'].forEach(id => {
     assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra');
     assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' que el dueño rechazó');
   });
@@ -30216,6 +30217,23 @@ test('🔴 v774 · borrar asesorado sale de la cabecera de la ficha (pegado a «
   assert.ok(/cf-del-wrap'\);if\(_dw\)_dw\.hidden=isSelfClient\(c\)/.test(ed), '🔴 Editar no muestra el botón de borrar (o lo muestra para el propio coach)');
   const add = a3.slice(a3.indexOf('function openAddClient('), a3.indexOf('function openAddClient(') + 300);
   assert.ok(/cf-del-wrap'\);if\(_dw\)_dw\.hidden=true/.test(add), '🔴 «Nuevo asesorado» enseña el botón de borrar');
+});
+
+test('🔴 v775 · las 8 fotos aprobadas del LOTE-13 están registradas en EX_IMG_IDS y son JPEG 720×720', () => {
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
+  const registrados = new Set();
+  src.split(/\r?\n/).filter(l => /^\['e\d+'/.test(l) && /EX_IMG_IDS\.add/.test(l)).forEach(l => (l.match(/e\d+/g) || []).forEach(id => registrados.add(id)));
+  ['e234', 'e238', 'e239', 'e236', 'e345', 'e232', 'e352', 'e355'].forEach(id => {
+    assert.ok(registrados.has(id), '🔴 ' + id + ' tiene foto pero no está en EX_IMG_IDS: la app no la muestra');
+    const b = fs.readFileSync(path.join(__dirname, 'media', 'exercises', id + '.jpg'));
+    assert.ok(b.length > 10000 && b.length < 120000 && b[0] === 0xFF && b[1] === 0xD8, '🔴 ' + id + '.jpg no es un JPEG con cuerpo y liviano');
+    let o = 2, w = 0, h = 0;
+    while (o < b.length - 9) { if (b[o] !== 0xFF) { o++; continue; } const m = b[o + 1]; if (m >= 0xC0 && m <= 0xC3) { h = b.readUInt16BE(o + 5); w = b.readUInt16BE(o + 7); break; } o += 2 + b.readUInt16BE(o + 2); }
+    assert.deepStrictEqual([w, h], [720, 720], '🔴 ' + id + '.jpg no es 720×720 (una foto de 2048 se bajaría entera)');
+  });
+  // Las que él rechazó el 5 y el 6-dic NO entran.
+  ['e321', 'e297', 'e260', 'e252', 'e344', 'e348', 'e346', 'e287'].forEach(id => assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra'));
 });
 
 // ══════════════════════════════════════════════════════

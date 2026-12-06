@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-06 — v775: 8 fotos del LOTE-13 aprobadas
+- e234, e238, e239, e236, e345, e232 (inicio), e352, e355 en `media/exercises/` + `EX_IMG_IDS`. audit-catalog 37 → 29 sin foto.
+- 💡 Las del LOTE-13 no traen la estrellita de Gemini (la de v751 sí): no hace falta el recorte del 10 %.
+
 ## 🔒 2026-12-06 — v774: lote 1 de la auditoría de UX (textos verdaderos y menos tropiezos)
 - **Hueco:** «Semana completa» prometía «el plan entero» contando días; el descanso en segundos crudos («119»); días de dos letras («MI») que se leían como sílaba; la papelera roja pegada a «+ Rutina»; y el borde de v772 (2 series: una liviana de 1 rep dejaba subir con una sola serie pesada).
 - **Arreglo:** textos de días en el cierre, logros y tarjeta; `_gmFmtSec`/`_gmSetSec` (m:ss en todo el overlay) + `.gm-mmss`; `diaCorto`; borrar dentro de Editar (`#cf-del-wrap`); `_minAlto = nSeries` con 1-2 series.

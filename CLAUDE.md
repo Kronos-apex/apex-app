@@ -592,4 +592,4 @@ Agentes en `.claude/agents/`. Skills en `.claude/skills/`.
 
 ---
 
-*Última actualización: 2026-12-06 — **v774 lote 1 de la auditoría de UX** (cierre y logros «Semana completa» hablan de DÍAS, no de «plan entero»; descanso en m:ss con `_gmFmtSec`; días de rutina en tres letras con `diaCorto`; borrar asesorado dentro de Editar; con 1-2 series en el plan no hay serie liviana tolerada). Auditoría: `docs/auditoria-ux-2026-12-06/README.md`.*
+*Última actualización: 2026-12-06 — **v775 ocho fotos del LOTE-13** (e234, e238, e239, e236, e345, e232, e352, e355; audit-catalog 37 → 29 sin foto). Antes: v774 lote 1 de la auditoría de UX (`docs/auditoria-ux-2026-12-06/README.md`).*
