@@ -2872,7 +2872,9 @@ function progressionPlan(history, ex, opts) {
   // una primera serie de aproximación o una última más pesada dejaba una menos y ni «dos seguidas» ni «+2 en la última» podían
   // pasar (10 de 20 personas trabadas). Regla del dueño: la sesión cuenta si hizo TODAS las series del plan con kilos
   // (`d.length >= nSeries`), como mucho UNA fue más liviana (`a.length >= nSeries-1`) y todas las del peso alto llegaron al tope.
-  const _minAlto = Math.max(1, nSeries - 1);
+  // v774 · con 1 o 2 series en el plan NO hay tolerancia: la liviana sería la mitad del trabajo y una sola serie pesada
+  // bastaba para subir (20 kg × 1 + 50 kg × 14 daba «sube»; lo cazó la verificación de v772).
+  const _minAlto = nSeries <= 2 ? nSeries : nSeries - 1;
   const todasTope = d => { const a = d && mismoPeso(d) ? enPeso(d) : []; return d && d.length >= nSeries && a.length >= _minAlto && a.every(x => x.reps >= rango.max); };
   const w0 = enPeso(D0);
   const hechas = w0.map(x => x.reps);
@@ -4384,6 +4386,10 @@ function parseOAuthReturn(hash, search) {
 // hoy) y antes vivía suelta en index.html, sin tests.
 const MS_DAY = 86400000;
 const _DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+// v774 · El día de una rutina en TRES letras («Mié», «Vie», «Dom»): con dos («MI», «VI», «DO») se leía como sílaba
+// (auditoría UX del 6-dic, «reconocer en vez de recordar»). Lo que no sea un día de la semana se corta a tres.
+const _DIA_CORTO = { Lunes: 'Lun', Martes: 'Mar', 'Miércoles': 'Mié', Jueves: 'Jue', Viernes: 'Vie', 'Sábado': 'Sáb', Domingo: 'Dom' };
+function diaCorto(dia) { const d = String(dia == null ? '' : dia).trim(); return _DIA_CORTO[d] || d.slice(0, 3); }
 
 // Medianoche local (timestamp) del día al que pertenece `d`.
 function localDayStart(d) {
@@ -11244,9 +11250,9 @@ const GX_ACH_GROUPS = [
   { id: 'volumen', nm: 'Kilos movidos' },
 ];
 const GX_ACH = [
-  { id: 'sem1', g: 'constancia', m: 'fullWeeks', goal: 1, ic: 'calendar', nm: 'Semana completa', ds: 'Todos los días del plan en una misma semana' },
-  { id: 'sem4', g: 'constancia', m: 'fullWeeks', goal: 4, ic: 'calendar', nm: '4 semanas completas', ds: 'Cuatro semanas con el plan entero' },
-  { id: 'sem12', g: 'constancia', m: 'fullWeeks', goal: 12, ic: 'calendar', nm: '12 semanas completas', ds: 'Doce semanas con el plan entero' },
+  { id: 'sem1', g: 'constancia', m: 'fullWeeks', goal: 1, ic: 'calendar', nm: 'Semana completa', ds: 'Los días de tu plan, entrenados en una misma semana' },
+  { id: 'sem4', g: 'constancia', m: 'fullWeeks', goal: 4, ic: 'calendar', nm: '4 semanas completas', ds: 'Cuatro semanas entrenando todos tus días' },
+  { id: 'sem12', g: 'constancia', m: 'fullWeeks', goal: 12, ic: 'calendar', nm: '12 semanas completas', ds: 'Doce semanas entrenando todos tus días' },
   { id: 'racha4', g: 'constancia', m: 'bestStreak', goal: 4, ic: 'flame', nm: 'Un mes seguido', ds: 'Cuatro semanas seguidas sin fallar una' },
   { id: 'racha12', g: 'constancia', m: 'bestStreak', goal: 12, ic: 'flame', nm: 'Tres meses seguidos', ds: 'Doce semanas seguidas sin fallar una' },
   { id: 'racha24', g: 'constancia', m: 'bestStreak', goal: 24, ic: 'flame', nm: 'Medio año seguido', ds: 'Veinticuatro semanas seguidas' },
@@ -15501,6 +15507,7 @@ if (typeof module !== 'undefined' && module.exports) {
     parseOAuthReturn,
     _msgKey,
     localDayStart,
+    diaCorto,
     retentionByDay,
     semanaEntreno,
     clientsTrainedToday,

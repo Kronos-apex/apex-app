@@ -783,7 +783,7 @@ function renderWfLogro(){
       try{ localStorage.setItem('ax_gxweek_'+c.id,w.weekKey); }catch(e){}
       _gxShare={kind:'semana',days:w.days,target:w.target,weekKey:w.weekKey};
       html=`<div class="wf-logro"><div class="wf-logro-k">${typeof aviIcon==='function'?aviIcon('calendar',16):''} ¡Semana completa!</div>
-        <div class="wf-logro-t">${w.days} de ${w.target} días</div><div class="wf-logro-d">Cumpliste tu plan entero esta semana.</div>
+        <div class="wf-logro-t">${w.days} de ${w.target} días</div><div class="wf-logro-d">Entrenaste todos los días de tu plan esta semana.</div>
         <button type="button" class="wf-logro-btn" onclick="gxShareWeek()">Compartir mi semana</button></div>`;
     }
   }
@@ -896,7 +896,7 @@ function gxShareLogro(id){
 function gxShareWeek(){
   const c=(DB.clients||[]).find(x=>x&&x.id===CUR.clientId); const s=_gxShare; if(!c||!s||s.kind!=='semana')return;
   const f=(typeof fechaDiaTexto==='function')?fechaDiaTexto(s.weekKey).split(', ')[1]:'';
-  _gxShareCanvas(_gxCard('Semana completa',s.days+' de '+s.target+' días','Cumplí mi plan entero'+(f?' la semana del '+f:' esta semana'),_gxFirstName(c),c.name),'avi-semana.png');
+  _gxShareCanvas(_gxCard('Semana completa',s.days+' de '+s.target+' días','Entrené todos mis días'+(f?' la semana del '+f:' esta semana'),_gxFirstName(c),c.name),'avi-semana.png');
 }
 
 // Progressive disclosure del Perfil: para un asesorado nuevo, oculta las tarjetas de
@@ -3914,7 +3914,7 @@ function renderClientAllRoutines(client){
     const exN=(r.exercises||[]).length;const totS=(r.exercises||[]).reduce((s,e)=>s+(parseInt(e.sets)||0),0);
     const isRest=r.day==='Libre';
     const isToday=!isRest && r.day===['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date().getDay()];
-    const dayAb=isRest?'💤':esc(r.day).slice(0,2);
+    const dayAb=isRest?'💤':esc(typeof diaCorto==='function'?diaCorto(r.day):String(r.day).slice(0,3));   // v774 · «Mié», no «MI»
     // v315 (estudio, mejora 4): la foto del primer ejercicio con foto de fondo del encabezado.
     // exImgSrc solo devuelve rutas internas del catálogo (respeta variante F) — sin datos de usuario.
     const ph=(r.exercises||[]).map(e=>exImgSrc(e)).find(Boolean)||'';

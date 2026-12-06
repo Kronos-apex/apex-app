@@ -1426,17 +1426,17 @@ function gmHoldTimer(ei, si, secs){
   if(titleEl) titleEl.textContent='💪 ¡Aguanta la posición!';
   if(lblEl) lblEl.textContent='segundos · se marca sola al llegar a 0';
   overlay.classList.add('gm-hold');
-  const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏹ Cancelar — no marcar la serie';
+  const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏹ Cancelar sin marcar la serie';
   const C=439.8;
   overlay.classList.remove('hidden','gm-rest-paused'); GM.restPaused=false;
-  secEl.textContent=secs;
+  _gmSetSec(secEl,secs);
   arc.style.transition='none'; arc.style.strokeDashoffset='0';
   setTimeout(()=>{ arc.style.transition='stroke-dashoffset 1s linear'; },50);
   const endAt=Date.now()+secs*1000; // conteo por timestamp absoluto (robusto a iOS bloqueado)
   let left=secs;
   GM.restTimer=setInterval(()=>{
     left=Math.max(0,Math.round((endAt-Date.now())/1000));
-    secEl.textContent=left; secEl.classList.remove('tick'); void secEl.offsetWidth; secEl.classList.add('tick');
+    _gmSetSec(secEl,left); secEl.classList.remove('tick'); void secEl.offsetWidth; secEl.classList.add('tick');
     arc.style.strokeDashoffset=C*((secs-left)/secs);
     if(left>0&&left<=5) playRestTick();
     if(left<=0){
@@ -1574,12 +1574,11 @@ function gmCardioTimer(ei, mins, sets){
   if(lblEl)lblEl.textContent='se marca solo al llegar a 0';
   overlay.classList.add('gm-hold','gm-cardio');
   _gmWireRestMinimize(overlay);
-  const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏹ Cancelar — no marcar';
+  const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏹ Cancelar sin marcar';
   const C=439.8;
   overlay.classList.remove('hidden','gm-rest-paused'); GM.restPaused=false;
   const secs=Math.round(mins*60);
-  const fmt=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s);
-  secEl.textContent=fmt(secs);
+  _gmSetSec(secEl,secs);
   arc.style.transition='none'; arc.style.strokeDashoffset='0';
   setTimeout(()=>{ arc.style.transition='stroke-dashoffset 1s linear'; },50);
   // Estado en GM.restEndAt/restTotal (no en locales) → los botones ⏸ Pausar y +15s del
@@ -1591,9 +1590,9 @@ function gmCardioTimer(ei, mins, sets){
   GM.restTimer=setInterval(()=>{
     if(GM.restPaused)return;
     left=Math.max(0,Math.round((GM.restEndAt-Date.now())/1000));
-    secEl.textContent=fmt(left);
+    _gmSetSec(secEl,left);
     arc.style.strokeDashoffset=C*((GM.restTotal-left)/GM.restTotal);
-    const _ms=document.getElementById('gm-rest-mini-sec'); if(_ms)_ms.textContent=fmt(left);
+    const _ms=document.getElementById('gm-rest-mini-sec'); if(_ms)_ms.textContent=_gmFmtSec(left);
     if(left>0&&left<=5) playRestTick();
     if(left<=0){
       clearInterval(GM.restTimer); GM.restTimer=null;
@@ -1817,6 +1816,10 @@ function gmRest(ei, si, nextStep){
   }
 }
 const BISET_TRANSITION_SEC = 12; // respiro mínimo para cambiar de estación en una biserie
+// v774 · El descanso se lee en MINUTOS («1:59»), no en segundos sueltos («119»): misma regla que ya tenían el cardio y el
+// banner minimizado. `gm-mmss` baja la letra para que el «m:ss» quepa en el círculo (como `.gm-cardio`).
+function _gmFmtSec(s){ s=Math.max(0,Math.round(+s||0)); return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s); }
+function _gmSetSec(el,s){ if(!el)return; const t=_gmFmtSec(s); el.textContent=t; el.classList.toggle('gm-mmss',t.indexOf(':')>=0); }
 function gmShowRest(secs, nextStep, opts){
   opts=opts||{};
   _gmEndHoldUI(); // por si el overlay venía de un isométrico (clase/label de "aguanta")
@@ -1832,10 +1835,10 @@ function gmShowRest(secs, nextStep, opts){
   overlay.classList.remove('hidden','gm-rest-paused');
   _gmRemoveRestMini(); // descanso nuevo siempre arranca a pantalla completa
   _gmWireRestMinimize(overlay);
-  secEl.textContent=secs;
+  _gmSetSec(secEl,secs);
   arc.style.transition='none';
   arc.style.strokeDashoffset='0';
-  if(nextStep) nextEl.textContent=`Siguiente: ${esc(nextStep.ex.name)} — Serie ${nextStep.si+1}/${nextStep.sets}`;
+  if(nextStep) nextEl.textContent=`Siguiente: ${nextStep.ex.name} · serie ${nextStep.si+1} de ${nextStep.sets}`;   // v774: textContent no se escapa (salía «&amp;»)
   const breEl=document.getElementById('gm-rest-breath');
   if(breEl){ const bc=nextStep&&breathCue(nextStep.ex); breEl.innerHTML=bc?(_gmIco('wind',12,'💨')+' '+esc(bc.s)):''; breEl.style.display=bc?'block':'none'; }
   _gmRestRir(opts.rirEi!=null?opts.rirEi:null); // v682 (se esconde en cualquier otro descanso)
@@ -1856,9 +1859,9 @@ function gmShowRest(secs, nextStep, opts){
   GM.restTimer=setInterval(()=>{
     if(GM.restPaused)return;
     left=Math.max(0,Math.round((GM.restEndAt-Date.now())/1000));
-    secEl.textContent=left;secEl.classList.remove('tick');void secEl.offsetWidth;secEl.classList.add('tick');
+    _gmSetSec(secEl,left);secEl.classList.remove('tick');void secEl.offsetWidth;secEl.classList.add('tick');
     arc.style.strokeDashoffset=C*((GM.restTotal-left)/GM.restTotal);
-    const _ms=document.getElementById('gm-rest-mini-sec'); if(_ms)_ms.textContent=left; // banner minimizado en vivo
+    const _ms=document.getElementById('gm-rest-mini-sec'); if(_ms)_ms.textContent=_gmFmtSec(left); // banner minimizado en vivo
     if(left>0&&left<=5)playRestTick();
     if(left<=0){
       clearInterval(GM.restTimer);GM.restTimer=null;
@@ -1902,10 +1905,9 @@ function gmRestAdd15(){
   if((GM.holding&&!GM.holding.cardio)||!GM.restTimer)return;
   GM.restTotal=(GM.restTotal||0)+15;
   const secEl=document.getElementById('gm-rest-sec');
-  // En cardio el display va en mm:ss (2026-07-06).
-  const _cf=s=>(GM.holding&&GM.holding.cardio&&s>=60)?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s);
-  if(GM.restPaused){GM.restFrozen=(GM.restFrozen||0)+15;if(secEl)secEl.textContent=_cf(GM.restFrozen);}
-  else{GM.restEndAt+=15000;if(secEl)secEl.textContent=_cf(Math.max(0,Math.round((GM.restEndAt-Date.now())/1000)));}
+  // v774 · cardio y descanso en m:ss con la misma regla (`_gmFmtSec`).
+  if(GM.restPaused){GM.restFrozen=(GM.restFrozen||0)+15;_gmSetSec(secEl,GM.restFrozen);}
+  else{GM.restEndAt+=15000;_gmSetSec(secEl,Math.max(0,Math.round((GM.restEndAt-Date.now())/1000)));}
   a11ySay('15 segundos añadidos');toast('⏱ +15 segundos');
 }
 function gmSkipRest(){
@@ -1967,7 +1969,7 @@ function _gmEnsureRestMini(){
   el.id='gm-rest-mini';el.className='gm-rest-mini';el.setAttribute('role','timer');
   el.setAttribute('aria-label','Descanso en curso. Toca para verlo en grande.');
   const left=GM.restPaused?(GM.restFrozen||0):Math.max(0,Math.round(((GM.restEndAt||Date.now())-Date.now())/1000));
-  const _f=left>=60?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):String(left);
+  const _f=_gmFmtSec(left);
   const esCardio=!!(GM.holding&&GM.holding.cardio);
   el.innerHTML=`<b id="gm-rest-mini-sec">${esCardio?'—':_f}</b><small>${esCardio?'cardio':'descanso'}</small><button onclick="event.stopPropagation();gmSkipRest()" aria-label="${esCardio?'Cancelar el cardio':'Saltar el descanso'}">${esCardio?'⏹':'Saltar ⏭'}</button>`;
   el.onclick=()=>gmExpandRest();

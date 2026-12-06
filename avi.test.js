@@ -30143,6 +30143,82 @@ test('🔴 v773 · candado 3: aviso al coach de ejercicio AVANZADO para un menor
 });
 
 // ══════════════════════════════════════════════════════
+// v774 · Auditoría UX (6-dic): lote 1 + el borde de 2 series de v772
+// ══════════════════════════════════════════════════════
+test('🔴 v774 · con un plan de 1 o 2 series NO se tolera serie liviana: una sola serie pesada no sube el peso', () => {
+  const EX2 = Object.assign({}, _EX_BARRA, { sets: 2 }), EX3 = Object.assign({}, _EX_BARRA, { sets: 3 }), EX1 = Object.assign({}, _EX_BARRA, { sets: 1 });
+  const L1 = { kg: 20, reps: 1 }, A12 = { kg: 50, reps: 12 }, A14 = { kg: 50, reps: 14 };
+  // El caso que cazó la verificación de v772: 20 kg × 1 + 50 kg × 12, dos veces → subía.
+  assert.strictEqual(progressionPlan(_hm([[L1, A12], [L1, A12]]), EX2).estado, 'repite', '🔴 2 series: una liviana de 1 rep + una pesada subió por «dos seguidas»');
+  assert.strictEqual(progressionPlan(_hm([[L1, A14]]), EX2).estado, 'repite', '🔴 2 series: una liviana + una con +2 subió por «la última pasó el tope»');
+  // CONTROL: las dos al peso alto y en el tope, dos seguidas → sube; en 3 series la tolerancia de v772 sigue; 1 serie sube como siempre.
+  assert.strictEqual(progressionPlan(_hm([[A12, A12], [A12, A12]]), EX2).estado, 'sube', 'CONTROL · 2 series completas dos veces suben');
+  assert.strictEqual(progressionPlan(_hm([[L1, A12, A12], [L1, A12, A12]]), EX3).estado, 'sube', 'CONTROL · con 3 series una liviana sigue tolerada (v772)');
+  assert.strictEqual(progressionPlan(_hm([[A12], [A12]]), EX1).estado, 'sube', 'CONTROL · 1 serie en el tope dos veces sube');
+});
+
+test('🔴 v774 · «Semana completa» cuenta DÍAS entrenados, así que ningún texto promete «el plan entero»', () => {
+  const fs = require('fs'), path = require('path');
+  const sem = core.GX_ACH.filter(a => a.m === 'fullWeeks');
+  assert.strictEqual(sem.length, 3);
+  sem.forEach(a => assert.ok(!/plan entero|todos los días del plan/i.test(a.ds), `🔴 el logro ${a.id} promete el plan entero: «${a.ds}»`));
+  assert.ok(sem.every(a => /días/.test(a.ds)), '🔴 el logro no dice que cuenta días');
+  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.ok(!/plan entero/i.test(a4), '🔴 el cierre o la tarjeta de compartir siguen diciendo «plan entero»');
+  assert.ok(/Entrenaste todos los días de tu plan esta semana/.test(a4) && /'Entrené todos mis días'/.test(a4), '🔴 falta el texto nuevo del cierre o de la tarjeta');
+});
+
+test('🔴 v774 · el descanso se lee en minutos («1:59»), no en segundos sueltos («119»), y su texto va sin guiones largos', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const tomar = n => { const i = a6.indexOf('function ' + n + '('); assert.ok(i >= 0, `no encontré ${n}`); return a6.slice(i, a6.indexOf('\n', i)); };
+  const fmt = new Function(tomar('_gmFmtSec') + '\nreturn _gmFmtSec;')();
+  assert.deepStrictEqual([119, 120, 60, 59, 5, 0, 185.4, -3].map(fmt), ['1:59', '2:00', '1:00', '59', '5', '0', '3:05', '0']);
+  const set = new Function(tomar('_gmFmtSec') + '\n' + tomar('_gmSetSec') + '\nreturn _gmSetSec;')();
+  const el = { textContent: '', cls: {}, classList: { toggle(c, on) { el.cls[c] = !!on; } } };
+  set(el, 119); assert.strictEqual(el.textContent, '1:59'); assert.strictEqual(el.cls['gm-mmss'], true, '🔴 el m:ss no baja la letra para caber en el círculo');
+  set(el, 42); assert.strictEqual(el.textContent, '42'); assert.strictEqual(el.cls['gm-mmss'], false);
+  // Nadie escribe ya el número crudo en el círculo ni en el banner minimizado.
+  assert.ok(!/secEl\.textContent\s*=\s*(secs|left|_cf|fmt)\b/.test(a6), '🔴 queda una ruta que pinta el descanso en segundos crudos');
+  assert.ok(!/_ms\.textContent\s*=\s*left\b/.test(a6), '🔴 el banner minimizado sigue en segundos crudos');
+  const rest = a6.slice(a6.indexOf('function gmShowRest('), a6.indexOf('function gmShowRest(') + 3000);
+  assert.ok(!/Siguiente: [^`]*—/.test(rest), '🔴 «Siguiente» sigue con guion largo');
+  assert.ok(!/Cancelar — no marcar/.test(a6), '🔴 «Cancelar — no marcar» sigue con guion largo');
+  const _hint = (fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').match(/class="gm-rest-hint">([^<]*)</) || ['', ''])[1];
+  assert.ok(_hint && !/—/.test(_hint), '🔴 el aviso del descanso sigue con guion largo');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.gm-rest-sec\.gm-mmss\{font-size:44px/.test(css), '🔴 falta la letra chica del m:ss');
+});
+
+test('🔴 v774 · el día de la rutina en tres letras («Mié», no «MI»)', () => {
+  assert.deepStrictEqual(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map(core.diaCorto),
+    ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']);
+  assert.strictEqual(core.diaCorto(' Miércoles '), 'Mié');
+  assert.strictEqual(core.diaCorto(null), '');
+  const fs = require('fs'), path = require('path');
+  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const linea = (a4.match(/const dayAb=.*/) || [''])[0];
+  assert.ok(/diaCorto\(r\.day\)/.test(linea) && !/slice\(0,2\)/.test(linea), '🔴 la tarjeta de Rutinas sigue cortando el día en dos letras');
+});
+
+test('🔴 v774 · borrar asesorado sale de la cabecera de la ficha (pegado a «+ Rutina») y vive al final de «Editar»', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const i = html.indexOf('onclick="openNewRoutine()">+ Rutina</button>');
+  assert.ok(i > 0, 'no encontré «+ Rutina» en la ficha');
+  const cab = html.slice(i - 400, i + 400);
+  assert.ok(!/delClient\(\)/.test(cab), '🔴 la papelera sigue pegada a «+ Rutina»');
+  const m = html.slice(html.indexOf('id="m-client"'), html.indexOf('<!-- New / Edit Routine -->'));
+  assert.ok(/id="cf-del-wrap" hidden[\s\S]*delClient\(\)[\s\S]*Eliminar asesorado/.test(m), '🔴 «Eliminar asesorado» no está dentro de Editar, escondido por defecto');
+  assert.strictEqual((html.match(/delClient\(\)/g) || []).length, 1, '🔴 hay más de una entrada a borrar');
+  const a3 = sinComentarios(_srcApp3());
+  const ed = a3.slice(a3.indexOf('function openEditClient('), a3.indexOf('function openEditClient(') + 900);
+  assert.ok(/cf-del-wrap'\);if\(_dw\)_dw\.hidden=isSelfClient\(c\)/.test(ed), '🔴 Editar no muestra el botón de borrar (o lo muestra para el propio coach)');
+  const add = a3.slice(a3.indexOf('function openAddClient('), a3.indexOf('function openAddClient(') + 300);
+  assert.ok(/cf-del-wrap'\);if\(_dw\)_dw\.hidden=true/.test(add), '🔴 «Nuevo asesorado» enseña el botón de borrar');
+});
+
+// ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
 

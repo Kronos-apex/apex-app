@@ -174,7 +174,7 @@ function renderClients(){
   _cliApplyFilter(_term);
 }
 
-function openAddClient(){CUR.editClientId=null;_mcToggleAccountFields(true);_cfPassReset('Mín. 8 · sin su nombre');document.getElementById('mc-title').textContent='Nuevo asesorado';document.getElementById('save-cli-btn').textContent='Guardar';['cf-name','cf-last','cf-email','cf-pass','cf-weight','cf-height','cf-age','cf-phone','cf-notes'].forEach(id=>document.getElementById(id).value='');document.getElementById('cf-goal').value='Perder grasa';document.getElementById('cf-level').value='Principiante';document.getElementById('cf-days').value='3';document.getElementById('cf-place').value='gym';document.getElementById('cf-sex').value='';document.getElementById('cf-activity').value='1.55';cfLoadConsent(null);om('m-client')}
+function openAddClient(){CUR.editClientId=null;_mcToggleAccountFields(true);{const _dw=document.getElementById('cf-del-wrap');if(_dw)_dw.hidden=true;}_cfPassReset('Mín. 8 · sin su nombre');document.getElementById('mc-title').textContent='Nuevo asesorado';document.getElementById('save-cli-btn').textContent='Guardar';['cf-name','cf-last','cf-email','cf-pass','cf-weight','cf-height','cf-age','cf-phone','cf-notes'].forEach(id=>document.getElementById(id).value='');document.getElementById('cf-goal').value='Perder grasa';document.getElementById('cf-level').value='Principiante';document.getElementById('cf-days').value='3';document.getElementById('cf-place').value='gym';document.getElementById('cf-sex').value='';document.getElementById('cf-activity').value='1.55';cfLoadConsent(null);om('m-client')}
 
 // Muestra u oculta los campos que solo tienen sentido para un ASESORADO (correo y clave de
 // acceso, WhatsApp). En mi propio perfil no aplican: entro como coach y no me escribo.
@@ -235,6 +235,7 @@ function cfGenPass(){
 function openEditClient(){
   const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
   _mcToggleAccountFields(!isSelfClient(c));
+  {const _dw=document.getElementById('cf-del-wrap');if(_dw)_dw.hidden=isSelfClient(c);}   // v774 · borrar vive en Editar
   CUR.editClientId=c.id;document.getElementById('mc-title').textContent='Editar asesorado';document.getElementById('save-cli-btn').textContent='Guardar cambios';
   const ps=c.name.split(' ');document.getElementById('cf-name').value=ps[0]||'';document.getElementById('cf-last').value=ps.slice(1).join(' ')||'';
   document.getElementById('cf-email').value=c.email||'';

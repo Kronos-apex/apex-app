@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-06 — v774: lote 1 de la auditoría de UX (textos verdaderos y menos tropiezos)
+- **Hueco:** «Semana completa» prometía «el plan entero» contando días; el descanso en segundos crudos («119»); días de dos letras («MI») que se leían como sílaba; la papelera roja pegada a «+ Rutina»; y el borde de v772 (2 series: una liviana de 1 rep dejaba subir con una sola serie pesada).
+- **Arreglo:** textos de días en el cierre, logros y tarjeta; `_gmFmtSec`/`_gmSetSec` (m:ss en todo el overlay) + `.gm-mmss`; `diaCorto`; borrar dentro de Editar (`#cf-del-wrap`); `_minAlto = nSeries` con 1-2 series.
+- **QA:** 5 pruebas nuevas (1757 → 1762), 5 sabotajes que caen, capturas reales con el fixture. 💡 app-6-extra.js y styles.css están en CRLF y el resto en LF: un reemplazo de varias líneas tiene que respetar el final de línea de cada archivo.
+
 ## 🔒 2026-12-06 — v771: el calentamiento propio, solo si la persona lo quiso (R24, E2 #1 y #2)
 - **Hueco:** la manija ≡ del calentamiento arrancaba el arrastre al primer contacto (`touch-action:none`, sin presión larga) y guardaba `warmupOwn` al soltar. Un dedo que hacía scroll por ahí reordenaba y guardaba sin que nadie lo decidiera: 12 personas, 20 listas, congeladas (persona > coach > receta). Además la lista propia no pasaba por el filtro de lesiones.
 - **Arreglo:** presión larga de 300 ms con dedo o lápiz (el ratón sigue inmediato; 8 px de desliz o `pointercancel` la cancelan; `touchmove` no pasivo solo durante el arrastre; `touch-action:pan-y`); `warmupOwnHecho` marca lo guardado a propósito y `wuCurarRoce` borra, una vez y en el teléfono, las listas sin marca con el mismo conjunto de piezas que la del coach o la receta; la lista propia pasa por `warmupContraindicated`, la del coach no (v642).
