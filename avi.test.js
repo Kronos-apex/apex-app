@@ -29111,7 +29111,7 @@ test('🔴 v761 · candado 4: precedencia asesorado > coach > receta, y «Volver
   const cli = { id: 'c1', routines: [{ id: 'r1' }, { id: 'r2' }], warmup: 'intocable', warmupOwn: { r2: ['wh1'], rGone: ['wh1'] } };
   const llamadas = []; let repintado = 0;
   const m = new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
-    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado, wuHechoConGuardado = core.wuHechoConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
     tomar('wuGuardarPropia') + '\n' + tomar('wuVolverApp') + '\nreturn { wuGuardarPropia, wuVolverApp };')(
     core, { clientId: 'c1' }, { clients: [cli] }, (k, v) => llamadas.push(k), () => { repintado++; }, () => {}, { rid: 'r1', exercises: [] });
   m.wuGuardarPropia(['wg1', 'we1', 'wh1']);
@@ -29129,7 +29129,7 @@ test('🔴 v761 · candado 4: precedencia asesorado > coach > receta, y «Volver
   // Último ejercicio quitado: la persona NO se queda con la tarjeta vacía (vuelve a lo de abajo).
   const solo = { id: 'c1', routines: [{ id: 'r1' }], warmupOwn: { r1: ['wh1'] } };
   const m2 = new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
-    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado, wuHechoConGuardado = core.wuHechoConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
     tomar('wuGuardarPropia') + '\nreturn { wuGuardarPropia };')(core, { clientId: 'c1' }, { clients: [solo] }, () => {}, () => {}, () => {}, { rid: 'r1', exercises: [] });
   m2.wuGuardarPropia([]);
   assert.strictEqual(solo.warmupOwn, undefined, '🔴 quitar el último ejercicio dejó un calentamiento vacío guardado');
@@ -29246,9 +29246,10 @@ test('🔴 v761 · cableado: la persona tiene Cambiar, Quitar, Agregar, arrastra
   assert.ok(/WU_ED\.set\(wuAgregar\(WU_ED\.ids\(\),findWarmupEx,id\)\)/.test(cuerpoDe(a6, 'wuElegirAgregar')), '🔴 «Agregar» no usa wuAgregar');
   assert.ok(/WU_ED\.set\(wuReordenar\(WU_ED\.ids\(\),findWarmupEx,d\.id,d\.to\)\)/.test(cuerpoDe(a6, 'wuDragSoltar')), '🔴 soltar la manija no usa wuReordenar');
   assert.ok(/wu-cambiar|Quitar este ejercicio/.test(cuerpoDe(a6, 'wuAbrirCambiar')) && /class="wus-quitar"/.test(cuerpoDe(a6, 'wuAbrirCambiar')), '🔴 la hoja «Cambiar» no trae «Quitar este ejercicio»');
-  // La hoja existe y las manijas son táctiles: sin `touch-action:none` el dedo hace scroll en vez de arrastrar.
+  // La hoja existe y las manijas son táctiles. v771: ya NO llevan `touch-action:none` (ese era el defecto: la manija se comía el scroll del dedo y guardaba
+  // la lista por un roce); ahora dejan pasar el scroll vertical (`pan-y`) y el arrastre del dedo nace de la presión larga (candado 5 de v771).
   assert.ok(/id="m-wusheet"/.test(html) && /id="wus-title"/.test(html) && /id="wus-body"/.test(html) && /id="wus-foot"/.test(html), '🔴 falta la hoja de Cambiar y Agregar en index.html');
-  assert.ok(/\.wu-handle\{[^}]*touch-action:none/.test(css) && /\.wu-handle\{[^}]*min-height:36px/.test(css) && /\.wu-cambiar\{[^}]*min-height:36px/.test(css), '🔴 la manija o «Cambiar» miden menos de 36 px o no capturan el dedo');
+  assert.ok(/\.wu-handle\{[^}]*touch-action:pan-y/.test(css) && /\.wu-handle\{[^}]*min-height:36px/.test(css) && /\.wu-cambiar\{[^}]*min-height:36px/.test(css), '🔴 la manija o «Cambiar» miden menos de 36 px o la manija no deja pasar el scroll del dedo');
   assert.ok(!/transition:\s*all/.test(css.slice(css.indexOf('.wu-sum{'), css.indexOf('.wu-note{'))), '🔴 transition:all en el calentamiento');
   // El coach: Cambiar y acomodar en su editor, con los MISMOS controles, y su lista pasa por la puerta de lo vigente.
   const rf = cuerpoDe(a3, 'renderRfWarmup');
@@ -29734,6 +29735,160 @@ test('🔴 v770 · la persona: «Terminó tu mes de AVI PRO» sale al vencer y d
   const i = e3.indexOf('function planControlHTML(');
   const pc = e3.slice(i, e3.indexOf('\nfunction ', i + 10));
   assert.ok(/proTrialEndedDays\(c\)!=null/.test(pc) && /terminó el \$\{esc\(proTrialEndLabel\(c\)\)\}/.test(pc), '🔴 la ficha del coach no dice que su mes terminó');
+});
+
+// ══════════════════════════════════════════════════════
+// v771 · El calentamiento propio, solo si la persona lo quiso
+// ══════════════════════════════════════════════════════
+
+test('🔴 v771 · candado 1: una lista propia es «un roce» solo si tiene EXACTAMENTE las mismas piezas que la de abajo (sin importar el orden)', () => {
+  const base = ['wg1', 'wc4', 'wb1', 'wag1'];
+  assert.strictEqual(core.wuOwnEsRoce(['wag1', 'wb1', 'wg1', 'wc4'], base), true, '🔴 reordenar las mismas piezas es el roce: no se detectó');
+  assert.strictEqual(core.wuOwnEsRoce(base.slice(), base), true);
+  assert.strictEqual(core.wuOwnEsRoce(['wg1', 'wc4', 'wb1'], base), false, '🔴 una lista con una pieza MENOS se tomó por roce: es una decisión');
+  assert.strictEqual(core.wuOwnEsRoce(['wg1', 'wc4', 'wb1', 'wag1', 'we1'], base), false, '🔴 una lista con una pieza DE MÁS se tomó por roce');
+  assert.strictEqual(core.wuOwnEsRoce(['wg1', 'wc4', 'wb1', 'we2'], base), false, '🔴 una lista con una pieza DISTINTA (mismo tamaño) se tomó por roce');
+  assert.strictEqual(core.wuOwnEsRoce([], base), false, 'una lista vacía no es nada');
+  assert.strictEqual(core.wuOwnEsRoce(base, []), false, 'sin lista de abajo no hay con qué comparar');
+  assert.strictEqual(core.wuOwnEsRoce(null, base), false);
+  assert.strictEqual(core.wuOwnEsRoce(base, undefined), false);
+  // `warmupOwnHecho`: se marca al guardar, se desmarca al volver, se poda a las rutinas vivas y no inventa una clave vacía.
+  assert.deepStrictEqual(core.wuHechoConGuardado(undefined, 'r1', true, [{ id: 'r1' }]), ['r1']);
+  assert.deepStrictEqual(core.wuHechoConGuardado(['r2'], 'r1', true, [{ id: 'r1' }, { id: 'r2' }]), ['r2', 'r1']);
+  assert.deepStrictEqual(core.wuHechoConGuardado(['r1', 'r2'], 'r1', true, [{ id: 'r1' }, { id: 'r2' }]), ['r2', 'r1'], 'guardar dos veces no duplica');
+  assert.deepStrictEqual(core.wuHechoConGuardado(['r1', 'r2'], 'r1', false, [{ id: 'r1' }, { id: 'r2' }]), ['r2']);
+  assert.strictEqual(core.wuHechoConGuardado(['r1'], 'r1', false, [{ id: 'r1' }]), null, 'sin ninguna queda null: no se inventa una clave vacía');
+  assert.deepStrictEqual(core.wuHechoConGuardado(['rMuerta', 'r2'], 'r1', true, [{ id: 'r1' }, { id: 'r2' }]), ['r2', 'r1'], 'las rutinas que ya no existen se podan');
+});
+
+test('🔴 v771 · candado 2: «wuCurarRoce» borra SOLO el roce, una vez, y respeta lo guardado a propósito, lo distinto y al coach mirando', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  const tomar = n => { const i = a6.indexOf('function ' + n + '('); assert.ok(i > 0, `no encontré ${n}`); return a6.slice(i, a6.indexOf('\n}', i) + 2); };
+  const armar = (cli) => {
+    const sv = []; const DB = { clients: [cli] };
+    const f = new Function('core', 'DB', 'sv', 'const wuOwnEsRoce = core.wuOwnEsRoce, wuOwnConGuardado = core.wuOwnConGuardado;\n' + tomar('wuCurarRoce') + '\nreturn wuCurarRoce;')(core, DB, (k) => sv.push(k));
+    return { f, sv };
+  };
+  const base = ['wg1', 'wc4', 'wb1'];
+  // (1) un roce: mismas piezas en otro orden → se borra y se sincroniza.
+  const a = { id: 'c1', routines: [{ id: 'r1' }, { id: 'r2' }], warmupOwn: { r1: ['wb1', 'wg1', 'wc4'], r2: ['wh1'] } };
+  const A = armar(a);
+  assert.strictEqual(A.f(a, 'r1', a.warmupOwn.r1, base), true, '🔴 el roce no se borró');
+  assert.strictEqual(a.warmupOwn.r1, undefined, '🔴 la lista del roce sigue en el perfil');
+  assert.deepStrictEqual(a.warmupOwn.r2, ['wh1'], '🔴 borrar el roce de una rutina tocó OTRA');
+  assert.deepStrictEqual(A.sv, ['ax_c'], '🔴 el borrado no se sincroniza (ax_c): el teléfono lo volvería a subir');
+  // (2) la que la persona guardó a propósito (marcada en warmupOwnHecho) NO se toca aunque tenga las mismas piezas.
+  const b = { id: 'c1', routines: [{ id: 'r1' }], warmupOwn: { r1: ['wb1', 'wg1', 'wc4'] }, warmupOwnHecho: ['r1'] };
+  const B = armar(b);
+  assert.strictEqual(B.f(b, 'r1', b.warmupOwn.r1, base), false, '🔴 se borró una lista que la persona SÍ guardó a propósito');
+  assert.deepStrictEqual(b.warmupOwn.r1, ['wb1', 'wg1', 'wc4']);
+  assert.deepStrictEqual(B.sv, []);
+  // (3) una con una pieza distinta se queda.
+  const c = { id: 'c1', routines: [{ id: 'r1' }], warmupOwn: { r1: ['wb1', 'wg1', 'we2'] } };
+  const C = armar(c);
+  assert.strictEqual(C.f(c, 'r1', c.warmupOwn.r1, base), false, '🔴 se borró una lista con una pieza distinta');
+  assert.deepStrictEqual(c.warmupOwn.r1, ['wb1', 'wg1', 'we2']);
+  // (4) el coach consigo mismo (isSelf): se pisa con {} para que la fusión con la copia guardada no la resucite.
+  const d = { id: 'c1', isSelf: true, routines: [{ id: 'r1' }], warmupOwn: { r1: ['wb1', 'wg1', 'wc4'] } };
+  armar(d).f(d, 'r1', d.warmupOwn.r1, base);
+  assert.deepStrictEqual(d.warmupOwn, {}, '🔴 el coach consigo mismo: la clave quedó sin pisar y la fusión la resucita');
+  // (5) idempotente: la segunda vez ya no hay nada que borrar.
+  assert.strictEqual(A.f(a, 'r1', [], base), false);
+  // (6) QUIÉN la llama: el coach mirando la ficha de otra persona NO cura (solo quien entrena, o el coach consigo mismo).
+  const cuerpo = sinComentarios(a6.slice(a6.indexOf('function renderWarmup('), a6.indexOf('function renderWarmup(') + 9000));
+  assert.ok(/\(CUR\.loggedAs!=='coach'\|\|\(_wuCli&&_wuCli\.isSelf\)\)&&wuCurarRoce\(/.test(cuerpo), '🔴 el coach mirando una ficha podría borrarle la lista a otra persona');
+  assert.ok(/_coach\.length\?_coach:_autoPiezas\.map\(p=>p\.id\)/.test(cuerpo), '🔴 la base de comparación no es «el coach si hay, si no la receta»');
+});
+
+test('🔴 v771 · candado 3: guardar a propósito marca la rutina en warmupOwnHecho, volver la desmarca, y el campo viaja igual que warmupOwn', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  const tomar = n => { const i = a6.indexOf('function ' + n + '('); assert.ok(i > 0, `no encontré ${n}`); return a6.slice(i, a6.indexOf('\n}', i) + 2); };
+  const cli = { id: 'c1', routines: [{ id: 'r1' }, { id: 'r2' }], warmupOwnHecho: ['r2'] };
+  const m = new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado, wuHechoConGuardado = core.wuHechoConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    tomar('wuGuardarPropia') + '\n' + tomar('wuVolverApp') + '\nreturn { wuGuardarPropia, wuVolverApp };')(
+    core, { clientId: 'c1' }, { clients: [cli] }, () => {}, () => {}, () => {}, { rid: 'r1', exercises: [] });
+  m.wuGuardarPropia(['wg1', 'we1']);
+  assert.deepStrictEqual(cli.warmupOwnHecho, ['r2', 'r1'], '🔴 guardar a propósito no marca la rutina: el siguiente arranque la tomaría por un roce y la borraría');
+  m.wuVolverApp();
+  assert.deepStrictEqual(cli.warmupOwnHecho, ['r2'], '🔴 «Volver al calentamiento de la app» no desmarcó la rutina');
+  m.wuGuardarPropia(['wg1']); m.wuGuardarPropia(null);
+  assert.deepStrictEqual(cli.warmupOwnHecho, ['r2']);
+  const solo = { id: 'c1', routines: [{ id: 'r1' }], warmupOwnHecho: ['r1'] };
+  new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado, wuHechoConGuardado = core.wuHechoConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    tomar('wuGuardarPropia') + '\nreturn { wuGuardarPropia };')(core, { clientId: 'c1' }, { clients: [solo] }, () => {}, () => {}, () => {}, { rid: 'r1', exercises: [] }).wuGuardarPropia(null);
+  assert.strictEqual(solo.warmupOwnHecho, undefined, '🔴 sin ninguna rutina marcada quedó una clave vacía en el perfil');
+  // El coach consigo mismo: se pisa con [] (misma razón que `warmupOwn: {}`).
+  const yoCli = { id: 'c1', isSelf: true, routines: [{ id: 'r1' }], warmupOwnHecho: ['r1'] };
+  new Function('core', 'CUR', 'DB', 'sv', 'renderWarmup', 'toast', 'WU_CTX_INIT',
+    'let WU_CTX = WU_CTX_INIT;\nconst wuOwnConGuardado = core.wuOwnConGuardado, wuHechoConGuardado = core.wuHechoConGuardado;\nfunction _wuClienteActual(){ return DB.clients.find(x => x.id === CUR.clientId) || null; }\n' +
+    tomar('wuGuardarPropia') + '\nreturn { wuGuardarPropia };')(core, { clientId: 'c1' }, { clients: [yoCli] }, () => {}, () => {}, () => {}, { rid: 'r1', exercises: [] }).wuGuardarPropia(null);
+  assert.deepStrictEqual(yoCli.warmupOwnHecho, [], '🔴 el coach consigo mismo: la marca quedó sin pisar y la fusión la resucita');
+  // Viaja con el perfil: ida y vuelta, fusión de tres vías y la lista blanca del coach consigo mismo.
+  const c = { id: 'u1', name: 'Ana Prueba', warmupOwn: { r1: ['wh1'] }, warmupOwnHecho: ['r1'], routines: [{ id: 'r1', name: 'Pierna' }] };
+  const fila = core.clientToRow(c, { coachId: 'coach1' });
+  assert.deepStrictEqual(fila.profile.warmupOwnHecho, ['r1'], '🔴 warmupOwnHecho no viaja en el perfil');
+  assert.deepStrictEqual(core.rowToClient(fila).warmupOwnHecho, ['r1'], '🔴 ida y vuelta: la marca no regresa');
+  const yo = core.selfClientFromRow({ profile: { name: 'Coach', warmupOwn: { r9: ['wh1'] }, warmupOwnHecho: ['r9'] }, routines: [] });
+  assert.deepStrictEqual(yo.warmupOwnHecho, ['r9'], '🔴 la vista del coach consigo mismo pierde la marca (y su lista se tomaría por un roce)');
+  const sinMarca = core.selfClientFromRow({ profile: { name: 'Coach' }, routines: [] });
+  assert.ok(!('warmupOwnHecho' in sinMarca), 'CONTROL · sin marca no se inventa la clave');
+  // 🔒 la base NO bloquea lo que la persona guarda.
+  const sql = fs.readFileSync(path.join(__dirname, 'supabase', 'migrations', '20261121_user_data_campos_del_coach.sql'), 'utf8');
+  const claves = (sql.match(/v_claves constant text\[\] := array\[([^\]]*)\]/) || [])[1] || '';
+  assert.ok(claves.length > 10 && !/warmupOwnHecho/.test(claves), '🔴 la base bloquearía la marca que la persona guarda');
+});
+
+test('🔴 v771 · candado 4: la lista PROPIA pasa por el filtro de lesiones (la del coach no: se marca, v642)', () => {
+  const fs = require('fs'), path = require('path');
+  const { findWarmupEx } = _wuMotor();
+  const rodilla = core.limitationsFor({ notes: 'Dolor de rodilla', routines: [] }, Date.now()).keys;
+  assert.ok(rodilla.includes('rodilla'), 'CONTROL · la nota no se leyó como rodilla');
+  const choca = ['wc2', 'wai1'].filter(id => core.warmupContraindicated(findWarmupEx(id), rodilla));
+  assert.deepStrictEqual(choca, ['wc2', 'wai1'], 'CONTROL · las dos piezas del ejemplo de la auditoría ya no chocan con rodilla: elige otras');
+  const propia = ['wc2', 'wg1', 'wai1', 'wb1'];
+  const sana = ['wg1', 'wb1'];
+  assert.deepStrictEqual(core.wuPropiaSegura(propia, findWarmupEx, rodilla), sana, '🔴 una rodilla declarada DESPUÉS de guardar no quita las piezas que chocan');
+  assert.deepStrictEqual(core.wuPropiaSegura(propia, findWarmupEx, []), propia, 'CONTROL · sin zonas la lista pasa tal cual');
+  assert.deepStrictEqual(core.wuPropiaSegura(propia, findWarmupEx, null), propia);
+  assert.deepStrictEqual(core.wuPropiaSegura(['wc2', 'wai1'], findWarmupEx, rodilla), [], 'si todo choca queda vacía');
+  // …y vacía cae a la siguiente (la receta), no a una tarjeta muerta.
+  const auto = ['wg1', 'wb1', 'wag1'];
+  assert.deepStrictEqual(core.wuElegirLista(core.wuPropiaSegura(['wc2', 'wai1'], findWarmupEx, rodilla), [], auto), { fuente: 'app', ids: auto }, '🔴 la lista propia vacía por el filtro no cae a la receta');
+  // En la tarjeta: el filtro se aplica a la propia y NUNCA a la del coach, y va ANTES de elegir la que manda.
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const cuerpo = a6.slice(a6.indexOf('function renderWarmup('), a6.indexOf('function renderWarmup(') + 9000);
+  const iF = cuerpo.indexOf('wuPropiaSegura(_propia,findWarmupEx,_wuLim)'), iE = cuerpo.indexOf('wuElegirLista(_propia,_coach');
+  assert.ok(iF > 0 && iE > iF, '🔴 la lista propia no pasa por el filtro de lesiones antes de elegir cuál manda');
+  assert.ok(!/wuPropiaSegura\(_coach/.test(cuerpo) && /_coach=wuListaVigente\(CUR\.activeRoutine&&CUR\.activeRoutine\.warmup,findWarmupEx\)/.test(cuerpo), '🔴 la lista del coach se filtró: v642 decidió marcarla, no quitársela');
+});
+
+test('🔴 v771 · candado 5: la manija ≡ solo arrastra con presión larga si es dedo o lápiz, deja pasar el scroll y el ratón no cambia', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const tomar = n => { const i = a6.indexOf('function ' + n + '('); assert.ok(i > 0, `no encontré ${n}`); return a6.slice(i, a6.indexOf('\n}', i) + 2); };
+  const ini = tomar('wuDragIniciar');
+  // El arrastre del dedo NO arranca ni cancela el gesto al primer contacto: solo guarda la posición y espera.
+  const iTouch = ini.indexOf("ev.pointerType&&ev.pointerType!=='mouse'"), iPrev = ini.indexOf('ev.preventDefault()'), iArr = ini.indexOf('wuDragArrancar(h,row,rows,id,ev.pointerId,ev.clientY)');
+  assert.ok(iTouch > 0 && iPrev > iTouch && iArr > iPrev, '🔴 el pointerdown del dedo cancela el gesto (preventDefault) o arranca el arrastre sin esperar');
+  assert.ok(/setTimeout\(wuPresionVence,WU_PRESION_MS\)/.test(ini), '🔴 no hay temporizador de presión larga');
+  assert.ok(/const WU_PRESION_MS=300,\s*WU_PRESION_MOV=8;/.test(a6), '🔴 la presión larga ya no es de 300 ms o el desliz que la cancela ya no es de 8 px');
+  const mover = tomar('wuPresionMover');
+  assert.ok(/Math\.hypot\(ev\.clientX-p\.x0,ev\.clientY-p\.y0\)>WU_PRESION_MOV\)\s*wuPresionCancelar\(\)/.test(mover), '🔴 un dedo que se desliza no cancela la espera');
+  const canc = tomar('wuPresionCancelar');
+  assert.ok(/clearTimeout\(p\.t\)/.test(canc) && /removeEventListener\('pointercancel',wuPresionCancelar\)/.test(ini + canc), '🔴 pointercancel no cancela la espera');
+  assert.ok(/addEventListener\('pointercancel',wuPresionCancelar\)/.test(ini), '🔴 pointercancel (el navegador tomó el gesto para desplazar) no cancela la espera');
+  const vence = tomar('wuPresionVence');
+  assert.ok(/addEventListener\('touchmove',_wuSinMenu,\{passive:false\}\)/.test(vence) && /navigator\.vibrate\)\s*navigator\.vibrate\(10\)/.test(vence), '🔴 al vencer no hay touchmove NO pasivo ni vibración');
+  assert.ok(/removeEventListener\('touchmove',_wuSinMenu\)/.test(tomar('_wuDragLimpiar')), '🔴 el touchmove que bloquea el scroll no se quita al soltar o cancelar');
+  assert.ok(/classList\.add\('wu-lift'\)/.test(tomar('wuDragArrancar')), 'la fila no se levanta');
+  // El CSS deja pasar el scroll vertical (con `none` el dedo que entra por la manija no desplaza nada).
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const regla = (css.match(/\.wu-handle\{[^}]*\}/) || [''])[0];
+  assert.ok(/touch-action:pan-y/.test(regla) && !/touch-action:none/.test(regla), '🔴 la manija vuelve a comerse el scroll (touch-action)');
 });
 
 // ══════════════════════════════════════════════════════

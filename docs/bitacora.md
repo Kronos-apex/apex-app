@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-06 — v771: el calentamiento propio, solo si la persona lo quiso (R24, E2 #1 y #2)
+- **Hueco:** la manija ≡ del calentamiento arrancaba el arrastre al primer contacto (`touch-action:none`, sin presión larga) y guardaba `warmupOwn` al soltar. Un dedo que hacía scroll por ahí reordenaba y guardaba sin que nadie lo decidiera: 12 personas, 20 listas, congeladas (persona > coach > receta). Además la lista propia no pasaba por el filtro de lesiones.
+- **Arreglo:** presión larga de 300 ms con dedo o lápiz (el ratón sigue inmediato; 8 px de desliz o `pointercancel` la cancelan; `touchmove` no pasivo solo durante el arrastre; `touch-action:pan-y`); `warmupOwnHecho` marca lo guardado a propósito y `wuCurarRoce` borra, una vez y en el teléfono, las listas sin marca con el mismo conjunto de piezas que la del coach o la receta; la lista propia pasa por `warmupContraindicated`, la del coach no (v642).
+- **QA:** 5 pruebas nuevas (suite 1745 → 1750), 8 sabotajes que caen, harness táctil real `scripts/e2e/_verify-calentamiento-v771.mjs`. PENDIENTE re-verificación de Fable.
+
 ## 🔒 2026-11-22 — el asesorado ya no se toca los campos del coach (hallazgo del 14-nov)
 - **Hueco:** `user_data_update` deja al dueño hacer UPDATE de SU fila (la policy decide filas, no columnas). Con su
   sesión y la API, un asesorado se escribía `profile.tier`, `payments`, `suspended`, `courtesy`, `proTrialUntil`,

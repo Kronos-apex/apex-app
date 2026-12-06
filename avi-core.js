@@ -5012,6 +5012,36 @@ function wuOwnConGuardado(mapa, rid, ids, rutinas) {
   if (Array.isArray(ids) && rid) out[rid] = ids.slice();
   return Object.keys(out).length ? out : null;
 }
+// v771 · ¿LA LISTA PROPIA FUE SOLO UN ROCE? Hasta v770 la manija ≡ arrancaba el arrastre al primer contacto y guardaba la lista
+// al soltar: 12 personas quedaron con una lista «propia» que tiene las MISMAS piezas que la siguiente en precedencia (la del
+// coach o la receta) y que, por mandar la persona sobre todo (`wuElegirLista`), las dejó congeladas. Es roce si la lista
+// propia y la base tienen exactamente el mismo CONJUNTO de piezas (el orden no cuenta: reordenar fue lo único que el roce
+// pudo hacer). PURA: recibe las dos listas YA pasadas por `wuListaVigente`. Una lista vacía nunca es roce.
+function wuOwnEsRoce(propia, base) {
+  if (!Array.isArray(propia) || !Array.isArray(base) || !propia.length || !base.length) return false;
+  const a = new Set(propia), b = new Set(base);
+  if (a.size !== b.size) return false;
+  for (const id of a) if (!b.has(id)) return false;
+  return true;
+}
+// `warmupOwnHecho` (v771): las rutinas cuya lista propia la persona SÍ guardó a propósito (el guardado de `wuGuardarPropia`).
+// Solo las que NO están aquí se miran con `wuOwnEsRoce`. Devuelve el arreglo NUEVO con `rid` puesto (`guardada` true) o quitado
+// (false), podado a las rutinas que existen; `null` si no queda ninguna (no inventa una clave vacía en el perfil).
+function wuHechoConGuardado(hecho, rid, guardada, rutinas) {
+  const vivas = new Set((Array.isArray(rutinas) ? rutinas : []).filter(Boolean).map(r => r.id));
+  const out = (Array.isArray(hecho) ? hecho : []).filter(k => k !== rid && vivas.has(k));
+  if (guardada && rid && vivas.has(rid)) out.push(rid);
+  return out.length ? out : null;
+}
+// v771 · la lista de la persona TAMBIÉN pasa por el filtro de lesiones: la regla de v642 («lo que arma una persona se marca,
+// no se filtra») suponía que ella la había elegido, y aquí 17 de 21 listas eran la receta congelada por un roce. Quien
+// declara una rodilla DESPUÉS de guardar ya no ve las piezas que chocan. NO se usa para la lista del coach (esa se marca).
+// `lookup` resuelve un id a su pieza; lo que no resuelve ya salió en `wuListaVigente`. Sin zonas, la lista pasa tal cual.
+function wuPropiaSegura(ids, lookup, limKeys) {
+  const l = Array.isArray(ids) ? ids : [];
+  if (!limKeys || !limKeys.length) return l.slice();
+  return l.filter(id => { const p = lookup(id); return !p || !warmupContraindicated(p, limKeys); });
+}
 // Qué lista manda: lo que personalizó la persona > la lista manual del coach > la receta automática.
 // `propia` es el arreglo de la persona (puede venir vacío: no cuenta), `coach` la lista guardada de la rutina.
 function wuElegirLista(propia, coach, auto) {
@@ -7910,6 +7940,9 @@ function selfClientFromRow(row, opts) {
     // 🔒 v761 · el calentamiento que el coach armó para SU propio entreno viaja igual: sin esto lo que personaliza
     //    se guardaría y al abrir de nuevo su ficha lo daría por no hecho (el mismo hueco de `prTombs`).
     ...(p.warmupOwn ? { warmupOwn: p.warmupOwn } : {}),
+    // 🔒 v771 · y con él las rutinas cuya lista la persona guardó a propósito (`warmupOwnHecho`): sin esto la vista del coach
+    //    lo perdería al guardar y su lista se volvería a tomar por un roce y se borraría.
+    ...(p.warmupOwnHecho ? { warmupOwnHecho: p.warmupOwnHecho } : {}),
     routines: Array.isArray(row.routines) ? row.routines : [],
     // NADA de negocio: sin payments, sin tier, sin suspended, sin wantsCoach.
   };
@@ -15734,6 +15767,9 @@ if (typeof module !== 'undefined' && module.exports) {
     wuOpcionesCambiar,
     wuOpcionesAgregar,
     wuOwnConGuardado,
+    wuOwnEsRoce,
+    wuHechoConGuardado,
+    wuPropiaSegura,
     wuElegirLista,
     WU_GEN_BY_PLACE,
     wuSessionImpact,

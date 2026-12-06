@@ -1700,7 +1700,7 @@ body.avi-train-onscreen #install-banner{visibility:hidden!important;opacity:0!im
 .wu-ex-acts{display:flex;align-items:center;gap:4px;flex-shrink:0;margin-left:auto}
 .wu-hueco-manija{width:34px;flex-shrink:0}
 .wu-guide-btn{background:none;border:none;cursor:pointer;color:var(--t3);display:flex;align-items:center;justify-content:center;min-width:32px;min-height:36px;padding:0}
-.wu-handle{background:none;border:none;color:var(--t3);font-size:21px;line-height:1;min-width:34px;min-height:36px;padding:0 2px;cursor:grab;touch-action:none;user-select:none;flex-shrink:0}
+.wu-handle{background:none;border:none;color:var(--t3);font-size:21px;line-height:1;min-width:34px;min-height:36px;padding:0 2px;cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;flex-shrink:0}
 .wu-cambiar{min-height:36px;padding:0 10px;border-radius:8px;border:1.5px solid var(--g);background:var(--w);color:var(--gt);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
 .wu-add{width:100%;min-height:44px;margin-top:12px;border:1.5px dashed var(--g);border-radius:var(--r);background:var(--gl);color:var(--gt);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .wu-back{display:block;width:100%;min-height:36px;margin-top:4px;background:none;border:none;color:var(--gt);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}

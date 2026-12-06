@@ -2680,6 +2680,20 @@ let WU_CTX=null;
 function _wuClienteActual(){
   return (typeof DB!=='undefined'&&DB.clients)?DB.clients.find(x=>x.id===CUR.clientId)||null:null;
 }
+// v771 · UNA LISTA PROPIA QUE FUE SOLO UN ROCE SE BORRA, UNA VEZ Y EN EL TELÉFONO DE QUIEN LA TIENE (offline-first: arreglarlo
+// solo en la nube no dura, el teléfono la volvería a subir). Hasta v770 la manija ≡ guardaba al primer contacto; quien la
+// guardó a propósito quedó marcado en `warmupOwnHecho` por `wuGuardarPropia` y NO se toca. Las demás se comparan con la
+// siguiente en precedencia (`base`: la del coach si hay, si no la receta, las dos ya por `wuListaVigente`) y solo se borran
+// si tienen el MISMO conjunto de piezas (`wuOwnEsRoce`); las que tienen alguna distinta se quedan. Devuelve true si borró.
+function wuCurarRoce(c,rid,propia,base){
+  if(!c||!rid) return false;
+  if(Array.isArray(c.warmupOwnHecho)&&c.warmupOwnHecho.indexOf(rid)>=0) return false;
+  if(!wuOwnEsRoce(propia,base)) return false;
+  const nuevo=wuOwnConGuardado(c.warmupOwn,rid,null,c.routines);
+  if(nuevo) c.warmupOwn=nuevo; else if(c.isSelf) c.warmupOwn={}; else delete c.warmupOwn;
+  if(typeof sv==='function') sv('ax_c',DB.clients);
+  return true;
+}
 function renderWarmup(exercises){
   const con=document.getElementById('wu-wrap');
   if(!con)return;
@@ -2706,8 +2720,13 @@ function renderWarmup(exercises){
   // Las dos listas guardadas pasan por `wuListaVigente`: lo retirado se pinta con su reemplazo, y SIEMPRE en el orden
   // fijo (cardio → colchoneta → de pie). 🔒 v642 · una lista que no resuelve NINGÚN id queda vacía y cae a la
   // siguiente, así que no hay tarjeta muerta con «0/0» y una insignia que nunca pasa a verde.
-  const _propia=wuListaVigente(_wuCli&&_wuCli.warmupOwn&&_wuCli.warmupOwn[rid],findWarmupEx);
+  let _propia=wuListaVigente(_wuCli&&_wuCli.warmupOwn&&_wuCli.warmupOwn[rid],findWarmupEx);
   const _coach=wuListaVigente(CUR.activeRoutine&&CUR.activeRoutine.warmup,findWarmupEx);
+  // v771 · una lista propia que fue solo un roce se borra (ver `wuCurarRoce`). Solo lo hace quien entrena (o el coach consigo
+  // mismo), nunca el coach mirando la ficha de otra persona.
+  if(_propia.length&&(CUR.loggedAs!=='coach'||(_wuCli&&_wuCli.isSelf))&&wuCurarRoce(_wuCli,rid,_propia,_coach.length?_coach:_autoPiezas.map(p=>p.id))) _propia=[];
+  // v771 · y la que queda pasa por el filtro de lesiones (la del coach, no: se marca, v642).
+  _propia=wuPropiaSegura(_propia,findWarmupEx,_wuLim);
   const _sel=wuElegirLista(_propia,_coach,_autoPiezas.map(p=>p.id));
   const items=_sel.ids.map(_pieza).filter(Boolean);
   const total=items.length;
@@ -2861,6 +2880,10 @@ function wuGuardarPropia(ids){
   // sale de una lista blanca y se fusiona con la copia guardada (`mergeOwnProfile`): si la clave simplemente faltara, la fusión la
   // resucitaría desde la copia vieja, así que ahí se pisa con `{}` (no inventa nada: solo existe tras haber personalizado).
   if(nuevo) c.warmupOwn=nuevo; else if(c.isSelf) c.warmupOwn={}; else delete c.warmupOwn;
+  // v771 · la rutina queda marcada como «guardada a propósito» (o desmarcada si volvió a la de la app): `renderWarmup` solo
+  // borra, por ser un roce, las listas que NO están marcadas. Va en el perfil igual que `warmupOwn` (misma regla para `isSelf`).
+  const hecho=wuHechoConGuardado(c.warmupOwnHecho,WU_CTX.rid,!!(ids&&ids.length),c.routines);
+  if(hecho) c.warmupOwnHecho=hecho; else if(c.isSelf) c.warmupOwnHecho=[]; else delete c.warmupOwnHecho;
   if(typeof sv==='function') sv('ax_c',DB.clients);
   renderWarmup(WU_CTX.exercises);
   return true;
@@ -2933,7 +2956,15 @@ function wuElegirAgregar(id){
 // nadie más, así que no hay forma de sacarla. Mientras se arrastra, las demás se corren con `transform` (sin tocar el
 // DOM) para abrir el hueco; al soltar se calcula el puesto y se delega en `wuReordenar`. El cardio, que va solo, no
 // lleva manija.
-let WU_DRAG=null;
+// v771 · CON EL DEDO O EL LÁPIZ SE ARRASTRA SOLO CON PRESIÓN LARGA (300 ms). Hasta v770 la manija arrancaba al primer contacto y
+// llevaba `touch-action:none`: un dedo que entraba por ahí a hacer scroll no desplazaba la pantalla y, al recorrer media fila,
+// reordenaba y GUARDABA la lista (12 personas con la lista congelada por un roce). Ahora el `pointerdown` no se cancela: si el
+// dedo se mueve más de 8 px antes de los 300 ms, o llega `pointercancel` (el navegador tomó el gesto para desplazar), se
+// suelta y la pantalla se desplaza normal. Al vencer, la fila se levanta, vibra una vez y desde ahí un `touchmove` NO pasivo
+// impide el desplazamiento mientras dure el arrastre. El ratón no cambia: arrastra de inmediato.
+let WU_DRAG=null, WU_PRESION=null;
+const WU_PRESION_MS=300, WU_PRESION_MOV=8;
+function _wuSinMenu(e){ if(e.cancelable) e.preventDefault(); }
 function wuDragIniciar(ev,id,ed){
   if(ev.button>0) return;
   WU_ED=ed||_wuEdPersona();
@@ -2941,11 +2972,47 @@ function wuDragIniciar(ev,id,ed){
   const grp=row.parentElement;
   const rows=[...grp.children].filter(x=>x.hasAttribute('data-wurow'));
   if(rows.length<2) return;
-  ev.preventDefault(); ev.stopPropagation();
-  try{ h.setPointerCapture(ev.pointerId); }catch(_){}
+  ev.stopPropagation();
+  if(ev.pointerType&&ev.pointerType!=='mouse'){
+    wuPresionCancelar();
+    WU_PRESION={h,row,rows,id,pid:ev.pointerId,x0:ev.clientX,y0:ev.clientY,y:ev.clientY,t:setTimeout(wuPresionVence,WU_PRESION_MS)};
+    h.addEventListener('pointermove',wuPresionMover);
+    h.addEventListener('pointerup',wuPresionCancelar);
+    h.addEventListener('pointercancel',wuPresionCancelar);
+    h.addEventListener('contextmenu',_wuSinMenu);
+    return;
+  }
+  ev.preventDefault();
+  wuDragArrancar(h,row,rows,id,ev.pointerId,ev.clientY);
+}
+function wuPresionMover(ev){
+  const p=WU_PRESION; if(!p||ev.pointerId!==p.pid) return;
+  p.y=ev.clientY;
+  if(Math.hypot(ev.clientX-p.x0,ev.clientY-p.y0)>WU_PRESION_MOV) wuPresionCancelar();
+}
+function wuPresionCancelar(){
+  const p=WU_PRESION; if(!p) return;
+  clearTimeout(p.t);
+  p.h.removeEventListener('pointermove',wuPresionMover);
+  p.h.removeEventListener('pointerup',wuPresionCancelar);
+  p.h.removeEventListener('pointercancel',wuPresionCancelar);
+  p.h.removeEventListener('contextmenu',_wuSinMenu);
+  WU_PRESION=null;
+}
+function wuPresionVence(){
+  const p=WU_PRESION; if(!p) return;
+  wuPresionCancelar();
+  // el dedo ya está abajo: desde aquí el gesto es de la fila, no de la pantalla
+  p.h.addEventListener('touchmove',_wuSinMenu,{passive:false});
+  p.h.addEventListener('contextmenu',_wuSinMenu);
+  wuDragArrancar(p.h,p.row,p.rows,p.id,p.pid,p.y);
+  if(navigator.vibrate) navigator.vibrate(10);
+}
+function wuDragArrancar(h,row,rows,id,pid,y){
+  try{ h.setPointerCapture(pid); }catch(_){}
   const r0=row.getBoundingClientRect();
   const i0=rows.indexOf(row);
-  WU_DRAG={id,row,rows,h,pid:ev.pointerId,y0:ev.clientY,top:r0.top,alto:r0.height,idx:i0,to:i0,
+  WU_DRAG={id,row,rows,h,pid,y0:y,top:r0.top,alto:r0.height,idx:i0,to:i0,
     mids:rows.map(r=>{const b=r.getBoundingClientRect();return b.top+b.height/2;})};
   row.classList.add('wu-lift');
   h.addEventListener('pointermove',wuDragMover);
@@ -2972,6 +3039,8 @@ function _wuDragLimpiar(){
   d.h.removeEventListener('pointermove',wuDragMover);
   d.h.removeEventListener('pointerup',wuDragSoltar);
   d.h.removeEventListener('pointercancel',wuDragCancelar);
+  d.h.removeEventListener('touchmove',_wuSinMenu);
+  d.h.removeEventListener('contextmenu',_wuSinMenu);
   try{ d.h.releasePointerCapture(d.pid); }catch(_){}
   d.rows.forEach(r=>{ r.style.transform=''; });
   d.row.classList.remove('wu-lift');
