@@ -9,6 +9,11 @@
 - **Arreglo:** presión larga de 300 ms con dedo o lápiz (el ratón sigue inmediato; 8 px de desliz o `pointercancel` la cancelan; `touchmove` no pasivo solo durante el arrastre; `touch-action:pan-y`); `warmupOwnHecho` marca lo guardado a propósito y `wuCurarRoce` borra, una vez y en el teléfono, las listas sin marca con el mismo conjunto de piezas que la del coach o la receta; la lista propia pasa por `warmupContraindicated`, la del coach no (v642).
 - **QA:** 5 pruebas nuevas (suite 1745 → 1750), 8 sabotajes que caen, harness táctil real `scripts/e2e/_verify-calentamiento-v771.mjs`. PENDIENTE re-verificación de Fable.
 
+## 🔒 2026-12-06 — v772: que el peso suba cuando toca (R24, E1 #1 y #2)
+- **Hueco:** una serie más liviana (aproximación) o una última más pesada trababa «dos seguidas» y «+2 en la última» (10 de 20 personas repitiendo «la próxima subes»); y el peso sugerido era solo el gris de la casilla: 563 de 2.396 series de peso (17 personas) se guardaban sin kilos y `progressionPlan` las descartaba.
+- **Arreglo:** cuenta la sesión con todas las series del plan hechas con kilos, a lo sumo una más liviana y las del peso alto en el tope; el texto dice «haz las N series con X kg» cuando eso es lo que falta; `gmLogRow` guarda el número gris (`data-sug`) si la persona no escribe kilos.
+- **QA:** 4 pruebas nuevas (suite 1750 → 1754), 9 sabotajes que caen. PENDIENTE re-verificación de Fable.
+
 ## 🔒 2026-11-22 — el asesorado ya no se toca los campos del coach (hallazgo del 14-nov)
 - **Hueco:** `user_data_update` deja al dueño hacer UPDATE de SU fila (la policy decide filas, no columnas). Con su
   sesión y la API, un asesorado se escribía `profile.tier`, `payments`, `suspended`, `courtesy`, `proTrialUntil`,

@@ -2319,6 +2319,23 @@ function _barNum(v) {
 // («60» con barra de 15 → «75 kg con barra»). Pedido del PO el 19-oct: el rótulo «DISCOS» confundía;
 // eligió que la casilla diga KG como en todo lo demás y que el total se vea al escribir. PURA.
 // '' cuando no hay qué sumar: sin barra (o de 0), o sin un número anotado. Acepta la coma decimal.
+// v772 · SIN KILOS ESCRITOS SE GUARDA EL SUGERIDO. El peso sugerido era solo el texto gris de la casilla: si la persona no
+// tecleaba nada, la serie quedaba sin kilos (563 de 2.396 series de peso desde el 16-nov, 17 personas) y `progressionPlan` la
+// descarta (`kg > 0`): ni contaba para subir ni para el récord. Las repeticiones vacías sí se rellenaban. Dos funciones PURAS:
+//   · `kgSugeridoGris` = el número que la casilla muestra en gris (el del coach si lo puso, si no el sugerido, a 1 decimal);
+//   · `kgAGuardar` = lo que se guarda: null si la persona escribió algo (aunque sea 0: es suyo) o si no hay número gris;
+//     si no, ESE número como texto, en la misma unidad que la casilla (con barra, los mismos «discos» que muestra).
+function kgSugeridoGris(defaultKg, sug) {
+  const d = parseFloat(defaultKg);
+  if (defaultKg) return d > 0 ? d : null;
+  const s = parseFloat(sug);
+  return s > 0 ? Math.round(s * 10) / 10 : null;
+}
+function kgAGuardar(escrito, gris) {
+  if (escrito != null && String(escrito).trim() !== '') return null;
+  const n = parseFloat(gris);
+  return n > 0 ? String(n) : null;
+}
 function barTotalLabel(kg, bar) {
   const b = _barNum(bar);
   if (b == null || b <= 0) return '';
@@ -2851,7 +2868,12 @@ function progressionPlan(history, ex, opts) {
   const nSeries = Math.max(1, parseInt(ex && ex.sets) || 1);   // TODAS las series de trabajo del plan
   // «Seguidas» = con el MISMO peso: una sesión más pesada que la de hoy (antes de bajar) no cuenta como segunda.
   const mismoPeso = d => !!d && Math.max.apply(null, d.map(x => x.kg)) <= W + 1e-9;
-  const todasTope = d => { const a = d && mismoPeso(d) ? enPeso(d) : []; return a.length >= nSeries && a.every(x => x.reps >= rango.max); };
+  // v772 · UNA SERIE MÁS LIVIANA NO TRABA LA SUBIDA. Hasta v771 se exigían tantas series AL PESO MÁS ALTO como series del plan:
+  // una primera serie de aproximación o una última más pesada dejaba una menos y ni «dos seguidas» ni «+2 en la última» podían
+  // pasar (10 de 20 personas trabadas). Regla del dueño: la sesión cuenta si hizo TODAS las series del plan con kilos
+  // (`d.length >= nSeries`), como mucho UNA fue más liviana (`a.length >= nSeries-1`) y todas las del peso alto llegaron al tope.
+  const _minAlto = Math.max(1, nSeries - 1);
+  const todasTope = d => { const a = d && mismoPeso(d) ? enPeso(d) : []; return d && d.length >= nSeries && a.length >= _minAlto && a.every(x => x.reps >= rango.max); };
   const w0 = enPeso(D0);
   const hechas = w0.map(x => x.reps);
   const floja0 = Math.min.apply(null, hechas);
@@ -2863,7 +2885,8 @@ function progressionPlan(history, ex, opts) {
   // ── ¿SUBE? ──
   const dosSeguidas = todasTope(D0) && todasTope(D1);
   // +2 en la última serie: con TODAS las series hechas y las anteriores ya en el tope.
-  const pasaUltima = w0.length >= nSeries && w0[w0.length - 1].reps >= rango.max + PROG_RAISE_OVER_REPS
+  // v772 · con la misma tolerancia: todas las series del plan hechas y, de las del peso alto, la última con +2 y las demás en el tope.
+  const pasaUltima = D0.length >= nSeries && w0.length >= _minAlto && w0[w0.length - 1].reps >= rango.max + PROG_RAISE_OVER_REPS
     && w0.slice(0, -1).every(x => x.reps >= rango.max);
   if (dosSeguidas || pasaUltima) {
     const porque = dosSeguidas ? `Hiciste ${rango.max} en todas dos veces seguidas`
@@ -2927,6 +2950,11 @@ function progressionPlan(history, ex, opts) {
 
   // ── REPITE: mismo peso, +1 rep a la serie más floja, sin pasar el tope. ──
   if (floja0 >= rango.max) {
+    // v772 · si lo que traba NO es una sesión más (hubo más de una serie más liviana o faltaron series), el texto lo dice: «la
+    // próxima subes» sería mentira, porque aunque repita la sesión le seguiría faltando lo mismo.
+    if (!todasTope(D0)) {
+      return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · haz las ${nSeries} series con ${_kgTxt(W)} kg, todas en ${rango.max}, y ahí subes`, rango.max);
+    }
     return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · repite con todas las series en ${rango.max} y la próxima subes`, rango.max);
   }
   const meta = Math.max(rango.min, floja0 + 1);
@@ -15771,6 +15799,8 @@ if (typeof module !== 'undefined' && module.exports) {
     wuHechoConGuardado,
     wuPropiaSegura,
     wuElegirLista,
+    kgSugeridoGris,
+    kgAGuardar,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,

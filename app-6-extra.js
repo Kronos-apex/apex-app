@@ -1362,7 +1362,9 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
   // de 15 → «75 kg con barra». Si se le coló la barra al número, el total le sale raro y se da cuenta.
   // Sin barra elegida no hay total: la línea de arriba se la está preguntando.
   const B=(barSum!=null&&typeof barTotalLabel==='function')?{bar:barSum}:null;
-  return cell('kg','type="number" step="0.5" min="0"',ex.defaultKg||(gmSug?fmtMiles(gmSug):'kg'),g('kg'),'KG',false,B)+cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,false,B&&{});
+  // v772 · el número gris viaja en `data-sug` (crudo, sin separador de miles): `gmLogRow` lo guarda si la persona no escribe kilos.
+  const _gris=(typeof kgSugeridoGris==='function')?kgSugeridoGris(ex.defaultKg,gmSug):null;
+  return cell('kg','type="number" step="0.5" min="0"'+(_gris!=null?' data-sug="'+_gris+'"':''),ex.defaultKg||(gmSug?fmtMiles(gmSug):'kg'),g('kg'),'KG',false,B)+cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,false,B&&{});
 }
 
 // Registra los inputs (cualquier modalidad) de una serie del guiado y los bloquea.
@@ -1376,6 +1378,8 @@ function gmLogRow(ei, si){
   inps.forEach(inp=>{
     let v=inp.value;
     if(inp.dataset.field==='reps' && !v) v=String(gmRepsDefault(ex,ei,si).valor); // reps vacío → lo que hizo la última vez (v752: ya no el tope)
+    // v772 · kilos vacíos con un número gris → se guarda ESE número (la serie sin kilos no cuenta para subir ni para el récord).
+    if(inp.dataset.field==='kg'){ const _k=kgAGuardar(v,inp.dataset.sug); if(_k!=null){ v=_k; inp.value=_k; if(inp.dataset.bar!=null&&typeof gmBarTotal==='function') gmBarTotal(inp); } }
     setLog(GM.routine.id, ei, si, inp.dataset.field, v);
     inp.readOnly=true;
   });

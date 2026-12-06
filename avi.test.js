@@ -24850,7 +24850,7 @@ test('🔒 v714 · en el guiado: KG siempre, total solo con la barra ELEGIDA, y 
   const cells = e6.slice(e6.indexOf('function gmSetCellsHTML('), e6.indexOf('\nfunction ', e6.indexOf('function gmSetCellsHTML(') + 10));
   assert.ok(cells.length > 500, 'CONTROL: se recortó gmSetCellsHTML');
   assert.ok(!/DISCOS/.test(e6), '🔴 la casilla vuelve a decir DISCOS');
-  assert.ok(/cell\('kg','type="number" step="0\.5" min="0"',[^\n]*,g\('kg'\),'KG',false,B\)/.test(cells), '🔴 la casilla del peso con barra no dice KG o no lleva el total');
+  assert.ok(/cell\('kg','type="number" step="0\.5" min="0"'(?:\+\(_gris!=null\?' data-sug="'\+_gris\+'"':''\))?,[^\n]*,g\('kg'\),'KG',false,B\)/.test(cells), '🔴 la casilla del peso con barra no dice KG o no lleva el total');
   assert.ok(/<div class="gm-bar-total">\$\{esc\(barTotalLabel\(val,B\.bar\)\)\}<\/div>/.test(cells), '🔴 el total no se pinta debajo de la casilla (o sin esc)');
   assert.ok(/;gmBarTotal\(this\)/.test(cells), '🔴 el total no se reescribe al teclear');
   // El total solo con la barra ELEGIDA: sin elegir, la línea de arriba se la está preguntando.
@@ -29889,6 +29889,121 @@ test('🔴 v771 · candado 5: la manija ≡ solo arrastra con presión larga si 
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const regla = (css.match(/\.wu-handle\{[^}]*\}/) || [''])[0];
   assert.ok(/touch-action:pan-y/.test(regla) && !/touch-action:none/.test(regla), '🔴 la manija vuelve a comerse el scroll (touch-action)');
+});
+
+// ══════════════════════════════════════════════════════
+// v772 · Que el peso suba cuando toca
+// ══════════════════════════════════════════════════════
+// Sesión con series de pesos distintos: [{kg, reps}, …] en el orden en que se hicieron, una por semana.
+const _hm = (sesiones, id) => sesiones.map((sets, i) => ({
+  date: new Date(Date.UTC(2026, 8, 1 + i * 7, 15)).toISOString(),
+  exercises: [{ id: id || 'e1', name: 'Ejercicio', sets: sets.map(x => ({ kg: String(x.kg), reps: String(x.reps), done: true })) }],
+}));
+
+test('🔴 v772 · una serie más LIVIANA no traba la subida: con todas las series hechas y las del peso alto en el tope, sube; con dos livianas o una serie de menos, repite', () => {
+  const L = { kg: 40, reps: 12 }, A12 = { kg: 50, reps: 12 };
+  // Plan de 4 series (rango 8-12). Primera serie liviana + 3 al peso alto, DOS sesiones seguidas → sube (antes quedaba 3 < 4 series y repetía).
+  const una = [[L, A12, A12, A12], [L, A12, A12, A12]];
+  const sube = progressionPlan(_hm(una), _EX_BARRA);
+  assert.strictEqual(sube.estado, 'sube', '🔴 una primera serie más liviana sigue trabando la subida');
+  assert.strictEqual(sube.kg, 52.5);
+  assert.match(sube.texto, /dos veces seguidas/);
+  // Con una sola sesión así NO sube (sigue siendo «dos seguidas»).
+  assert.strictEqual(progressionPlan(_hm(una.slice(0, 1)), _EX_BARRA).estado, 'repite', 'una sola sesión no sube');
+  // La liviana puede ir en cualquier puesto (también la última).
+  assert.strictEqual(progressionPlan(_hm([[A12, A12, A12, L], [A12, A12, A12, L]]), _EX_BARRA).estado, 'sube');
+  // DOS livianas → repite, y el texto dice qué falta (no «la próxima subes»).
+  const dos = progressionPlan(_hm([[L, L, A12, A12], [L, L, A12, A12]]), _EX_BARRA);
+  assert.strictEqual(dos.estado, 'repite', '🔴 con dos series livianas subió');
+  assert.strictEqual(dos.kg, 50);
+  assert.match(dos.texto, /haz las 4 series con 50 kg/, '🔴 el texto no dice qué trabó la subida');
+  assert.ok(!/la próxima subes/.test(dos.texto), '🔴 el texto promete «la próxima subes» cuando repetir la sesión no lo arregla');
+  // UNA serie de menos (3 hechas de 4) → repite, aunque las 3 estén en el tope.
+  const menos = progressionPlan(_hm([[A12, A12, A12], [A12, A12, A12]]), _EX_BARRA);
+  assert.strictEqual(menos.estado, 'repite', '🔴 con una serie de menos subió');
+  assert.match(menos.texto, /haz las 4 series con 50 kg/);
+  // Una liviana Y una de menos (4 series planeadas, 3 hechas con una liviana) → repite.
+  assert.strictEqual(progressionPlan(_hm([[L, A12, A12], [L, A12, A12]]), _EX_BARRA).estado, 'repite');
+  // Las del peso alto tienen que llegar al TOPE: una a 11 aunque haya solo una liviana → repite.
+  assert.strictEqual(progressionPlan(_hm([[L, A12, A12, { kg: 50, reps: 11 }], [L, A12, A12, A12]]), _EX_BARRA).estado, 'repite');
+  // CONTROL: la regla de v752 intacta — todas al peso alto, dos seguidas → sube; una sola sesión completa → «la próxima subes» (el texto de siempre).
+  assert.strictEqual(progressionPlan(_hm([[A12, A12, A12, A12], [A12, A12, A12, A12]]), _EX_BARRA).estado, 'sube');
+  const una1 = progressionPlan(_hm([[A12, A12, A12, A12]]), _EX_BARRA);
+  assert.strictEqual(una1.estado, 'repite');
+  assert.match(una1.texto, /repite con todas las series en 12 y la próxima subes/, 'CONTROL · con la sesión completa el texto sigue siendo el de v752');
+});
+
+test('🔴 v772 · «+2 en la última serie» con la misma tolerancia: una liviana no la traba; dos livianas o una serie de menos, sí', () => {
+  const L = { kg: 40, reps: 12 }, A12 = { kg: 50, reps: 12 }, A14 = { kg: 50, reps: 14 };
+  const pasa = progressionPlan(_hm([[L, A12, A12, A14]]), _EX_BARRA);
+  assert.strictEqual(pasa.estado, 'sube', '🔴 la primera serie liviana traba el +2 de la última');
+  assert.strictEqual(pasa.kg, 52.5);
+  assert.match(pasa.texto, /pasó el tope de 12/);
+  assert.strictEqual(progressionPlan(_hm([[L, L, A12, A14]]), _EX_BARRA).estado, 'repite', '🔴 con dos series livianas subió por el +2');
+  assert.strictEqual(progressionPlan(_hm([[A12, A12, A14]]), _EX_BARRA).estado, 'repite', '🔴 con una serie de menos subió por el +2');
+  // CONTROL: el +2 sigue pidiendo que las demás del peso alto estén en el tope.
+  assert.strictEqual(progressionPlan(_hm([[L, { kg: 50, reps: 11 }, A12, A14]]), _EX_BARRA).estado, 'repite');
+  assert.strictEqual(progressionPlan(_hm([[A12, A12, A12, { kg: 50, reps: 13 }]]), _EX_BARRA).estado, 'repite', 'CONTROL · +1 no basta, como en v752');
+  // El dolor sigue frenando la subida (v752) también con una serie liviana.
+  const hs = _hm([[L, A12, A12, A12], [L, A12, A12, A12]]); hs[1].mood = 'dolor';
+  assert.strictEqual(progressionPlan(hs, _EX_BARRA).estado, 'repite', 'CONTROL · la molestia sigue frenando');
+});
+
+test('🔴 v772 · «kgAGuardar»: sin kilos escritos se guarda EXACTAMENTE el número gris de la casilla, y solo entonces', () => {
+  assert.strictEqual(core.kgAGuardar('', '52.5'), '52.5', '🔴 casilla vacía con sugerido: no se guardó el sugerido');
+  assert.strictEqual(core.kgAGuardar('   ', '40'), '40', 'espacios cuentan como vacío');
+  assert.strictEqual(core.kgAGuardar(null, 30), '30');
+  assert.strictEqual(core.kgAGuardar(undefined, '27.5'), '27.5');
+  assert.strictEqual(core.kgAGuardar('', 1250), '1250', 'sin separador de miles: el número tal cual, no «1.250»');
+  assert.strictEqual(core.kgAGuardar('', '52.5'), '52.5');
+  // El número gris: el del coach manda; si no, el sugerido a 1 decimal (lo que `fmtMiles` pinta); nada si no hay.
+  assert.strictEqual(core.kgSugeridoGris('', 52.549), 52.5, '🔴 el gris no es el sugerido a 1 decimal');
+  assert.strictEqual(core.kgSugeridoGris('22.5', 52.5), 22.5, '🔴 el peso por defecto del coach pierde frente al sugerido (en la casilla gana el del coach)');
+  assert.strictEqual(core.kgSugeridoGris(undefined, null), null);
+  assert.strictEqual(core.kgSugeridoGris('', 0), null);
+  assert.strictEqual(core.kgSugeridoGris('abc', 52.5), null, 'un texto en vez de número no se vuelve el sugerido: la casilla muestra ese texto');
+  assert.strictEqual(core.kgAGuardar('', core.kgSugeridoGris('', 52.549)), '52.5');
+  assert.strictEqual(core.kgAGuardar('60', '52.5'), null, '🔴 si la persona escribió kilos NO se pisan');
+  assert.strictEqual(core.kgAGuardar('0', '52.5'), null, 'un 0 escrito es suyo: no se pisa');
+  assert.strictEqual(core.kgAGuardar('', ''), null, 'sin número gris no se inventa');
+  assert.strictEqual(core.kgAGuardar('', 'kg'), null, 'el «kg» gris de una casilla sin sugerido no es un número');
+  assert.strictEqual(core.kgAGuardar('', 'lastre'), null);
+  assert.strictEqual(core.kgAGuardar('', 0), null);
+  assert.strictEqual(core.kgAGuardar('', -5), null);
+  assert.strictEqual(core.kgAGuardar('', undefined), null);
+  assert.strictEqual(core.kgAGuardar('', '~25'), null, 'la aproximación «~» de calentamiento/dropset no es un peso sugerido');
+});
+
+test('🔴 v772 · el guiado guarda el sugerido al anotar la serie: la casilla lleva el número en `data-sug`, gmLogRow lo usa y lo muestra', () => {
+  const fs = require('fs'), path = require('path');
+  const a6raw = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  const tomar = (n, t) => { const i = t.indexOf('function ' + n + '('); assert.ok(i > 0, `no encontré ${n}`); return t.slice(i, t.indexOf('\n}', i) + 2); };
+  // gmLogRow EJECUTADO con una fila de juguete: la casilla de kilos vacía + data-sug, y la de reps con su valor.
+  const mk = (field, value, dataset) => ({ dataset: Object.assign({ field }, dataset || {}), value, readOnly: false });
+  const caso = (kgValue, sug) => {
+    const kg = mk('kg', kgValue, sug != null ? { sug: String(sug) } : {}), reps = mk('reps', '10');
+    const guardado = {};
+    const f = new Function('core', 'GM', 'document', 'setLog', 'gmRepsDefault', 'exTrack', 'gmLogCardio', 'gmBarTotal',
+      'const kgAGuardar = core.kgAGuardar;\n' + tomar('gmLogRow', a6raw) + '\nreturn gmLogRow;')(
+      core, { exercises: [{ id: 'e1' }], routine: { id: 'r1' } },
+      { getElementById: () => ({ querySelectorAll: () => [kg, reps] }) },
+      (rid, ei, si, campo, v) => { guardado[campo] = v; }, () => ({ valor: '10' }), () => 'peso_reps', () => {}, () => {});
+    f(0, 0);
+    return { guardado, kg };
+  };
+  const a = caso('', '52.5');
+  assert.strictEqual(a.guardado.kg, '52.5', '🔴 la serie se guardó sin kilos con un sugerido en gris');
+  assert.strictEqual(a.kg.value, '52.5', 'la casilla muestra lo que se guardó');
+  assert.strictEqual(caso('60', '52.5').guardado.kg, '60', '🔴 se pisaron los kilos que la persona escribió');
+  assert.strictEqual(caso('', null).guardado.kg, '', 'sin sugerido y sin kilos queda vacío, como siempre (no se inventa)');
+  // La casilla de kilos del guiado lleva el número crudo (sin formato de miles) en `data-sug`; la de reps y la del cardio, no.
+  const a6 = sinComentarios(a6raw);
+  const celdas = tomar('gmSetCellsHTML', a6);
+  assert.ok(/data-sug="\$\{/.test(celdas) || /data-sug=/.test(celdas), '🔴 la casilla de kilos no lleva el sugerido en data-sug');
+  assert.ok(/kgSugeridoGris\(ex\.defaultKg,gmSug\)/.test(celdas), '🔴 el número gris no sale de la misma fuente que el placeholder');
+  assert.ok(/kgAGuardar\(/.test(tomar('gmLogRow', a6)), '🔴 gmLogRow no usa la regla pura');
+  // Las filas auxiliares (calentamiento/dropset) NO guardan el sugerido: su número es una aproximación («~») y no entran a la progresión.
+  assert.ok(!/kgAGuardar/.test(tomar('gmToggleAux', a6)), 'las filas de calentamiento/dropset no deben guardar un sugerido aproximado');
 });
 
 // ══════════════════════════════════════════════════════
