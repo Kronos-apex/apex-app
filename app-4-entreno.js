@@ -1774,7 +1774,25 @@ function renderTrialEndBand(client){
   el.innerHTML='<div class="gband gband-soft">'
     +'<div class="gband-t">'+esc(t)+'</div>'
     +'<div class="gband-s">Después sigues entrenando gratis: <b>tus rutinas y todo tu historial se quedan</b>. '
-      +'Lo que queda en pausa son las gráficas de progreso, las medidas, las fotos y tu plan de comida.</div>'
+      +'Lo que queda en pausa son tus récords, las gráficas de progreso, las medidas, las fotos y tu plan de comida.</div>'
+    +'<button class="gband-b" onclick="abrirPlanWhatsApp(\'pro\')">Seguir con AVI PRO</button>'
+    +'</div>';
+  return true;
+}
+// ── v770 · Y CUANDO YA TERMINÓ ───────────────────────────────────────────────────────────────────
+// Al vencer, la banda de arriba se apaga (`proTrialDaysLeft` da null) y la de «Estás en AVI FREE» no es para
+// un Libre (exige `clientIsChargeable`). Sin esta, la persona encontraba récords, gráficas y comida con
+// candado sin una palabra (auditoría R23). Dos semanas después de terminar ya no sale: los candados se
+// explican solos. 🔒 Sin cifras, como sus hermanas.
+function renderTrialOverBand(client){
+  const el=document.getElementById('cn-grace'); if(!el||typeof proTrialEndedDays!=='function')return false;
+  const d=proTrialEndedDays(client);
+  if(d==null||d>=PRO_TRIAL_OVER_BAND_DAYS)return false;
+  const t = d===0 ? 'Hoy terminó tu mes de AVI PRO' : 'Terminó tu mes de AVI PRO';
+  el.innerHTML='<div class="gband gband-soft">'
+    +'<div class="gband-t">'+esc(t)+'</div>'
+    +'<div class="gband-s">Ahora estás en AVI FREE: <b>tus rutinas y todo tu historial siguen aquí</b> y puedes seguir entrenando. '
+      +'Quedan en pausa tus récords, las gráficas de progreso, las medidas, las fotos y tu plan de comida.</div>'
     +'<button class="gband-b" onclick="abrirPlanWhatsApp(\'pro\')">Seguir con AVI PRO</button>'
     +'</div>';
   return true;
@@ -1824,7 +1842,7 @@ function renderLapsedBand(client){
     +'<div class="gband-t">Estás en AVI FREE</div>'
     +'<div class="gband-s">Tu plan venció hace <b>'+esc(String(d))+(d===1?' día':' días')+'</b>, así que volviste al plan gratis. '
       +'<b>No perdiste nada:</b> tus rutinas y todo tu historial de entrenamientos siguen aquí, y puedes seguir entrenando. '
-      +'Mientras tanto quedan en pausa las gráficas de progreso, las medidas, las fotos y tu plan de comida.</div>'
+      +'Mientras tanto quedan en pausa tus récords, las gráficas de progreso, las medidas, las fotos y tu plan de comida.</div>'
     +_gbandBoton(client)
     +'</div>';
   return true;
@@ -1836,6 +1854,7 @@ function renderGraceBand(client){
   if(!client || typeof MS==='undefined' || !clientIsChargeable(client) || MS.getStatus(client)!=='grace'){
     if(typeof renderLapsedBand==='function' && renderLapsedBand(client))return;   // guard caché vieja
     if(renderTrialEndBand(client))return;
+    if(renderTrialOverBand(client))return;
     renderRenewBand(client); return;
   }
   const d=MS.daysOverdue(client);

@@ -28671,7 +28671,8 @@ testPesado('v756b · C · el reporte «Mensualidades de <mes>» no lleva supleme
 // v756 (2ª parte) · BLOQUE D — el Inicio limpio (cifras · Pendientes · Tienda · Prioritarios)
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 test('v756b · D · Pendientes: el orden de urgencia, las 3 de arriba, «Ver N más» y que no se pierda ninguno', () => {
-  assert.deepStrictEqual(core.COACH_NOTICE_PRIORITY, ['await', 'dolor', 'vence', 'nuevas', 'descarga', 'pulso']);
+  // v770: «prueba» (su mes de AVI PRO termina o terminó) entra después de los cobros y antes de las cuentas nuevas.
+  assert.deepStrictEqual(core.COACH_NOTICE_PRIORITY, ['await', 'dolor', 'vence', 'prueba', 'nuevas', 'descarga', 'pulso']);
   assert.strictEqual(core.COACH_MAX_NOTICES, 3, 'el tope es 3 (decisión del dueño: «muestra 3 y Ver más»)');
   const now = Date.UTC(2026, 10, 23, 15, 0);
   const d = {
@@ -29626,6 +29627,113 @@ test('🔴 v765 · cerrar sesión ya no está en las barras de arriba y pide DOS
   assert.strictEqual(s.rastro.salio, 1, 'CONTROL · sin botón, ajustesSalir sale directo');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(/\.aj-accion\.armed,\.sbout\.armed\{background:var\(--rdl\)\}/.test(css), '🔴 el botón armado no se tiñe: el segundo toque no se distingue');
+});
+
+// ══════════════════════════════════════════════════════
+// v770 · EL FINAL DEL MES DE AVI PRO (auditoría R23, 5-dic)
+// ══════════════════════════════════════════════════════
+test('🔴 v770 · proTrialEndedDays: null en la prueba, 0 el día que termina, días de calendario en Colombia', () => {
+  const u = { id: 'u1', tier: 'libre', proTrialUntil: '2026-12-09T01:30:00Z' };   // 8-dic, 8:30 p. m. en Bogotá
+  assert.strictEqual(core.proTrialEndedDays(u, Date.parse('2026-12-09T01:00:00Z')), null, 'media hora antes sigue en su mes');
+  assert.strictEqual(core.proTrialEndedDays(u, Date.parse('2026-12-09T01:30:00Z')), 0, '🔴 el minuto en que termina no dice nada');
+  assert.strictEqual(core.proTrialEndedDays(u, Date.parse('2026-12-09T04:59:00Z')), 0, 'a las 11:59 p. m. del 8 en Bogotá todavía es «hoy»');
+  assert.strictEqual(core.proTrialEndedDays(u, Date.parse('2026-12-09T05:00:00Z')), 1, 'la medianoche de Bogotá cambia el día');
+  assert.strictEqual(core.proTrialEndedDays(u, Date.parse('2026-12-22T15:00:00Z')), 14);
+  assert.strictEqual(core.proTrialEndedDays(Object.assign({}, u, { tier: 'app' }), Date.parse('2026-12-10T15:00:00Z')), null, 'el coach la subió de plan: ya no es «terminó su prueba»');
+  assert.strictEqual(core.proTrialEndedDays({ id: 'x', tier: 'libre' }, Date.parse('2026-12-10T15:00:00Z')), null, 'Libre de siempre, sin prueba');
+  assert.strictEqual(core.proTrialEndedDays({ id: 'x', tier: 'libre', proTrialUntil: 'basura' }), null);
+  assert.strictEqual(core.proTrialEndedDays(null), null);
+  // CONTROL: donde termina la prueba empieza «terminó», sin hueco ni solape.
+  const fin = Date.parse(u.proTrialUntil);
+  assert.strictEqual(core.proTrialActive(u, fin - 1), true); assert.strictEqual(core.proTrialEndedDays(u, fin - 1), null);
+  assert.strictEqual(core.proTrialActive(u, fin), false); assert.strictEqual(core.proTrialEndedDays(u, fin), 0);
+});
+
+test('🔴 v770 · proTrialCoachList: de 3 días antes a 7 después, primero quien más entrenó, y sale al abrirla', () => {
+  const now = Date.parse('2026-12-09T15:00:00Z');   // 9-dic, 10 a. m. en Bogotá
+  const C = [
+    { id: 'a', name: 'Ana', tier: 'libre', proTrialUntil: '2026-12-09T01:30:00Z' },    // terminó ayer (8-dic)
+    { id: 'b', name: 'Beto', tier: 'libre', proTrialUntil: '2026-12-09T01:30:00Z' },   // terminó ayer y entrena
+    { id: 'c', name: 'Caro', tier: 'libre', proTrialUntil: '2026-12-12T16:00:00Z' },   // termina en 3 días
+    { id: 'd', name: 'Dani', tier: 'libre', proTrialUntil: '2026-12-13T16:00:00Z' },   // en 4: todavía no
+    { id: 'e', name: 'Eva', tier: 'libre', proTrialUntil: '2026-12-02T16:00:00Z' },    // hace 7 días: último día en la lista
+    { id: 'f', name: 'Fer', tier: 'libre', proTrialUntil: '2026-12-01T16:00:00Z' },    // hace 8: ya salió
+    { id: 'g', name: 'Gabi', tier: 'premium', proTrialUntil: null },                     // el coach la subió de plan
+    { id: 'h', name: 'Hugo', tier: 'libre' },                                            // Libre de siempre
+    { id: core.SELF_CLIENT_ID, name: 'Coach', tier: 'libre', proTrialUntil: '2026-12-09T01:30:00Z' },
+  ];
+  const H = { b: [{ doneSets: 12 }, { doneSets: 9 }, { doneSets: 0 }], a: [{ doneSets: 0 }] };
+  const l = core.proTrialCoachList(C, H, {}, now);
+  assert.deepStrictEqual(l.map(x => x.id), ['b', 'e', 'a', 'c'], '🔴 ventana u orden mal: ' + l.map(x => x.id).join(','));
+  assert.strictEqual(core.proTrialCoachTxt(l[0]), 'Beto · su mes PRO terminó ayer · entrenó 2 veces');
+  assert.strictEqual(core.proTrialCoachTxt(l[1]), 'Eva · su mes PRO terminó hace 7 días · no ha entrenado');
+  assert.strictEqual(core.proTrialCoachTxt(l[3]), 'Caro · su mes PRO termina en 3 días · no ha entrenado');
+  assert.strictEqual(core.proTrialCoachTxt({ name: 'Iris', ya: false, dias: 0, sesiones: 1 }), 'Iris · su mes PRO termina hoy · entrenó 1 vez');
+  assert.strictEqual(core.proTrialCoachTxt({ name: 'Iris', ya: true, dias: 0, sesiones: 0 }), 'Iris · su mes PRO terminó hoy · no ha entrenado');
+  // Abrirla o escribirle la saca; la clave lleva la fecha, así que una prueba NUEVA vuelve a avisar.
+  assert.ok(!core.proTrialCoachList(C, H, { 'b|2026-12-09T01:30:00Z': '2026-12-09T15:00:00Z' }, now).some(x => x.id === 'b'), '🔴 la abrió y sigue en Pendientes');
+  assert.ok(core.proTrialCoachList(C, H, { 'b|2026-11-01T00:00:00Z': '2026-11-01T15:00:00Z' }, now).some(x => x.id === 'b'), '🔴 lo visto de una prueba vieja calla la nueva');
+  assert.deepStrictEqual(core.proTrialCoachList(C, H, {}, NaN), []);
+});
+
+test('🔴 v770 · Pendientes: la fila del fin del mes va después de los cobros, con SU WhatsApp (no el del cobro)', () => {
+  const now = Date.parse('2026-12-09T15:00:00Z');
+  const prueba = core.proTrialCoachList([{ id: 'b', name: 'Beto', tier: 'libre', proTrialUntil: '2026-12-09T01:30:00Z' }], { b: [{ doneSets: 5 }] }, {}, now);
+  const items = core.coachPendientesLista({ now, prueba, nuevas: [{ id: 'n1', name: 'Nora', when: 'hoy' }] });
+  const p = items.find(x => x.cat === 'prueba');
+  assert.ok(p, '🔴 el fin del mes no llega a Pendientes');
+  assert.strictEqual(p.texto, 'Beto · su mes PRO terminó ayer · entrenó 1 vez');
+  assert.strictEqual(p.nivel, 'ambar');
+  assert.deepStrictEqual(p.accion, { t: 'prueba', id: 'b', key: 'b|2026-12-09T01:30:00Z' });
+  assert.strictEqual(p.waPrueba, 'b');
+  assert.ok(!p.wa, '🔴 su WhatsApp mandaría el mensaje del COBRO («tu plan vence…»)');
+  const plan = core.coachPendientesPlan(items);
+  assert.ok(plan.visibles.indexOf(p) >= 0 && plan.visibles.indexOf(p) < plan.visibles.findIndex(x => x.cat === 'nuevas'), 'va antes que las cuentas nuevas');
+  const fs = require('fs'), path = require('path');
+  const a2 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
+  assert.ok(a2.includes(`onclick="whatsappTrialEnd('\${esc(it.waPrueba)}')">WhatsApp</button>`), '🔴 la fila no pinta su botón de WhatsApp');
+  assert.ok(a2.includes(`else if(a.t==='prueba'&&typeof trialEndOpen==='function')trialEndOpen(a.id);`), '🔴 tocar la fila no hace nada');
+  assert.ok(a2.includes('proTrialCoachList(DB.clients,DB.history,_trialSeen(),now)'), '🔴 los Pendientes no piden la lista');
+  const a3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
+  const op = a3.slice(a3.indexOf('function trialEndOpen('), a3.indexOf('\nfunction ', a3.indexOf('function trialEndOpen(') + 10));
+  assert.ok(/trialEndMarkSeen\(id\)/.test(op) && /openDetail\(id\)/.test(op) && /renderPendientes\(\)/.test(op), '🔴 abrirla no la saca de Pendientes o no abre su ficha');
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const w = a6.slice(a6.indexOf('function whatsappTrialEnd('), a6.indexOf('\nfunction ', a6.indexOf('function whatsappTrialEnd(') + 10));
+  assert.ok(/proTrialWaMsg\(c,/.test(w) && /trialEndMarkSeen\(id\)/.test(w), '🔴 el WhatsApp no usa el texto del fin del mes o no la saca de Pendientes');
+});
+
+test('🔒 v770 · el WhatsApp del fin del mes: sin cifras, su primer nombre y lo que de verdad queda en pausa', () => {
+  const now = Date.parse('2026-12-09T15:00:00Z');
+  const c = { id: 'b', name: 'Beto Ruiz', tier: 'libre', proTrialUntil: '2026-12-09T01:30:00Z' };
+  const m = core.proTrialWaMsg(c, core.proTrialCoachList([c], { b: [{ doneSets: 3 }, { doneSets: 4 }] }, {}, now)[0]);
+  assert.ok(/^Hola Beto 👋 Ya llevas 2 entrenamientos/.test(m), m);
+  assert.ok(/Terminó tu mes de AVI PRO gratis/.test(m) && /récords/.test(m) && /plan de comida/.test(m) && /historial siguen/.test(m), m);
+  const antes = core.proTrialWaMsg(c, core.proTrialCoachList([c], {}, {}, Date.parse('2026-12-07T15:00:00Z'))[0]);
+  assert.ok(/^Hola Beto 👋 Tu mes de AVI PRO gratis termina mañana\./.test(antes), antes);
+  assert.ok(/^Hola 👋 Terminó tu mes/.test(core.proTrialWaMsg({}, null)), 'sin nombre ni fila: se dice terminado y sin «Hola ,»');
+  for (const t of [m, antes]) assert.ok(!/\$|\d{2,}\.\d{3}|COP|precio/i.test(t), '🔒 el mensaje lleva cifras: ' + t);
+});
+
+test('🔴 v770 · la persona: «Terminó tu mes de AVI PRO» sale al vencer y dos semanas; todas las bandas nombran los récords', () => {
+  const fs = require('fs'), path = require('path');
+  const e4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const cuerpo = firma => { const i = e4.indexOf(firma); assert.ok(i >= 0, 'no está ' + firma); return e4.slice(i, e4.indexOf('\nfunction ', i + 10)); };
+  const g = cuerpo('function renderGraceBand(');
+  const iEnd = g.indexOf('renderTrialEndBand(client)'), iOver = g.indexOf('renderTrialOverBand(client)'), iRen = g.indexOf('renderRenewBand(client)');
+  assert.ok(iEnd > 0 && iOver > iEnd && iOver < iRen, '🔴 la banda de «terminó» no se pinta, o se pinta después de la de renovar');
+  const b = cuerpo('function renderTrialOverBand(');
+  assert.ok(/d==null\|\|d>=PRO_TRIAL_OVER_BAND_DAYS\)return false/.test(b), '🔴 la banda sale para siempre o a quien no tuvo prueba');
+  assert.ok(/esc\(t\)/.test(b) && /abrirPlanWhatsApp\(\\'pro\\'\)/.test(b), 'sin esc() o sin el botón de seguir con AVI PRO');
+  assert.ok(!/\$|COP/.test(b), '🔒 la banda lleva cifras');
+  for (const f of ['function renderTrialEndBand(', 'function renderTrialOverBand(', 'function renderLapsedBand(']) {
+    assert.ok(/en pausa (son )?tus récords, las gráficas de progreso/.test(cuerpo(f)), '🔴 ' + f + ' no dice que los récords quedan en pausa');
+  }
+  assert.ok(/premiumLockHTML\('Tus récords \(PRs\)'/.test(e4), 'CONTROL: los récords de verdad tienen candado');
+  assert.strictEqual(core.PRO_TRIAL_OVER_BAND_DAYS, 14);
+  const e3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
+  const i = e3.indexOf('function planControlHTML(');
+  const pc = e3.slice(i, e3.indexOf('\nfunction ', i + 10));
+  assert.ok(/proTrialEndedDays\(c\)!=null/.test(pc) && /terminó el \$\{esc\(proTrialEndLabel\(c\)\)\}/.test(pc), '🔴 la ficha del coach no dice que su mes terminó');
 });
 
 // ══════════════════════════════════════════════════════

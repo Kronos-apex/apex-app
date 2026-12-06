@@ -3476,6 +3476,20 @@ function whatsappReminder(id){
     const nota=waPhoneNote(c.phone); if(nota)toast('📲 '+nota+' Elige el contacto en WhatsApp.');
   }
 }
+// v770 · El WhatsApp de la fila «su mes PRO termina/terminó» de Pendientes. El texto sale de avi-core
+// (`proTrialWaMsg`, sin cifras); escribirle cuenta como atenderla y la fila sale de Pendientes.
+function whatsappTrialEnd(id){
+  const c=DB.clients.find(x=>x.id===id); if(!c||typeof proTrialWaMsg!=='function')return;
+  const fila=(typeof proTrialCoachList==='function')?proTrialCoachList([c],DB.history,{},Date.now())[0]:null;
+  const msg=proTrialWaMsg(c,fila||null);
+  const phone=waPhone(c.phone);
+  window.open(phone?`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`:`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank');
+  if(!phone&&typeof waPhoneNote==='function'&&typeof toast==='function'){
+    const nota=waPhoneNote(c.phone); if(nota)toast('📲 '+nota+' Elige el contacto en WhatsApp.');
+  }
+  if(typeof trialEndMarkSeen==='function')trialEndMarkSeen(id);
+  if(typeof renderPendientes==='function')renderPendientes();
+}
 
 // Empujón de entrenamiento por WhatsApp (adherencia, no pago). Mensaje cálido según
 // si nunca entrenó o si dejó de venir. Ver vista de adherencia (banner del home).

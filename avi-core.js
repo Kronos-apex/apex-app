@@ -7531,6 +7531,72 @@ function proTrialEndLabel(client) {
   return d.getUTCDate() + ' de ' + SHARE_MESES[d.getUTCMonth()];
 }
 
+// ── v770 · CUANDO EL MES DE AVI PRO YA TERMINÓ ───────────────────────────────────────────────────
+// Auditoría R23 (5-dic), medido en producción: 13 cuentas en su mes, 8 terminan el MISMO día (8-dic,
+// 8:30 p. m. en Bogotá) porque el mes se regaló de una vez al salir v734. Al vencer, `proTrialDaysLeft`
+// da null y la banda de los últimos días se apaga; la de «Estás en AVI FREE» exige `clientIsChargeable`,
+// que un Libre no cumple. Resultado: récords, gráficas y comida con candado SIN UNA PALABRA (lo que
+// v564 prohíbe: «parece que la app se dañó») y el coach sin enterarse de quién terminó.
+// Días desde que TERMINÓ, por día de calendario en Colombia: 0 = terminó hoy. null = no tuvo prueba,
+// sigue en ella o ya no es Libre (el coach la subió de plan: `setClientPlan` borra la fecha). PURA.
+const PRO_TRIAL_OVER_BAND_DAYS = 14;   // la banda «Terminó tu mes» se ve dos semanas; después los candados se explican solos
+const PRO_TRIAL_COACH_BEFORE = 3;      // en Pendientes desde 3 días antes de terminar…
+const PRO_TRIAL_COACH_AFTER = 7;       // …hasta 7 días después (como las cuentas nuevas, v732)
+function _proTrialDia(ms) { return Math.floor((ms - 5 * 3600e3) / 864e5); }
+function proTrialEndedDays(client, now) {
+  if (!client || client.tier !== 'libre' || !client.proTrialUntil) return null;
+  const fin = Date.parse(client.proTrialUntil);
+  if (!isFinite(fin)) return null;
+  const t = now != null ? new Date(now).getTime() : Date.now();
+  if (t < fin) return null;
+  return Math.max(0, _proTrialDia(t) - _proTrialDia(fin));
+}
+// Quién termina (o terminó) su mes, para los Pendientes del coach: de 3 días antes a 7 después, y solo
+// hasta que la abre o le escribe (`seen` = {'id|fecha': cuándo}, LOCAL, como las cuentas nuevas). La
+// clave lleva la fecha: si el coach le diera otra prueba, el nuevo final vuelve a avisar. Primero quien
+// más entrenó: son las que de verdad pueden pasar a pagar. PURA.
+function proTrialCoachList(clients, history, seen, now) {
+  const t = now != null ? new Date(now).getTime() : Date.now();
+  if (!isFinite(t)) return [];
+  const vistos = (seen && typeof seen === 'object') ? seen : {};
+  const out = [];
+  (clients || []).forEach(c => {
+    if (!c || isSelfClient(c) || c.tier !== 'libre' || !c.proTrialUntil) return;
+    const fin = Date.parse(c.proTrialUntil);
+    if (!isFinite(fin)) return;
+    const key = c.id + '|' + c.proTrialUntil;
+    if (vistos[key]) return;
+    const ya = t >= fin, dd = _proTrialDia(fin) - _proTrialDia(t);
+    if (ya ? -dd > PRO_TRIAL_COACH_AFTER : dd > PRO_TRIAL_COACH_BEFORE) return;
+    const ses = ((history && history[c.id]) || []).filter(s => s && (s.doneSets || 0) > 0).length;
+    out.push({ id: c.id, name: c.name || '', finMs: fin, ya, dias: Math.abs(dd), sesiones: ses, key });
+  });
+  return out.sort((a, b) => (b.sesiones - a.sesiones) || (a.finMs - b.finMs) || String(a.name).localeCompare(String(b.name)));
+}
+function _proTrialCuando(x) {
+  if (x.ya) return x.dias === 0 ? 'terminó hoy' : x.dias === 1 ? 'terminó ayer' : 'terminó hace ' + x.dias + ' días';
+  return x.dias === 0 ? 'termina hoy' : x.dias === 1 ? 'termina mañana' : 'termina en ' + x.dias + ' días';
+}
+// La fila de Pendientes: «Ana · su mes PRO terminó ayer · entrenó 17 veces». PURA.
+function proTrialCoachTxt(x) {
+  if (!x) return '';
+  const ent = x.sesiones > 0 ? 'entrenó ' + x.sesiones + (x.sesiones === 1 ? ' vez' : ' veces') : 'no ha entrenado';
+  return (x.name || 'Sin nombre') + ' · su mes PRO ' + _proTrialCuando(x) + ' · ' + ent;
+}
+// El WhatsApp que el coach le manda. 🔒 Sin cifras (el precio lo habla él, igual que en las bandas) y
+// sin prometer nada que la app no haga: qué conserva, qué quedó en pausa y que él le cuenta cómo seguir.
+// `x` = su fila de `proTrialCoachList` (o null si ya salió de la ventana: se dice como terminada). PURA.
+function proTrialWaMsg(client, x) {
+  const nombre = String((client && client.name) || '').trim().split(/\s+/)[0] || '';
+  const hola = 'Hola' + (nombre ? ' ' + nombre : '') + ' 👋 ';
+  const ses = x && x.sesiones > 0 ? x.sesiones : 0;
+  const vas = ses ? 'Ya llevas ' + ses + (ses === 1 ? ' entrenamiento' : ' entrenamientos') + ' en la app, ¡vas muy bien! ' : '';
+  if (x && !x.ya) {
+    return hola + vas + 'Tu mes de AVI PRO gratis ' + _proTrialCuando(x) + '. Si quieres seguir con tus récords, tus gráficas de progreso y tu plan de comida, te cuento cómo seguir con AVI PRO 💪';
+  }
+  return hola + vas + 'Terminó tu mes de AVI PRO gratis. Tus rutinas y tu historial siguen en la app y puedes seguir entrenando gratis. Si quieres recuperar tus récords, tus gráficas de progreso y tu plan de comida, te cuento cómo seguir con AVI PRO 💪';
+}
+
 // ── Niveles de acceso (3): 'libre' | 'app' (Premium app, sin coach) | 'coach'
 // (Premium + Coach). `isFreeClient` gatea lo PREMIUM DE APP (libre NO entra; app y
 // coach SÍ). `clientHasCoach` gatea lo SOLO-COACH (hoy: el chat). Compatibilidad
@@ -11760,10 +11826,11 @@ function todayCardPlan(presentes, opts) {
 //   await    · chats que llevan más de 24 h sin respuesta (v647)          — las esperas largas son lo que más cuesta
 //   dolor    · el dolor que el propio coach reportó en «Mi entrenamiento» — salía en la tarjeta que se quitó del Inicio
 //   vence    · planes que vencen en 5 días o ya vencieron (con WhatsApp)  — plata con fecha
+//   prueba   · su mes de AVI PRO termina o terminó (v770): quién puede pasar a pagar
 //   nuevas   · cuentas que se registraron solas esta semana (v732)
 //   descarga · semana de descarga terminada (v434): una tarea que no expira sola
 //   pulso    · motivos para felicitar o escribir (v353)
-const COACH_NOTICE_PRIORITY = ['await', 'dolor', 'vence', 'nuevas', 'descarga', 'pulso'];
+const COACH_NOTICE_PRIORITY = ['await', 'dolor', 'vence', 'prueba', 'nuevas', 'descarga', 'pulso'];
 const COACH_MAX_NOTICES = 3;
 // Planes que vencen en 5 días o ya vencieron (por vencer, en gracia o vencido): el más urgente primero. PURA.
 function coachVencimientos(clients, now) {
@@ -11788,7 +11855,7 @@ function pendVenceTxt(dueMs, now) {
   const d = new Date(dueMs);
   return dif <= 6 ? 'vence el ' + d.toLocaleDateString('es-CO', { weekday: 'long' }) : 'vence el ' + d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
 }
-// Convierte lo que hay pendiente en UNA lista de filas {cat, id, nivel, texto, accion}. `d` = {now, await, dolor, vence, nuevas, descarga, pulso}.
+// Convierte lo que hay pendiente en UNA lista de filas {cat, id, nivel, texto, accion}. `d` = {now, await, dolor, vence, prueba, nuevas, descarga, pulso}.
 // Los chats que esperan van en UNA fila (su acción abre Mensajes o el chat); lo demás, una fila por persona. PURA.
 function coachPendientesLista(d) {
   d = d || {};
@@ -11801,6 +11868,8 @@ function coachPendientesLista(d) {
   }
   (d.dolor || []).forEach(x => out.push({ cat: 'dolor', id: 'dolor', nivel: 'ambar', texto: x.texto, accion: { t: 'entreno' } }));
   (d.vence || []).forEach(x => out.push({ cat: 'vence', id: 'vence:' + x.id, nivel: x.dueMs < now ? 'rojo' : 'ambar', texto: x.name + ' ' + pendVenceTxt(x.dueMs, now), accion: { t: 'detalle', id: x.id }, wa: x.id }));
+  // v770 · `waPrueba`: su botón de WhatsApp lleva el mensaje del fin del mes, no el del cobro (`wa`).
+  (d.prueba || []).forEach(x => out.push({ cat: 'prueba', id: 'prueba:' + x.id, nivel: x.ya ? 'ambar' : 'verde', texto: proTrialCoachTxt(x), accion: { t: 'prueba', id: x.id, key: x.key }, waPrueba: x.id }));
   (d.nuevas || []).forEach(x => out.push({ cat: 'nuevas', id: 'nuevas:' + x.id, nivel: 'verde', texto: x.name + ' · cuenta nueva' + (x.when ? ' · ' + x.when : ''), accion: { t: 'nueva', id: x.id } }));
   (d.descarga || []).forEach(x => out.push({ cat: 'descarga', id: 'descarga:' + x.id, nivel: 'ambar', texto: x.name + ': terminó su descarga · devuélvele el plan', accion: { t: 'detalle', id: x.id } }));
   (d.pulso || []).forEach(x => out.push({ cat: 'pulso', id: 'pulso:' + x.id + ':' + x.type, nivel: 'verde', texto: x.name + ' · ' + x.label, accion: { t: 'pulso', id: x.id, type: x.type }, descartable: true }));
@@ -15515,6 +15584,13 @@ if (typeof module !== 'undefined' && module.exports) {
     proTrialActive,
     proTrialDaysLeft,
     proTrialEndLabel,
+    PRO_TRIAL_OVER_BAND_DAYS,
+    PRO_TRIAL_COACH_BEFORE,
+    PRO_TRIAL_COACH_AFTER,
+    proTrialEndedDays,
+    proTrialCoachList,
+    proTrialCoachTxt,
+    proTrialWaMsg,
     clientIsContactable,
     splitSelfFromClients,
     rowToClient,

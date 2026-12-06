@@ -2155,6 +2155,7 @@ function _pendDatos(){
     await:(typeof chatAwaiting==='function'&&typeof _coachClears==='function')?chatAwaiting(DB.clients,DB.msgs,_coachClears(),now):[],
     dolor:_pendDolorPropio(),
     vence:(typeof coachVencimientos==='function')?coachVencimientos(DB.clients,now):[],
+    prueba:(typeof proTrialCoachList==='function'&&typeof _trialSeen==='function')?proTrialCoachList(DB.clients,DB.history,_trialSeen(),now):[],
     nuevas:(typeof newAccountsList==='function')?newAccountsList(DB.clients,DB.history,vistos,now).map(x=>({id:x.id,name:x.name,when:(typeof newAccountWhen==='function')?newAccountWhen(x.at,now):''})):[],
     descarga:(typeof deloadOverdue==='function')?deloadOverdue(DB.clients,now.getTime()):[],
     pulso:(typeof coachPulse==='function')?coachPulse(DB.clients,DB.history,DB.prs,now.getTime(),{muted}):[],
@@ -2169,7 +2170,7 @@ function renderPendientes(){
   const orden=plan.visibles.concat(plan.ocultos);
   _pendItems=orden;
   const ver=_pendAbierto?orden:plan.visibles;
-  const fila=it=>`<div class="pend-row"><button type="button" class="pend-main" onclick="pendIr('${esc(it.id)}')"><span class="pend-dot ${it.nivel}" aria-hidden="true"></span><span class="pend-tx">${esc(it.texto)}</span><span class="pend-go" aria-hidden="true">›</span></button>${it.wa?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappReminder('${esc(it.wa)}')">WhatsApp</button>`:''}${it.descartable?`<button type="button" class="btn bg bsm pend-act" aria-label="Descartar aviso" onclick="pendDescartar('${esc(it.id)}')">✕</button>`:''}</div>`;
+  const fila=it=>`<div class="pend-row"><button type="button" class="pend-main" onclick="pendIr('${esc(it.id)}')"><span class="pend-dot ${it.nivel}" aria-hidden="true"></span><span class="pend-tx">${esc(it.texto)}</span><span class="pend-go" aria-hidden="true">›</span></button>${it.wa?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappReminder('${esc(it.wa)}')">WhatsApp</button>`:''}${it.waPrueba?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappTrialEnd('${esc(it.waPrueba)}')">WhatsApp</button>`:''}${it.descartable?`<button type="button" class="btn bg bsm pend-act" aria-label="Descartar aviso" onclick="pendDescartar('${esc(it.id)}')">✕</button>`:''}</div>`;
   const hayNuevas=items.some(x=>x.cat==='nuevas');
   el.style.display='block';
   el.innerHTML=`<div class="card"><div class="ch"><div class="ctitle">Pendientes</div></div><div class="cb" style="padding:2px 14px 8px">${ver.map(fila).join('')}${plan.ocultos.length?`<button type="button" class="pend-more" onclick="pendMasToggle()" aria-expanded="${_pendAbierto?'true':'false'}">${_pendAbierto?'Ver menos':'Ver '+plan.ocultos.length+' más'} ›</button>`:''}${hayNuevas?`<button type="button" class="pend-more" onclick="openCoachNote(null,'nuevos')">Escribirles a las cuentas nuevas en su app ›</button>`:''}</div></div>`;
@@ -2182,6 +2183,7 @@ function pendIr(id){
   else if(a.t==='mensajes')gp('p-msgs',document.getElementById('sbi-msgs'),'Mensajes');
   else if(a.t==='detalle')openDetail(a.id);
   else if(a.t==='nueva'&&typeof newAccountOpen==='function')newAccountOpen(a.id);
+  else if(a.t==='prueba'&&typeof trialEndOpen==='function')trialEndOpen(a.id);
   else if(a.t==='entreno')openMyTraining();
   else if(a.t==='pulso')_pulseGo(a.id,a.type);
 }

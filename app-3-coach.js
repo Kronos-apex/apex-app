@@ -2213,7 +2213,10 @@ function planControlHTML(c){
   // (lead caliente) se mantiene visible aunque esté colapsado.
   // v734 · En su mes de AVI PRO se dice hasta cuándo y qué pasa después (vuelve sola a Libre).
   const _trial=(typeof proTrialActive==='function'&&proTrialActive(c))
-    ?`<div class="plan-wants" style="margin-top:10px">🎁 <b>Mes de AVI PRO gratis</b> hasta el ${esc(proTrialEndLabel(c))}. Al terminar vuelve sola a Libre; si te paga, súbela de plan aquí.</div>`:'';
+    ?`<div class="plan-wants" style="margin-top:10px">🎁 <b>Mes de AVI PRO gratis</b> hasta el ${esc(proTrialEndLabel(c))}. Al terminar vuelve sola a Libre; si te paga, súbela de plan aquí.</div>`
+    // v770 · y cuando ya terminó, la ficha lo dice (el coach llega aquí desde su fila de Pendientes).
+    :(typeof proTrialEndedDays==='function'&&proTrialEndedDays(c)!=null)
+    ?`<div class="plan-wants" style="margin-top:10px">🎁 Su <b>mes de AVI PRO</b> terminó el ${esc(proTrialEndLabel(c))} y volvió a Libre. Si te paga, súbela de plan aquí.</div>`:'';
   const _co=opts.find(o=>o[0]===cur);
   const _curSum=_co?`${_coIco(_co[1],13,_co[2])} ${_co[3]}`:'';
   return `<div class="plan-control">
@@ -4752,6 +4755,24 @@ function newAccountOpen(id){
   const m=_newSeen(); m[id]=new Date().toISOString(); _newSeenSave(m);
   if(typeof openDetail==='function')openDetail(id);
   if(typeof renderPendientes==='function')renderPendientes();   // v756 (b): ya vista, sale de Pendientes
+}
+// ── v770 · SU MES DE AVI PRO TERMINA: quién puede pasar a pagar ─────────────────────────────────
+// La lista sale de `proTrialCoachList` (avi-core, PURA). Igual que las cuentas nuevas (decisión del 23-nov:
+// sin botón «Ya la vi»), la fila se va cuando el coach la ABRE o le ESCRIBE por WhatsApp, o sola a los 7 días.
+// Lo «ya visto» es LOCAL de este aparato (`avi_trialseen`, clave 'id|fecha de fin') y se poda a los 30 días.
+const TRIAL_SEEN_KEY='avi_trialseen';
+function _trialSeen(){ try{ return JSON.parse(localStorage.getItem(TRIAL_SEEN_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function trialEndMarkSeen(id){
+  const c=(DB.clients||[]).find(x=>x.id===id); if(!c||!c.proTrialUntil)return;
+  const m=_trialSeen(), lim=Date.now()-30*864e5, out={};
+  m[id+'|'+c.proTrialUntil]=new Date().toISOString();
+  Object.keys(m).forEach(k=>{ const t=Date.parse(m[k]); if(!isNaN(t)&&t>=lim)out[k]=m[k]; });
+  try{ localStorage.setItem(TRIAL_SEEN_KEY,JSON.stringify(out)); }catch(e){}
+}
+function trialEndOpen(id){
+  trialEndMarkSeen(id);
+  if(typeof openDetail==='function')openDetail(id);
+  if(typeof renderPendientes==='function')renderPendientes();
 }
 // ── v735 · MENSAJE EN SU APP ───────────────────────────────────────────────────────────────────
 // A una persona (desde su ficha) o a un grupo (desde Inicio). Solo a quien NO tiene chat: a quien
