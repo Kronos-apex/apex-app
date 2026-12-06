@@ -31,6 +31,7 @@ html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; backgro
                         llevaban este mismo hex ESCRITO A MANO y por eso no cambiaban de tema) */
   --t1:#1A1A1A; --t2:#636363; --t3:#6C6C6C;
   --g:#0A7C5B; --g2:#13B583; --gl:#D3F4E8; --gt:#06402E;
+  --logo-sb-av:#0A7C5B; --logo-sb-i:#9A6B00;   /* v776 · el logo en la barra lateral BLANCA: menta y oro sobre blanco dan 1,72 y 1,59 → estos dan 5,19 y 4,69 (medido) */
   --emerald-hdr:linear-gradient(115deg,#0A1A12,#0E3A2C 58%,#10593F);
   --or:#E76F51; --orl:#FDE8E0; --bl:#457B9D; --bll:#E0EBF4;
   --yl:#E9C46A; --yll:#FEF6DE; --rd:#E63946; --rdl:#FCE4E6;
@@ -75,7 +76,7 @@ html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; backgro
     --t2:  #8FAF98;
     --t3:  #669B74;
     --gl:  #103328;
-    --gt:  #5FE3B0;
+    --gt:  #5FE3B0; --logo-sb-av:#10E0A0; --logo-sb-i:#F2C94C;
     --yll:#2a2512; --orl:#2e1c15; --bll:#13273a; --rdl:#33161a;
     --yl:#F2C94C; --or:#F0997F; --bl:#7FB2E8; --rd:#FF6B73;
     --accent3:#10E0A0; --surface:#152A1E;
@@ -119,7 +120,7 @@ html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; backgro
   --t2:  #8FAF98;
   --t3:  #669B74;
   --gl:  #1A3A26;
-  --gt:  #5FE3B0;
+  --gt:  #5FE3B0; --logo-sb-av:#10E0A0; --logo-sb-i:#F2C94C;
   --yll:#2a2512; --orl:#2e1c15; --bll:#13273a; --rdl:#33161a;
   --yl:#F2C94C; --or:#F0997F; --bl:#7FB2E8; --rd:#FF6B73;
   --accent3:#10E0A0; --surface:#152A1E;
@@ -1503,6 +1504,11 @@ body.avi-train-onscreen #install-banner{visibility:hidden!important;opacity:0!im
 #avi-loading{position:fixed;inset:0;background:linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.jpg') center/cover no-repeat #06090A;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;z-index:9999;transition:opacity .4s}
 #avi-loading.fade{opacity:0;pointer-events:none}
 .ld-logo{font-size:32px;font-weight:800;color:white;margin-bottom:8px}
+/* v776 · logo «Subida» (símbolo #avi-logo de index.html). Las barras de arriba y el arranque son oscuros en los dos temas:
+   menta y oro fijos. La barra lateral cambia con el tema y toma --logo-sb-*. */
+.avi-mark{display:block;height:22px;width:auto;aspect-ratio:248/198;flex-shrink:0;overflow:visible}
+.avi-mark-xl{height:64px}
+.sblogo .avi-mark{height:24px;--logo-av:var(--logo-sb-av);--logo-i:var(--logo-sb-i)}
 .ld-sub{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:28px}
 .ld-bar{width:180px;height:3px;background:rgba(255,255,255,.2);border-radius:10px;overflow:hidden}
 .ld-fill{height:100%;background:white;border-radius:10px;width:0%;transition:width .3s ease}

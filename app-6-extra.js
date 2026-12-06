@@ -25,7 +25,7 @@ function initPWA(){
   // el manifest en Android. Antes se generaba en canvas con el logo viejo AVI (la
   // "A" con barra) → en iPhone salía el ícono antiguo. Ahora apunta al PNG de marca.
   const appleLink=document.getElementById('pwa-icon-apple');
-  if(appleLink)appleLink.href='icons/icon-192.png?v=avi2';
+  if(appleLink)appleLink.href='icons/icon-192.png?v=avi3';   // v776 · avi3 = logo «Subida» (el ?v obliga a iOS a pedir el nuevo)
 
   // Manifest: ya apunta a manifest.json (relativo, v657) estático (no se sobreescribe)
 

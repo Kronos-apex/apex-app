@@ -12,7 +12,7 @@
 //    desaparece con la máquina. Se regenera con:  node scripts/og-gen.mjs
 import WebSocket from 'ws';
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 
 const PORT = 8803;
 const RAIZ = 'C:/Users/KRONOS/Desktop/AVI/apex-app';
@@ -20,6 +20,9 @@ const RAIZ = 'C:/Users/KRONOS/Desktop/AVI/apex-app';
 // DESCARTAN los clientes de mensajeria (WhatsApp entre ellos) — o sea que el arreglo se
 // quedaria sin verse, que es peor que no hacerlo. En JPEG a 0,92 son ~60 KB con la misma cara.
 const SALIDA = RAIZ + '/media/brand/og-1200x630.jpg';
+// v776 · el «AVI» escrito en Anton se cambia por el logo «Subida», con los MISMOS trazos del maestro.
+const LOGO = [...readFileSync(RAIZ + '/media/brand/logo-subida.svg', 'utf8').matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
+if (LOGO.length !== 3) throw new Error('el maestro del logo tiene que traer 3 trazos (A, V, I)');
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -63,8 +66,9 @@ try {
     glow.addColorStop(0,'rgba(16,224,160,.22)');glow.addColorStop(1,'rgba(16,224,160,0)');
     x.fillStyle=glow;x.fillRect(0,0,1200,630);
     const cf=(px,w,disp)=>canvasFont(px,w,disp);
-    x.fillStyle='#EAFBF4';x.font=cf(96,'900',true);x.fillText('AVI',80,180);
-    x.fillStyle='#10E0A0';x.fillRect(80,208,130,8);
+    {const L=${JSON.stringify(LOGO)},k=124/194;   // caja real del logo: x 5,76-250,24 · y 31-225 → 124 px de alto
+     x.save();x.translate(80-5.76*k,72-31*k);x.scale(k,k);
+     L.forEach((d,i)=>{x.fillStyle=i<2?'#10E0A0':'#F2C94C';x.fill(new Path2D(d),'evenodd');});x.restore();}
     x.fillStyle='rgba(234,251,244,.45)';x.font=cf(24,'700');
     x.fillText('ENTRENAMIENTO CON NOMBRE PROPIO',80,262);
     x.fillStyle='#FFFFFF';x.font=cf(72,'900',true);

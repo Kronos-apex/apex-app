@@ -30236,6 +30236,80 @@ test('🔴 v775 · las 8 fotos aprobadas del LOTE-13 están registradas en EX_IM
   ['e321', 'e297', 'e260', 'e252', 'e344', 'e348', 'e346', 'e287'].forEach(id => assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra'));
 });
 
+
+// ══════════════════════════════════════════════════════
+// v776 · EL LOGO «SUBIDA» EN MENTA Y ORO REEMPLAZA AL ALA
+// ══════════════════════════════════════════════════════
+// El dueño, 6-dic-2026: «me gusta el diseño que propusiste para el logo» → «ese color solo sería para el logo, deja
+// el resto de la app como está» → «menta y oro». UN maestro (media/brand/logo-subida.svg) alimenta el símbolo de la
+// app, los íconos, los arranques de iPhone y la tarjeta para compartir (scripts/logo-gen.mjs y og-gen.mjs).
+function _pngMedidas(ruta) {
+  const b = require('fs').readFileSync(ruta);
+  assert.strictEqual(b.toString('ascii', 1, 4), 'PNG', `${ruta} no es PNG`);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+const _trazosLogo = f => [...require('fs').readFileSync(require('path').join(__dirname, f), 'utf8').matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
+
+test('🔴 v776 · el símbolo #avi-logo de la app usa los MISMOS trazos del maestro, en menta y oro', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+  const sym = (html.match(/<symbol id="avi-logo"[\s\S]*?<\/symbol>/) || [''])[0];
+  assert.ok(sym, 'falta el <symbol id="avi-logo"> en el sprite de index.html');
+  const maestro = _trazosLogo('media/brand/logo-subida.svg');
+  assert.strictEqual(maestro.length, 3, 'el maestro trae A, V e I');
+  assert.deepStrictEqual([...sym.matchAll(/ d="([^"]+)"/g)].map(m => m[1]), maestro,
+    '🔴 el logo de la app se separó del maestro: los íconos y la app mostrarían dos dibujos distintos');
+  const fills = [...sym.matchAll(/fill:var\((--logo-[a-z]+),(#[0-9A-F]{6})\)/g)].map(m => m[1] + ' ' + m[2]);
+  assert.deepStrictEqual(fills, ['--logo-av #10E0A0', '--logo-av #10E0A0', '--logo-i #F2C94C'],
+    'A y V en menta, la I (la meta) en dorado');
+});
+
+test('🔴 v776 · las 4 marcas de la app (carga, lateral, barra del coach, barra del asesorado) son el logo, no el texto «AVI»', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+  [['ld-logo', /<div class="ld-logo"[^>]*>([\s\S]*?)<\/div>/],
+   ['sblogo', /<div class="sblogo"[^>]*>\s*<div>([\s\S]*?)<small/],
+   ['coach-topbar-logo', /<div class="coach-topbar-logo"[^>]*>([\s\S]*?)<span class="sync-dot"/],
+   ['cnlogo', /<div class="cnlogo"[^>]*>([\s\S]*?)<\/div>/]].forEach(([n, re]) => {
+    const m = html.match(re);
+    assert.ok(m, `no encuentro .${n}`);
+    assert.match(m[1], /<use href="#avi-logo"\/>/, `🔴 .${n} no usa el logo`);
+    assert.ok(!/(^|>)\s*AVI\s*(<|$)/.test(m[1]), `🔴 .${n} todavía escribe «AVI» como texto`);
+    assert.match(m[1], /role="img" aria-label="AVI"/, `.${n}: el lector de pantalla tiene que seguir oyendo «AVI»`);
+  });
+});
+
+test('🔴 v776 · en la barra lateral BLANCA el logo cambia a tonos que se leen; en oscuro vuelve a menta y oro', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /\.sblogo \.avi-mark\{[^}]*--logo-av:var\(--logo-sb-av\);--logo-i:var\(--logo-sb-i\)/);
+  assert.match(css, /--logo-sb-av:#0A7C5B; --logo-sb-i:#9A6B00;/, 'tema claro: 5,19 y 4,69 sobre blanco');
+  assert.strictEqual((css.match(/--logo-sb-av:#10E0A0; --logo-sb-i:#F2C94C;/g) || []).length, 2,
+    'los DOS bloques oscuros (el del sistema y el manual) devuelven menta y oro');
+});
+
+test('🔴 v776 · la pestaña del navegador tiene ícono propio y el de iPhone pide el nuevo', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /<link rel="icon" href="icons\/favicon\.svg" type="image\/svg\+xml">/);
+  assert.match(html, /<link rel="icon" href="icons\/favicon-32\.png" sizes="32x32" type="image\/png">/);
+  assert.ok(fs.existsSync(path.join(__dirname, 'icons', 'favicon.svg')));
+  assert.deepStrictEqual(_pngMedidas(path.join(__dirname, 'icons', 'favicon-32.png')), [32, 32]);
+  assert.match(sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8')), /icons\/icon-192\.png\?v=avi3/,
+    '🔴 sin cambiar el ?v, iOS sigue mostrando el ala guardada');
+});
+
+test('🔴 v776 · íconos y arranques de iPhone tienen la medida exacta que piden el manifest y los <link>', () => {
+  const fs = require('fs'), path = require('path');
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
+  man.icons.forEach(ic => {
+    const [w, h] = ic.sizes.split('x').map(Number);
+    assert.deepStrictEqual(_pngMedidas(path.join(__dirname, ic.src)), [w, h], ic.src);
+  });
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const links = [...html.matchAll(/device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\)[^"]*" href="(splash\/[a-z0-9-]+\.png)"/g)];
+  assert.strictEqual(links.length, 9, 'nueve arranques de iPhone');
+  links.forEach(([, w, h, r, f]) => assert.deepStrictEqual(_pngMedidas(path.join(__dirname, f)), [w * r, h * r],
+    `🔴 ${f} no mide lo que pide su <link>: iOS lo descarta y muestra la pantalla en blanco`));
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

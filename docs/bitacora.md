@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-06 — v776: logo «Subida» en menta y oro
+- Un maestro (`media/brand/logo-subida*.svg`) → símbolo `#avi-logo`, `scripts/logo-gen.mjs` (íconos, maskable, badge, favicon, 9 arranques) y `og-gen.mjs`.
+- 💡 `fill:var(--x,#fallback)` en estilo EN LÍNEA dentro del `<symbol>`: las reglas de la hoja no entran al árbol de `<use>`, las variables sí se heredan.
+- 💡 Un degradado de canvas con el tramado de Chrome multiplica ×5 el peso de un PNG grande: los arranques van con fondo liso.
+
 ## 🔒 2026-12-06 — v775: 8 fotos del LOTE-13 aprobadas
 - e234, e238, e239, e236, e345, e232 (inicio), e352, e355 en `media/exercises/` + `EX_IMG_IDS`. audit-catalog 37 → 29 sin foto.
 - 💡 Las del LOTE-13 no traen la estrellita de Gemini (la de v751 sí): no hace falta el recorte del 10 %.
