@@ -1583,15 +1583,17 @@ body.avi-train-onscreen #install-banner{visibility:hidden!important;opacity:0!im
 .wf-eyebrow{font-family:'Anton',sans-serif;font-size:13px;letter-spacing:2.6px;text-transform:uppercase;color:#10E0A0;margin-bottom:6px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .wf-title{font-family:'Plus Jakarta Sans',sans-serif;font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.5px;margin-bottom:6px;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 .wf-sub{font-size:14px;color:rgba(242,245,244,.82);margin-bottom:18px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
-.wf-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px;margin-bottom:14px}
-.wf-stat{background:rgba(4,8,10,.58);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:12px 8px;backdrop-filter:blur(6px)}
-.wf-stat-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;font-weight:800;color:#10E0A0;line-height:1}
-.wf-stat-lbl{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:rgba(242,245,244,.7);margin-top:5px}
-.wf-prs{width:100%;max-width:420px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px}
-.wf-pr{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(4,8,10,.62),rgba(4,8,10,.52));border:1px solid rgba(16,224,160,.35);border-radius:12px;padding:8px 11px;text-align:left}
-.wf-pr-ico{font-size:17px;flex-shrink:0;color:#10E0A0;display:flex}
-.wf-pr-name{font-size:12.5px;font-weight:800;line-height:1.15}
-.wf-pr-det{font-size:11px;color:rgba(242,245,244,.92)}
+/* v779 · el cierre: las cifras en UNA línea y dos tarjetas (lo mejor de hoy · la próxima vez sube). El cierre es oscuro en
+   los dos temas: como todo .wf-*, lleva los tonos del logo escritos (menta #10E0A0, oro #F2C94C) y no los del tema. */
+.wf-statline{font-size:15px;font-weight:600;color:rgba(242,245,244,.78);margin-bottom:14px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.wf-prs{width:100%;max-width:420px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.wf-best{text-align:left;border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,rgba(4,8,10,.62),rgba(4,8,10,.52));border:1px solid rgba(16,224,160,.4);backdrop-filter:blur(6px)}
+.wf-best-k{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#10E0A0;margin-bottom:5px}
+.wf-best-t{font-size:17px;font-weight:800;color:#F2F5F4;line-height:1.2}
+.wf-best-v{font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;font-weight:800;color:#10E0A0;margin-top:3px;line-height:1.1}
+.wf-best-d{font-size:13px;color:rgba(242,245,244,.8);margin-top:5px;line-height:1.35}
+.wf-best-next{border-color:rgba(242,201,76,.5)}
+.wf-best-next .wf-best-k,.wf-best-next .wf-best-v{color:#F2C94C}
 .wf-feeling{width:100%;max-width:420px;margin-bottom:16px}
 .wf-feeling-q{font-size:13px;font-weight:700;color:rgba(242,245,244,.92);margin-bottom:10px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .wf-faces{display:flex;justify-content:center;gap:8px}
@@ -2049,9 +2051,9 @@ html[data-zoomw="scale"][data-fs="xl"] .md{ width:calc(100%/1.40); transform-ori
    trae la feature OpenType `tnum` → tabular-nums es INERTE ahí (se comprobó midiendo: mismo
    ancho con y sin la propiedad), y además sus dígitos ya son casi uniformes y van solos en su
    celda, así que no bailan. La única superficie proporcional donde tabular-nums SÍ aplica y
-   mejora la alineación es el cierre de entreno (.wf-stat-val = Plus Jakarta Sans, que sí trae
-   tnum): la grilla 2×2 de stats queda alineada. CSS puro — el textContent no cambia. */
-.wf-stat-val{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1; }
+   mejora la alineación es el cierre de entreno (.wf-best-v = Plus Jakarta Sans, que sí trae
+   tnum): las cifras de «lo mejor de hoy» (v779; hasta v778, la grilla 2×2 de .wf-stat-val). CSS puro. */
+.wf-best-v{ font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1; }
 
 /* ═══ Chat de pantalla completa del COACH (v321) — la conversación tipo WhatsApp, separada
    del perfil. Reusa las burbujas .mb/.cs/.cl. Aterriza directo en el mensaje más reciente. */

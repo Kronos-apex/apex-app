@@ -63,12 +63,18 @@ const MONTAR = `(()=>{try{
     hist.push({id:'hw'+s,sessionId:'sw'+s,routineId:'rw1',routineName:'Glúteo y pierna',date:d,finishedAt:d,doneSets:19,totalSets:19,
       totalVol:vol,duration:3300,kcal:310,exercises:exs});
   }
+  // La OTRA rutina de la semana también hecha (hace 5 días = su día, que es hoy+2). Sin esto el Inicio sale con
+  // «Te quedó pendiente esta semana · No alcanzaste Espalda y hombros» (6-dic): un reproche en la web de venta.
+  {const d=new Date(Date.now()-5*86400000).toISOString();
+   const exs=torso.map(e=>({id:e.id,name:e.name,sets:Array.from({length:e.sets},()=>({kg:15,reps:+e.reps,done:true}))}));
+   hist.unshift({id:'hwt',sessionId:'swt',routineId:'rw2',routineName:'Espalda y hombros',date:d,finishedAt:d,doneSets:13,totalSets:13,
+     totalVol:exs.reduce((a,x)=>a+x.sets.reduce((b,y)=>b+y.kg*y.reps,0),0),duration:2700,kcal:240,exercises:exs});}
   // El peso con el MISMO formato que escribe la app (logBodyWeight: 'YYYY-MM-DD') y por el MISMO motor.
   let bw=[];for(let w=11;w>=0;w--){const d=new Date(Date.now()-w*7*86400000);bw=bwUpsert(bw,d.toISOString().split('T')[0],+(61+w*0.27).toFixed(1),d.toISOString());}
   DB.clients=[client]; DB.history={'demo-web':hist}; DB.prs={'demo-web':prs}; DB.bodyweight={'demo-web':bw};
   let med=[]; const hace=d=>new Date(Date.now()-d*86400000).toISOString();
-  med=medUpsert(med,{cintura:79,cadera:102,muslo_izq:59,muslo_der:59.4,brazo_izq:28.6,brazo_der:28.8,pecho:91},hace(58))||med;
-  med=medUpsert(med,{cintura:75,cadera:99.5,muslo_izq:57.5,muslo_der:57.8,brazo_izq:28.4,brazo_der:28.6,pecho:90},hace(3))||med;
+  med=medUpsert(med,{cintura:79,cadera:102,muslo_izq:59,muslo_der:59.4,brazo_izq:28.6,brazo_der:28.8,pecho:91,cuello:33},hace(58))||med;
+  med=medUpsert(med,{cintura:75,cadera:99.5,muslo_izq:57.5,muslo_der:57.8,brazo_izq:28.4,brazo_der:28.6,pecho:90,cuello:32.5},hace(3))||med;
   DB.nutrition={}; DB.medidas={'demo-web':med}; DB.photos={};
   CUR.clientId='demo-web'; CUR.loggedAs='client'; CUR.trainAgain=false; CUR.todayOverride=null; CUR.todayExpanded=null; CUR.todayWorking=null;
   Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^mood_|^wshow_|^wuopen_|^ax_hbopen_|^coachmute_|^ax_missmute_|^ax_news_seen|^ax_push_snooze|^ax_cmtynudge/.test(k)).forEach(k=>localStorage.removeItem(k));
@@ -111,9 +117,14 @@ await sleep(700);
 console.log('  plan visible:', await scrollA('#cn-all-rut .rc', 'start', -80));
 await foto('app-plan');
 
-// 6 · mide tu progreso (peso y medidas, en el perfil)
+// 6 · mide tu progreso: «Mis medidas» (curva, tabla con lo que bajó, grasa estimada, equilibrio izq./der.). El Perfil
+// ahora es una lista de filas y cada sección se abre en su sala (perfilAbrir). 6-dic: la del Perfil a secas mostraba
+// «Sin fotos» y «Tu coach aún no lo arma»; «Mi peso» solo dejaba media pantalla vacía. La web dice «con PRO también
+// tus medidas», así que la captura sigue diciendo la verdad. El cuello va medido para que salga la grasa estimada.
 await ev(`(()=>{ const t=[...document.querySelectorAll('.cntab')].find(x=>/Perfil/.test(x.textContent)); cnTab('cn-profile',t); return 1; })()`); await sleep(1800);
-console.log('  peso visible:', await ev(`(()=>{const w=document.getElementById('bw-chart-wrap');const c=w&&w.closest('.card');if(!c)return false;c.scrollIntoView({block:'start'});const s=c.closest('.cnbody,.cnp')||document.scrollingElement;if(s)s.scrollTop-=76;return true;})()`));
+await ev(`(()=>{ perfilAbrir('medidas'); return 1; })()`); await sleep(1800);
+console.log('  medidas visibles:', await ev(`(()=>{const w=document.getElementById('cn-med-list');return !!(w&&w.offsetParent&&w.innerText.includes('Cintura'));})()`));
+console.log('  grasa:', await ev(`(()=>{const c=document.getElementById('cn-med-card');const m=c&&c.innerText.match(/GRASA CORPORAL ESTIMADA[\s\S]{0,120}/i);return m?m[0].replace(/\s+/g,' '):'(no sale)';})()`));
 console.log('  desborde lista peso:', await ev(`(()=>{const l=document.getElementById('bw-list');return l?(l.scrollWidth-l.clientWidth):null;})()`));
 console.log('  fechas:', await ev(`(()=>{const l=document.getElementById('bw-list');return l?(/Invalid/.test(l.innerText)?'INVALID':'ok'):'sin lista';})()`));
 await foto('app-progreso');

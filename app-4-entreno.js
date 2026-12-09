@@ -3262,15 +3262,17 @@ function showWorkoutFinish(routine,stats){
   if(kcal!=null&&kcal>0)chips.push(['Calorías',`${fmtMiles(kcal)} kcal`]);
   chips.push(['Series',`${done}/${total}`]);
   if(vol>0)chips.push(['Volumen',`${fmtMiles(vol)} kg`]);
-  document.getElementById('wf-stats').innerHTML=chips.map(([l,v])=>`<div class="wf-stat"><div class="wf-stat-val">${esc(v)}</div><div class="wf-stat-lbl">${esc(l)}</div></div>`).join('');
-  const prWrap=document.getElementById('wf-prs');
-  let prHtml=prs.slice(0,3).map(pr=>{
-    const val=pr.val!=null?pr.val:pr.kg;const unit=pr.unit||'kg';
-    const detail=unit==='kg'?`${fmtMetric(val,unit)}${pr.reps?` × ${pr.reps} ${typeof repsUnitOf==='function'?repsUnitOf(pr.id||''):'reps'}`:''}`:fmtMetric(val,unit);
-    return `<div class="wf-pr"><span class="wf-pr-ico">${(typeof aviIcon==='function'?aviIcon('trophy',18):'🏆')}</span><div style="flex:1;min-width:0"><div class="wf-pr-name">${pr.isNew?'¡Primer récord!':'¡Nuevo récord!'} ${esc(pr.name)}</div><div class="wf-pr-det">${esc(detail)}</div></div></div>`;
-  }).join('');
-  if(prs.length>3)prHtml+=`<div style="font-size:11.5px;color:rgba(242,245,244,.7);text-align:center">+${prs.length-3} récord${prs.length-3!==1?'s':''} más 🎉</div>`;
-  prWrap.innerHTML=prHtml;
+  // v779 · las cifras en UNA línea (auditoría UX 6-dic, hallazgo 9). Las fichas de «volumen» y compañía siguen en la imagen
+  // para compartir (`chips` → _wfShareData): ahí sí son el resumen; en la pantalla, lo que se lleva la persona es lo de abajo.
+  const _ser=total>0&&done>=total?`${done} series`:`${done} de ${total} series`;
+  document.getElementById('wf-stats').textContent=[durationSec!=null?fmtDuration(durationSec):'',total>0?_ser:'',kcal!=null&&kcal>0?`${fmtMiles(kcal)} kcal`:''].filter(Boolean).join(' · ');
+  // v779 · LO MEJOR DE HOY y LA PRÓXIMA VEZ SUBE: el texto lo arman wfLoMejorDeHoy / wfProximaSube (avi-core, PURAS). La
+  // próxima subida es la misma doble progresión del entreno guiado, con el historial que ya incluye la sesión de hoy.
+  const _hist=(DB.history||{})[CUR.clientId]||[];
+  const _mejor=wfLoMejorDeHoy(_hist,entry||null,prs,done,total);
+  const _sube=entry?wfProximaSube(_hist,routine.exercises||[],entry,(DB.prs||{})[CUR.clientId]||{},(typeof repsFloorOf==='function'?repsFloorOf(c,Date.now()):0)):null;
+  const _tarjeta=(t,extra)=>`<div class="wf-best${extra}"><div class="wf-best-k">${esc(t.ojo)}</div><div class="wf-best-t">${esc(t.nombre)}</div>${t.valor?`<div class="wf-best-v">${esc(t.valor)}</div>`:''}<div class="wf-best-d">${esc(t.detalle)}</div></div>`;
+  document.getElementById('wf-prs').innerHTML=(_mejor?_tarjeta(_mejor,''):'')+(_sube?_tarjeta(_sube,' wf-best-next'):'');
   // Calificación "¿Cómo te sentiste?" (resetea estado según lo ya guardado)
   const curFeel=(entry&&entry.feeling)||0;
   document.getElementById('wf-faces').innerHTML=WF_FEELINGS.map(f=>`<button type="button" class="wf-face${f.v===curFeel?' sel':''}" onclick="wfRate(${f.v})">${f.e}</button>`).join('');
@@ -3291,6 +3293,8 @@ function showWorkoutFinish(routine,stats){
   _wfAskOwner=null;
   _wfRefVisible=false;
   renderWfLogro(); // v639: logro nuevo o semana completa → invitar a compartir (toma el turno)
+  // v779 · UN solo «Compartir» (hallazgo 9: competían tres botones). Si salió un logro, el suyo es el de este cierre.
+  { const _b=document.querySelector("#workout-finish .wf-share"); if(_b) _b.style.display=_gxShare?"none":""; }
   if(typeof renderWfMilestoneAsk==='function')renderWfMilestoneAsk(); // A4: el opt-in de logros EN el hito
   renderWfPushNudge(); // v325: activar notificaciones en el momento de máximo compromiso
   renderWfReferido(); // v700: recomendar con premio (solo plan con coach)

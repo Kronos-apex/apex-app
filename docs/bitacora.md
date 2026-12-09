@@ -4,6 +4,13 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-09 — v779: el cierre dice lo mejor de hoy y qué sube la próxima vez
+- Lote 2 de la auditoría de UX, en el orden que aprobó el dueño («A todas en orden»): #9 cierre → #1 Hoy → #13 instalar → #3 discos (espera kilos o libras).
+- `wfLoMejorDeHoy` y `wfProximaSube` (avi-core, PURAS) arman el texto; `showWorkoutFinish` solo lo pinta. La próxima subida ES `progressionPlan`: lo que dice el cierre es lo que dirá el guiado al volver (el test lo compara).
+- 🐞 La pantalla real (mock local, no la suite) mostró «Subiste 22,5 kg» con 2,5 kg de diferencia: la barra anotada hoy y no la vez pasada. Lección: un total que mezcla un dato opcional solo compara si el dato está en los DOS lados.
+- 💡 El mock local servía el avi-core VIEJO: el service worker de localhost cachea. Antes de mirar un cambio en el mock: dar de baja el SW, borrar cachés y recargar sin caché.
+- Verificado: suite, sabotajes (6/6 cazados), contraste del cierre (peor 4,54:1), capturas normal y letra grande.
+
 ## 🔒 2026-12-08 — v778: el logo «Subida» donde quedaba la marca vieja
 - Pedido del dueño (8-dic): «el nuevo logo debe aparecer en todos los sitios donde estaba el modelo antiguo». La v776 cambió íconos, arranques y las 4 barras; el barrido encontró lo que faltaba:
   - **3 pantallas** con la palabra: la entrada (`.cin-brand` «Avi •» y `.cin-word` «AVI» en Anton), «Tu plan está listo» (`.rv-mark` «AVI •») y la bienvenida del asesorado (`.cw-mark` «AVI»). Ahora `<svg class="avi-mark …"><use href="#avi-logo"/></svg>`; se borran `.cin-dot`, `.rv-mark .w/.dot`, `.cw-mark b`, `.cin-brand span`.

@@ -2963,6 +2963,115 @@ function progressionPlan(history, ex, opts) {
   return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · hoy busca 1 ${uno} más en la serie que más te costó`, meta);
 }
 
+// ── v779 · EL CIERRE DICE CON QUÉ SE VA LA PERSONA (auditoría UX del 6-dic, hallazgo 9: «pico y final») ──
+// Lo que se recuerda de un entreno es el final. El cierre celebraba duración, calorías y «volumen» en cuatro fichas
+// (un número que casi nadie entiende) y no decía lo mejor de hoy ni qué sube la próxima vez. El dueño lo aprobó
+// viéndolo dibujado el 9-dic. Dos funciones PURAS que devuelven el texto ya armado; la pantalla solo lo pinta.
+// `dia` = la fecha del entreno (AAAA-MM-DD): dos entradas del mismo día son el mismo entreno (regla de v529).
+function _wfDia(s) { return String((s && s.date) || '').slice(0, 10); }
+function _wfMismoEj(a, b) {
+  if (!a || !b) return false;
+  if (a.id != null && a.id !== '' && b.id != null && b.id !== '' && String(a.id) === String(b.id)) return true;
+  return !!a.name && String(a.name) === String(b.name || '');
+}
+// La serie más pesada que se HIZO (a igual peso, la de más repeticiones). `barra` = la que quedó anotada en ESE
+// entreno (se guarda por ejercicio, `exerciseBarKg`) o null si no se anotó.
+function _wfTope(e) {
+  let b = null;
+  const barra = _barNum(e && e.bar);
+  (e && Array.isArray(e.sets) ? e.sets : []).forEach(st => {
+    if (!st || !st.done) return;
+    const kg = parseFloat(st.kg), reps = parseFloat(st.reps);
+    if (!(kg > 0) || !(reps > 0)) return;
+    if (!b || kg > b.kg + 1e-9 || (Math.abs(kg - b.kg) < 1e-9 && reps > b.reps)) b = { kg, reps, barra };
+  });
+  return b;
+}
+// Cuánto pesó de verdad cada vez. Si la persona cambió de barra entre un día y otro, los discos solos no dicen si
+// subió: manda el total (discos + barra). Pero solo si las DOS veces quedó anotada: si una no la tiene (un entreno
+// viejo, o nunca la eligió), sumarla en un lado y no en el otro inventa «subiste 20 kg» (se vio en el cierre real).
+function _wfPesos(t, p) {
+  const ambas = t.barra != null && p.barra != null;
+  return { hoy: t.kg + (ambas ? t.barra : 0), antes: p.kg + (ambas ? p.barra : 0) };
+}
+// wfLoMejorDeHoy(history, entry, prs, done, total) → {tipo, ojo, nombre, valor, detalle} | null
+//   tipo 'primero' (no hay entrenos anteriores) · 'record' (stats.newPRs) · 'kg' (subió peso en su serie más pesada)
+//   · 'reps' (mismo peso, más repeticiones) · 'completo' (hizo todas las series y nada más se movió) · null.
+//   Contra la vez ANTERIOR de cada ejercicio, sin contar la semana de descarga (ahí bajar es el plan, y comparar
+//   contra ella haría «subiste» de cualquier día normal). Las máquinas ASISTIDAS no entran: ahí más kilos es más ayuda.
+function wfLoMejorDeHoy(history, entry, prs, done, total) {
+  const hoy = _wfDia(entry);
+  const previas = (Array.isArray(history) ? history : [])
+    .filter(s => s && s !== entry && _wfDia(s) && (!hoy || _wfDia(s) < hoy))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!previas.length) {
+    return { tipo: 'primero', ojo: 'Tu primer entreno', nombre: 'Ya quedó tu punto de partida', valor: '',
+      detalle: 'Desde la próxima vez te digo qué subir.' };
+  }
+  const recs = (Array.isArray(prs) ? prs : []).filter(Boolean);
+  if (recs.length) {
+    const p = recs[0], val = p.val != null ? p.val : p.kg, unit = p.unit || 'kg';
+    const valor = unit === 'kg' ? _kgTxt(parseFloat(val)) + ' kg' + (p.reps ? ' × ' + p.reps : '') : fmtMetric(val, unit);
+    const mas = recs.length > 1 ? ` Y ${recs.length - 1} récord${recs.length > 2 ? 's' : ''} más.` : '';
+    return { tipo: 'record', ojo: 'Lo mejor de hoy', nombre: String(p.name || ''), valor,
+      detalle: (p.isNew ? '¡Tu primer récord en este ejercicio!' : '¡Nuevo récord!') + mas };
+  }
+  let porKg = null, porReps = null;
+  (entry && Array.isArray(entry.exercises) ? entry.exercises : []).forEach(e => {
+    if (!e || _esAsistida(e)) return;
+    const t = _wfTope(e); if (!t) return;
+    let p = null;
+    for (const s of previas) {
+      if (s.deload) continue;
+      const pe = (Array.isArray(s.exercises) ? s.exercises : []).find(x => _wfMismoEj(x, e));
+      if (pe) { p = _wfTope(pe); if (p) break; }
+    }
+    if (!p) return;
+    const w = _wfPesos(t, p);
+    if (w.hoy > w.antes + 1e-9) {
+      const rel = (w.hoy - w.antes) / w.antes;
+      if (!porKg || rel > porKg.rel) porKg = { e, t, sube: w.hoy - w.antes, rel };
+    } else if (Math.abs(w.hoy - w.antes) < 1e-9 && t.reps > p.reps) {
+      const d = t.reps - p.reps;
+      if (!porReps || d > porReps.d) porReps = { e, t, d };
+    }
+  });
+  if (porKg) {
+    return { tipo: 'kg', ojo: 'Lo mejor de hoy', nombre: String(porKg.e.name || ''), valor: `${_kgTxt(porKg.t.kg)} kg × ${porKg.t.reps}`,
+      detalle: `Subiste ${_kgTxt(porKg.sube)} kg desde la vez pasada.` };
+  }
+  if (porReps) {
+    return { tipo: 'reps', ojo: 'Lo mejor de hoy', nombre: String(porReps.e.name || ''), valor: `${_kgTxt(porReps.t.kg)} kg × ${porReps.t.reps}`,
+      detalle: `${porReps.d} repetici${porReps.d === 1 ? 'ón' : 'ones'} más que la vez pasada con el mismo peso.` };
+  }
+  if (total > 0 && done >= total) {
+    return { tipo: 'completo', ojo: 'Lo mejor de hoy', nombre: 'Hiciste todo tu plan', valor: `${total} de ${total} series`,
+      detalle: 'No te saltaste ninguna.' };
+  }
+  return null;
+}
+// wfProximaSube(history, exercises, entry, prsMap, piso) → {ojo, nombre, valor, detalle} | null
+//   Lo que le va a decir el entreno guiado la próxima vez (`progressionPlan` con el historial que YA incluye hoy):
+//   solo los ejercicios que hizo hoy y cuyo plan sale «sube». Es la doble progresión que aprobó el dueño el 16-nov;
+//   aquí no hay regla nueva, solo se dice al terminar lo que antes se enteraba al volver.
+function wfProximaSube(history, exercises, entry, prsMap, piso) {
+  const hechos = (entry && Array.isArray(entry.exercises) ? entry.exercises : []).filter(e => e && Array.isArray(e.sets) && e.sets.some(st => st && st.done));
+  const suben = [];
+  (Array.isArray(exercises) ? exercises : []).forEach(ex => {
+    if (!ex || !hechos.some(e => _wfMismoEj(e, ex))) return;
+    let p = null;
+    try { p = progressionPlan(history, ex, { pr: prsMap ? prsMap[ex.id || ex.name] : null, piso: piso }); } catch (e) { p = null; }
+    if (p && p.estado === 'sube') suben.push({ ex, p });
+  });
+  if (!suben.length) return null;
+  const { ex, p } = suben[0];
+  const otros = suben.slice(1).map(x => String(x.ex.name || ''));
+  const lista = otros.length === 1 ? otros[0] : otros.slice(0, -1).join(', ') + ' y ' + otros[otros.length - 1];
+  return { ojo: 'La próxima vez sube', nombre: String(ex.name || ''),
+    valor: _kgTxt(p.kg) + (_esAsistida(ex) ? ' kg de ayuda' : ' kg'),
+    detalle: String(p.texto || '').split(' · ')[0] + '.' + (otros.length ? ` También ${otros.length > 1 ? 'suben' : 'sube'} ${lista}.` : '') };
+}
+
 // ── Calentamiento + dropset: peso derivado del peso de trabajo ──
 // Calentamiento ≈ 50% del peso de trabajo; dropset ≈ 70% del peso de la última serie.
 // Ambos redondean a discos reales (2.5 kg) con piso de 2.5 kg. null si no hay base.
@@ -15572,7 +15681,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

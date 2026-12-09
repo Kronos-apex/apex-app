@@ -72,11 +72,12 @@ for (const [nombre, ruta] of FOTOS) {
     const wf=document.getElementById('workout-finish'); if(wf)wf.classList.add('on');
     const pon=(sel,v)=>{const e=document.querySelector(sel); if(e)e.textContent=v;};
     pon('.wf-title','¡Lo lograste, Andres!'); pon('.wf-sub','Hombros + Brazos · lunes, 31 de agosto');
-    const chips=[['Duracion','1 h 23 min'],['Calorias','622 kcal'],['Series','32/32'],['Volumen','7.583 kg']];
-    const st=document.getElementById('wf-stats');
-    if(st)st.innerHTML=chips.map(function(p){return '<div class="wf-stat"><div class="wf-stat-val">'+p[1]+'</div><div class="wf-stat-lbl">'+p[0]+'</div></div>'}).join('');
+    // v779: las cifras van en UNA línea y debajo, dos tarjetas (lo mejor de hoy · la próxima vez sube).
+    pon('.wf-statline','1 h 23 min · 32 series · 622 kcal');
     const pr=document.getElementById('wf-prs');
-    if(pr)pr.innerHTML='<div class="wf-pr"><span class="wf-pr-ico">T</span><div style="flex:1;min-width:0"><div class="wf-pr-name">Primer record: Patada de Triceps en Polea</div><div class="wf-pr-det">15 kg x 10 reps</div></div></div>';
+    const tj=(x,k,n,v,d)=>'<div class="wf-best'+x+'"><div class="wf-best-k">'+k+'</div><div class="wf-best-t">'+n+'</div><div class="wf-best-v">'+v+'</div><div class="wf-best-d">'+d+'</div></div>';
+    if(pr)pr.innerHTML=tj('','Lo mejor de hoy','Patada de Triceps en Polea','15 kg x 10','Subiste 2,5 kg desde la vez pasada.')
+      +tj(' wf-best-next','La proxima vez sube','Press Militar','30 kg','Hiciste 10 en todas dos veces seguidas.');
     const fa=document.getElementById('wf-faces');
     if(fa)fa.innerHTML=[1,2,3,4,5].map(function(){return '<button type="button" class="wf-face">O</button>'}).join('');
     const fl=document.getElementById('wf-feeling-lbl'); if(fl)fl.textContent='Gracias - Excelente';
@@ -101,7 +102,7 @@ for (const [nombre, ruta] of FOTOS) {
 
   // Cajas + color efectivo de cada texto (opacity compuesto por la cadena de padres).
   const cajas = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll(
-    '.wf-eyebrow,.wf-title,.wf-sub,.wf-stat-val,.wf-stat-lbl,.wf-pr-name,.wf-pr-det,.wf-feeling-q,.wf-feeling-lbl,.wf-btn')]
+    '.wf-eyebrow,.wf-title,.wf-sub,.wf-statline,.wf-best-k,.wf-best-t,.wf-best-v,.wf-best-d,.wf-feeling-q,.wf-feeling-lbl,.wf-btn')]
     .map(e=>{const r=e.getBoundingClientRect(); if(r.width<2||r.height<2)return null;
       const cs=getComputedStyle(e); let op=1,n=e; while(n&&n!==document.documentElement){op*=parseFloat(getComputedStyle(n).opacity||1);n=n.parentElement;}
       return {t:(e.textContent||'').trim().slice(0,28), c:cs.color, fs:parseFloat(cs.fontSize), fw:cs.fontWeight, op,

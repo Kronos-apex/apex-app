@@ -28,5 +28,9 @@ cuenta regresiva y «Siguiente»; respuestas rápidas en Mensajes.
 | 13 | Varias | Región común | Píldora «Instalar app» tapa texto y botones (Perfil, Inicio coach, ficha) | Pedirla una vez, en el cierre del primer entreno | Medio |
 | 14 | Coach ficha | Proximidad | Papelera roja pegada a «+ Rutina» | Borrar dentro de Editar | Medio |
 
+**Lote 2** (el dueño lo vio dibujado el 9-dic y dijo «A todas en orden»; maquetas en `.impeccable/auditoria-ux-2026-12-06/lote2/`):
+#9 cierre → #1 «¿Otra cosa hoy?» → #13 instalar una vez → #3 discos por lado (espera: ¿los discos de su gym son kilos o libras?).
+- #9 ✅ v779 — una línea de cifras, «Lo mejor de hoy», «La próxima vez sube» (la doble progresión del guiado) y un solo «Compartir».
+
 ## De paso
 - `scripts/smoke-run.mjs` falla porque sigue exigiendo `calcMacrosSugeridos`, borrada a propósito en v436. Es el script el que está viejo, no la app.

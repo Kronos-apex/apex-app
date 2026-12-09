@@ -30394,6 +30394,75 @@ test('🔴 v778 · la marca vieja (la palabra «AVI») ya no está en ninguna pa
   for (const d of maestro) assert.ok(simbolo.includes(d), '🔴 el símbolo #avi-logo no es el maestro');
 });
 
+// v779 · EL CIERRE DICE CON QUÉ SE VA LA PERSONA (auditoría UX del 6-dic, hallazgo 9)
+// ══════════════════════════════════════════════════════
+// El dueño lo aprobó viéndolo dibujado el 9-dic: en vez de cuatro fichas (duración, calorías, series, volumen), una línea
+// con las cifras y dos tarjetas: LO MEJOR DE HOY y LA PRÓXIMA VEZ SUBE (la doble progresión del 16-nov, dicha al terminar).
+test('🔴 v779 · el cierre dice lo mejor de hoy y qué sube la próxima vez (con la misma regla del entreno guiado)', () => {
+  const ex = (id, name, sets, reps) => ({ id, name, sets, reps: String(reps) });
+  const R = [ex('e56', 'Hip Thrust con Barra', 4, 10), ex('e6', 'Prensa de Pierna', 3, 12)];
+  const ses = (d, ht, pr, extra) => Object.assign({ date: d, exercises: [
+    { id: 'e56', name: 'Hip Thrust con Barra', bar: 20, sets: Array.from({ length: 4 }, () => ({ done: true, kg: String(ht[0]), reps: String(ht[1]) })) },
+    { id: 'e6', name: 'Prensa de Pierna', sets: Array.from({ length: 3 }, () => ({ done: true, kg: String(pr[0]), reps: String(pr[1]) })) }] }, extra || {});
+  const a = ses('2026-12-02T18:00:00Z', [40, 10], [90, 12]), b = ses('2026-12-06T18:00:00Z', [40, 10], [90, 12]);
+  const hoy = ses('2026-12-09T18:00:00Z', [42.5, 8], [90, 12]);
+  const H = [a, b, hoy];
+  // LO MEJOR DE HOY: subió 2,5 kg en el Hip Thrust (la serie más pesada contra la de la vez pasada)
+  assert.deepStrictEqual(core.wfLoMejorDeHoy(H, hoy, [], 19, 19),
+    { tipo: 'kg', ojo: 'Lo mejor de hoy', nombre: 'Hip Thrust con Barra', valor: '42,5 kg × 8', detalle: 'Subiste 2,5 kg desde la vez pasada.' });
+  // un récord manda sobre todo lo demás
+  assert.strictEqual(core.wfLoMejorDeHoy(H, hoy, [{ name: 'Prensa de Pierna', val: 90, unit: 'kg', reps: 12 }, { name: 'X' }], 19, 19).detalle,
+    '¡Nuevo récord! Y 1 récord más.');
+  // el primer entreno: no hay con qué comparar
+  assert.strictEqual(core.wfLoMejorDeHoy([hoy], hoy, [], 19, 19).tipo, 'primero');
+  // la semana de DESCARGA no es «la vez pasada»: contra ella, cualquier día normal diría «subiste»
+  const desc = ses('2026-12-07T18:00:00Z', [30, 10], [75, 12], { deload: true });
+  const igual = ses('2026-12-09T18:00:00Z', [40, 10], [90, 12]);
+  assert.strictEqual(core.wfLoMejorDeHoy([a, b, desc, igual], igual, [], 19, 19).tipo, 'completo', '🔴 comparó contra la descarga');
+  assert.strictEqual(core.wfLoMejorDeHoy([a, b, igual], igual, [], 19, 19).tipo, 'completo', 'CONTROL: sin descarga y sin cambios = completo');
+  // con la barra cambiada, mandan los kilos TOTALES (discos + barra), no los discos solos
+  const conBarra15 = ses('2026-12-09T18:00:00Z', [45, 10], [90, 12]); conBarra15.exercises[0].bar = 15;   // 60 total = la vez pasada
+  assert.notStrictEqual(core.wfLoMejorDeHoy([a, b, conBarra15], conBarra15, [], 19, 19).tipo, 'kg', '🔴 «subiste» con los mismos kilos totales');
+  // y si la barra quedó anotada HOY pero no la vez pasada (entreno viejo, o nunca la eligió), no se suma de un solo lado:
+  // el cierre real decía «Subiste 22,5 kg» cuando subió 2,5 (9-dic)
+  const sinBarra = ses('2026-12-06T18:00:00Z', [40, 10], [90, 12]); delete sinBarra.exercises[0].bar;
+  const conBarra = ses('2026-12-09T18:00:00Z', [42.5, 8], [90, 12]);
+  assert.strictEqual(core.wfLoMejorDeHoy([sinBarra, conBarra], conBarra, [], 19, 19).detalle, 'Subiste 2,5 kg desde la vez pasada.',
+    '🔴 sumó la barra de un solo lado');
+  // mismo peso, más repeticiones
+  const masReps = ses('2026-12-09T18:00:00Z', [40, 10], [90, 12]); masReps.exercises[1].sets[0].reps = '14';
+  const pasada = ses('2026-12-06T18:00:00Z', [40, 10], [90, 12]);
+  assert.strictEqual(core.wfLoMejorDeHoy([pasada, masReps], masReps, [], 19, 19).detalle, '2 repeticiones más que la vez pasada con el mismo peso.');
+  // sin series completas ni mejoras: no hay tarjeta
+  assert.strictEqual(core.wfLoMejorDeHoy([a, b, igual], igual, [], 10, 19), null);
+  // LA PRÓXIMA VEZ SUBE: la prensa hizo 12 en todas dos veces seguidas → 95 kg (paso de máquina, 5 kg)
+  assert.deepStrictEqual(core.wfProximaSube(H, R, hoy, {}, 0),
+    { ojo: 'La próxima vez sube', nombre: 'Prensa de Pierna', valor: '95 kg', detalle: 'Hiciste 12 en todas dos veces seguidas.' });
+  // es EXACTAMENTE lo que el guiado le dirá al volver (misma función, mismo historial)
+  assert.strictEqual(core.progressionPlan(H, R[1], {}).kg, 95, 'CONTROL: el guiado dice lo mismo');
+  // solo lo que hizo hoy: si la prensa no se hizo, no se anuncia
+  const sinPrensa = ses('2026-12-09T18:00:00Z', [42.5, 8], [90, 12]); sinPrensa.exercises = [sinPrensa.exercises[0]];
+  assert.strictEqual(core.wfProximaSube([a, b, sinPrensa], R, sinPrensa, {}, 0), null, '🔴 anunció un ejercicio que hoy no hizo');
+  // dos que suben: el segundo va en el detalle
+  const dos = ses('2026-12-09T18:00:00Z', [40, 10], [90, 12]);
+  assert.strictEqual(core.wfProximaSube([a, b, dos], R, dos, {}, 0).detalle, 'Hiciste 10 en todas dos veces seguidas. También sube Prensa de Pierna.');
+  // la pantalla las usa VIVAS y ya no pinta las cuatro fichas
+  const fs = require('fs'), path = require('path');
+  const js = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const fin = js.slice(js.indexOf('function showWorkoutFinish('), js.indexOf('function renderWfPushNudge('));
+  assert.ok(fin.length > 2000, 'CONTROL: encontré showWorkoutFinish');
+  assert.ok(/const _mejor=wfLoMejorDeHoy\(/.test(fin) && /wfProximaSube\(_hist,/.test(fin), '🔴 el cierre no usa las dos reglas');
+  assert.ok(/getElementById\('wf-prs'\)\.innerHTML=\(_mejor\?/.test(fin), '🔴 las tarjetas no se pintan');
+  assert.ok(!fin.includes('class="wf-stat"') && !fin.includes('class="wf-pr"'), '🔴 volvieron las fichas o las filas viejas');
+  assert.ok(/_b\.style\.display=_gxShare\?"none":""/.test(fin), '🔴 con un logro vuelven a competir dos botones de compartir');
+  assert.ok(fin.includes('_wfShareData={') && fin.includes('chips:chips.slice()'), 'CONTROL: la imagen para compartir conserva sus cifras');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.ok(html.includes('<div class="wf-statline" id="wf-stats"></div>'), '🔴 falta la línea de cifras');
+  const css = sinComentarios(fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8'));
+  assert.ok(css.includes('.wf-best-next .wf-best-k,.wf-best-next .wf-best-v{color:#F2C94C}'), '🔴 la próxima subida perdió el oro');
+  for (const viejo of ['.wf-stat{', '.wf-stat-val{', '.wf-pr{', '.wf-pr-name{']) assert.ok(!css.includes(viejo), '🔴 quedó la regla vieja ' + viejo);
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
