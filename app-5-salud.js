@@ -999,7 +999,7 @@ function nutPlanCanvas(c,nut){
   glow.addColorStop(0,'rgba(16,224,160,.18)');glow.addColorStop(1,'rgba(16,224,160,0)');
   x.fillStyle=glow;x.fillRect(0,0,W,900);
   const _rr=(cx,cy,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(cx,cy,w,h,r);else x.rect(cx,cy,w,h);};
-  x.fillStyle='#EAFBF4';x.font=_cf(72,'900',true);x.fillText('AVI',90,150);
+  if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,90,150,62);   // v778 · el logo, no la palabra
   x.fillStyle='#10E0A0';x.fillRect(90,172,104,6);
   // El bloque de la persona (nombre → notas) se ARMA primero como lista de trazos y se dibuja después
   // con un desplazamiento: lo que sobra hasta TOPE se parte por la mitad (regla de v624 — con un plan

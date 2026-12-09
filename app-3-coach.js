@@ -2687,7 +2687,7 @@ function _storyDrawG(x,d,foto){
   vv.addColorStop(t0,'rgba(3,10,7,.12)');vv.addColorStop(t1,'rgba(3,10,7,.84)');vv.addColorStop(1,'rgba(3,10,7,.96)');
   x.fillStyle=vv;x.fillRect(0,0,1080,1920);
   x.textAlign='center';
-  x.fillStyle='#FFFFFF';x.font=_cf(40,'800');x.fillText('A V I',540,250);
+  x.fillStyle='#FFFFFF';x.font=_cf(40,'800');if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,540,258,38,true);   // v778 · el logo, no «A V I» (y 220-258: dentro de lo que WhatsApp muestra)
   // la etiqueta (cuánto lleva), el nombre y el titular — cada uno se achica hasta caber
   const eye=(d.meses===1?'UN MES':d.meses+' MESES')+' ENTRENANDO  ·  '+d.entrenos+' ENTRENOS';
   x.fillStyle='#10E0A0';
@@ -2785,7 +2785,7 @@ function shareClientProgress(){
   // de dibujar si Anton / Plus Jakarta estan cargadas; si no, devuelve la del sistema y la
   // tarjeta sale como antes (nunca una rota). Se cruza de modulo, asi que va con guarda.
   const _cf=(typeof canvasFont==='function')?canvasFont:((px,w)=>w+' '+px+'px system-ui,Roboto,sans-serif');
-  x.fillStyle='#EAFBF4';x.font=_cf(84,'900',true);x.fillText('AVI',90,190);
+  if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,90,190,72);   // v778 · el logo, no la palabra
   x.fillStyle='#10E0A0';x.fillRect(90,215,120,7);
   x.fillStyle='rgba(234,251,244,.45)';x.font=_cf(26,'700');
   x.fillText('ENTRENAMIENTO CON NOMBRE PROPIO',90,275);

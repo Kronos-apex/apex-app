@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-08 — v778: el logo «Subida» donde quedaba la marca vieja
+- Pedido del dueño (8-dic): «el nuevo logo debe aparecer en todos los sitios donde estaba el modelo antiguo». La v776 cambió íconos, arranques y las 4 barras; el barrido encontró lo que faltaba:
+  - **3 pantallas** con la palabra: la entrada (`.cin-brand` «Avi •» y `.cin-word` «AVI» en Anton), «Tu plan está listo» (`.rv-mark` «AVI •») y la bienvenida del asesorado (`.cw-mark` «AVI»). Ahora `<svg class="avi-mark …"><use href="#avi-logo"/></svg>`; se borran `.cin-dot`, `.rv-mark .w/.dot`, `.cw-mark b`, `.cin-brand span`.
+  - **6 tarjetas para compartir** escribían la marca con `fillText`: «AVI» en las 3 sin foto (progreso, cierre del entreno, plan de comida) y «A V I» en las 3 con foto (progreso, logro, cierre). Ahora `dibujarLogoAVI(x,izq,base,alto,centro)` (app-1, junto a `canvasFont`) con `AVI_LOGO_TRAZOS` = los trazos del maestro, con sombra suave para fotos claras.
+- Test v778: las 4 marcas llevan el logo y no la palabra, el CSS viejo no está, ninguna tarjeta escribe «AVI»/«A V I», 6 llamadas, y los trazos del lienzo y del símbolo son EXACTAMENTE los del maestro (cambiar uno sin el otro no pasa). Sabotaje contra HEAD: falla.
+- Mirado: capturas de las 3 pantallas a 390 px (sin errores JS) y las tarjetas con `_shot-wfshare` (con y sin foto) y `_shot-gxshare`.
+- Fuera de la app (no es código del repo): foto de perfil de redes y portada de Facebook seguían con el ala → `instagram-avientrena/perfil-subida.py` y `facebook/render-portadas.mjs` rehechos; subirlas espera su OK. Fotos generadas con «AVI» impreso en la camiseta (ob-*, reveal, ath-*, coach-verde): se le preguntó.
+
 ## 🔒 2026-12-08 — v777: el Inicio del coach sin la foto del coach
 - Pedido del dueño del 6-dic (rediseño): quitar su foto del Inicio del coach. El encabezado `.avi-coachbnr` queda compacto (85 px en vez de 240-340): «Panel del coach», saludo y «+ Nuevo asesorado». Se borran `.cb-bg`/`.cb-ov`.
 - `coach-verde.jpg` SIGUE en `aviProfilePhoto`/`aviRestPhoto` (perfil y descanso de los hombres): no lo pidió; se le pregunta.

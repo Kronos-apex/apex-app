@@ -592,4 +592,4 @@ Agentes en `.claude/agents/`. Skills en `.claude/skills/`.
 
 ---
 
-*Última actualización: 2026-12-08 — **v777 el Inicio del coach sin la foto del coach** (encabezado `.avi-coachbnr` compacto). Antes: v776 logo «Subida» en menta y oro (maestro `media/brand/logo-subida.svg`; piezas con `node scripts/logo-gen.mjs` y `node scripts/og-gen.mjs`).*
+*Última actualización: 2026-12-08 — **v778 el logo «Subida» en la entrada, el plan listo, la bienvenida y las 6 tarjetas para compartir** (`dibujarLogoAVI`). Antes: v777 el Inicio del coach sin la foto del coach. Antes: v776 logo «Subida» en menta y oro (maestro `media/brand/logo-subida.svg`; piezas con `node scripts/logo-gen.mjs` y `node scripts/og-gen.mjs`).*

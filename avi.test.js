@@ -21816,9 +21816,10 @@ test('🔒 v660 · en la tarjeta de LOGRO, la marca y el enlace caen dentro de l
   const ALTO = 1920, VISIBLE = 1516, ARRIBA = (ALTO - VISIBLE) / 2, ABAJO = ALTO - ARRIBA;
   const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const gx = a4.slice(a4.indexOf('function _gxCard('), a4.indexOf('\n}', a4.indexOf('function _gxCard(')));
-  const marca = gx.match(/fillText\('A V I',540,(\d+)\)/);
+  // v778: la marca es el logo dibujado (base, alto): lo que se corta es su borde de ARRIBA = base − alto
+  const marca = gx.match(/dibujarLogoAVI\(x,540,(\d+),(\d+),true\)/);
   assert.ok(marca, 'desapareció la marca de la tarjeta de logro');
-  assert.ok(+marca[1] > ARRIBA + 20, `🔴 la marca en y=${marca[1]} sale CORTADA en el chat (visible desde ${ARRIBA})`);
+  assert.ok(marca[1] - marca[2] >= ARRIBA + 15, `🔴 la marca (arriba en y=${marca[1] - marca[2]}) sale CORTADA en el chat (visible desde ${ARRIBA})`);
   const pie = gx.match(/fillText\('Entreno con '[^;]*,540,(\d+)\);/);
   assert.ok(pie, 'desapareció el pie de la tarjeta de logro');
   assert.ok(+pie[1] < ABAJO - 20, `🔴 el enlace en y=${pie[1]} NO se ve en el chat (visible hasta ${ABAJO})`);
@@ -22289,9 +22290,9 @@ test('🔒 v664 · con foto de perfil, la imagen del cierre es la FOTO (modelo G
   const ts = +(g.match(/let ts=(\d+);/) || [])[1], gap = +(g.match(/eyeY=titleY-(\d+)/) || [])[1];
   assert.ok(ts > 0 && gap >= ts + 24, `🔴 la etiqueta y el titular se pisan (hueco ${gap} con titular de ${ts})`);
   // Marca y enlace DENTRO de la franja que WhatsApp muestra en el chat (y≈202-1718, medido en v660).
-  const marca = +(g.match(/x\.fillText\('A V I',540,(\d+)\)/) || [])[1];
+  const _m = g.match(/dibujarLogoAVI\(x,540,(\d+),(\d+),true\)/), marca = _m ? _m[1] - _m[2] : NaN;   // v778: borde de arriba del logo
   const pie = +(g.match(/\+site,540,(\d+)\);/) || [])[1];
-  assert.ok(marca >= 220 && pie > 0 && pie <= 1690, `🔴 la marca (${marca}) o el enlace (${pie}) se salen de lo que WhatsApp muestra`);
+  assert.ok(marca >= 217 && pie > 0 && pie <= 1690, `🔴 la marca (arriba en ${marca}) o el enlace (${pie}) se salen de lo que WhatsApp muestra`);
   // La foto pasa por el tratamiento de la de logro, y el filtro SIEMPRE se quita.
   assert.ok(/x\.filter='saturate\(\.6\) contrast\(1\.06\) brightness\(1\.18\)'/.test(g) && /x\.filter='none'/.test(g),
     '🔴 la foto perdió el tratamiento de marca (o el filtro se queda puesto para lo de abajo)');
@@ -22345,9 +22346,9 @@ test('🔒 v667 · con foto de perfil, la tarjeta de progreso del coach es la FO
   assert.ok(/x\.filter='saturate\(\.6\) contrast\(1\.06\) brightness\(1\.18\)'/.test(g) && /x\.filter='none'/.test(g),
     '🔴 la foto perdió el tratamiento de marca (o el filtro se queda puesto para lo de abajo)');
   // Marca y enlace DENTRO de la franja que WhatsApp muestra en el chat (y≈202-1718, v660).
-  const marca = +(g.match(/x\.fillText\('A V I',540,(\d+)\)/) || [])[1];
+  const _m = g.match(/dibujarLogoAVI\(x,540,(\d+),(\d+),true\)/), marca = _m ? _m[1] - _m[2] : NaN;   // v778: borde de arriba del logo
   const pie = +(g.match(/\+site,540,(\d+)\);/) || [])[1];
-  assert.ok(marca >= 220 && pie > 0 && pie <= 1690, `🔴 la marca (${marca}) o el enlace (${pie}) se salen de lo que WhatsApp muestra`);
+  assert.ok(marca >= 217 && pie > 0 && pie <= 1690, `🔴 la marca (arriba en ${marca}) o el enlace (${pie}) se salen de lo que WhatsApp muestra`);
   // 🔒 La cara de la persona sigue yendo SOLO en la imagen que el coach comparte con su dedo.
   const core = fs.readFileSync(path.join(__dirname, 'avi-core.js'), 'utf8');
   const sr = core.slice(core.indexOf('function showcaseRow('), core.indexOf('\nfunction ', core.indexOf('function showcaseRow(') + 10));
@@ -30351,6 +30352,46 @@ test('🔴 v777 · una función del núcleo que recibe `now` le pasa `now` a cli
   const u = { id: 'x', tier: 'libre', proTrialUntil: '2020-03-08T22:00:00.000Z' };
   assert.deepStrictEqual(core.settingsPlanSummary(u, Date.parse('2020-03-01T15:00:00Z')), { nombre: 'AVI PRO', detalle: 'gratis hasta el 8 de marzo' });
   assert.deepStrictEqual(core.settingsPlanSummary(u, Date.parse('2020-03-09T15:00:00Z')), { nombre: 'AVI FREE', detalle: '' }, 'CONTROL: después de la prueba sí es FREE');
+});
+
+// v778 · EL LOGO «SUBIDA» EN TODOS LOS SITIOS DONDE ESTABA LA MARCA VIEJA
+// ══════════════════════════════════════════════════════
+// El dueño, 8-dic: «el nuevo logo debe aparecer en todos los sitios donde estaba el modelo antiguo». La v776 cambió
+// íconos, pantallas de arranque y las 4 barras; quedaban la palabra «AVI» (y «Avi •») en la entrada, el «tu plan está
+// listo» y la bienvenida del asesorado, y la palabra dibujada con fillText en las 6 tarjetas para compartir
+// («AVI» en las 3 sin foto, «A V I» en las 3 con la foto de la persona).
+test('🔴 v778 · la marca vieja (la palabra «AVI») ya no está en ninguna pantalla ni tarjeta: va el logo «Subida»', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const html = rd('index.html');
+  const bloque = (abre) => { const i = html.indexOf(abre); assert.ok(i > 0, 'CONTROL: existe ' + abre); return html.slice(i, html.indexOf('</div>', i) + 6); };
+  // las 4 marcas: el logo y no la palabra
+  for (const [abre, nombre] of [['<div class="cin-brand">', 'la entrada (arriba)'], ['<div class="cin-word">', 'la entrada (grande)'],
+                                ['<div class="rv-mark">', 'tu plan está listo'], ['<div class="cw-mark">', 'la bienvenida del asesorado']]) {
+    const b = bloque(abre);
+    assert.ok(b.includes('<use href="#avi-logo"/>'), '🔴 ' + nombre + ' no lleva el logo');
+    assert.ok(!/>\s*Avi\s*</i.test(b), '🔴 ' + nombre + ' sigue con la palabra «AVI»');
+  }
+  assert.ok(!html.includes('class="cin-dot"') && !html.includes('<span class="dot">'), '🔴 quedó el punto verde de la marca vieja');
+  // el CSS de la marca vieja se fue
+  const css = sinComentarios(rd('styles.css'));
+  for (const viejo of ['.cin-dot{', '.rv-mark .w{', '.rv-mark .dot{', '.cw-mark b{', '.cin-brand span{'])
+    assert.ok(!css.includes(viejo), '🔴 quedó la regla vieja ' + viejo);
+  // ninguna tarjeta escribe la palabra: dibujan el logo
+  const js = ['app-3-coach.js', 'app-4-entreno.js', 'app-5-salud.js'].map(f => sinComentarios(rd(f))).join('\n');
+  assert.ok(!/fillText\(\s*'A ?V ?I'/.test(js), '🔴 una tarjeta para compartir sigue escribiendo «AVI» o «A V I»');
+  // 6 = las 3 sin foto (progreso, cierre del entreno, plan de comida) + las 3 con foto (progreso, logro, cierre)
+  assert.strictEqual((js.match(/dibujarLogoAVI\(x,/g) || []).length, 6, '🔴 las 6 tarjetas dibujan el logo');
+  // y el logo del lienzo es EXACTAMENTE el maestro: si alguien cambia uno sin el otro, no pasa
+  const maestro = [...rd('media/brand/logo-subida.svg').matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
+  const infra = rd('app-1-infra.js');
+  const trazos = JSON.parse(infra.match(/const AVI_LOGO_TRAZOS=(\[.*\]);/)[1]);
+  assert.strictEqual(maestro.length, 3, 'CONTROL: el maestro trae 3 trazos');
+  assert.deepStrictEqual(trazos.map(t => t[0]), maestro, '🔴 el logo del lienzo no es el del maestro');
+  assert.deepStrictEqual(trazos.map(t => t[1]), [0, 0, 1], '🔴 la A y la V van en menta y la I en oro');
+  // y el símbolo de la página también es el maestro (mismos trazos)
+  const simbolo = html.slice(html.indexOf('<symbol id="avi-logo"'), html.indexOf('</symbol>', html.indexOf('<symbol id="avi-logo"')));
+  for (const d of maestro) assert.ok(simbolo.includes(d), '🔴 el símbolo #avi-logo no es el maestro');
 });
 
 // ══════════════════════════════════════════════════════

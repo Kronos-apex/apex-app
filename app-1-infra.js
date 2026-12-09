@@ -2724,6 +2724,17 @@ function preloadBrandCanvasFonts(){
 // ⚠️ `Anton` existe SOLO en peso 400: pedirle 900 haría que el navegador lo sintetice o lo
 //    descarte, y `fonts.check('900 … Anton')` diría que no está aunque esté. Por eso el display
 //    fuerza 400 y el peso que se le pase se ignora a propósito.
+// v778 · EL LOGO «SUBIDA» EN LOS LIENZOS (tarjetas para compartir). Antes dibujaban la palabra «AVI» con
+// fillText: la marca vieja. Estos son los MISMOS trazos de media/brand/logo-subida.svg (la suite lo afirma).
+// (x, izq, base, alto, centro): alto = alto del dibujo en px; base = y de abajo; centro = izq es el centro.
+const AVI_LOGO_TRAZOS=[["M5.76 225.00 L44.88 79.00 L66.88 79.00 L106.00 225.00 L80.00 225.00 L73.19 199.58 L38.57 199.58 L31.76 225.00 Z M42.32 185.58 L55.88 134.98 L69.44 185.58 Z",0],["M115.00 55.00 L141.00 55.00 L165.12 145.02 L189.24 55.00 L215.24 55.00 L176.12 201.00 L154.12 201.00 Z",0],["M224.24 31.00 L250.24 31.00 L250.24 177.00 L224.24 177.00 Z",1]];
+function dibujarLogoAVI(x,izq,base,alto,centro){
+  const k=alto/198, ancho=248*k, x0=centro?izq-ancho/2:izq;
+  x.save(); x.shadowColor='rgba(0,0,0,.55)'; x.shadowBlur=Math.round(alto*.3);   // se lee también sobre una foto clara
+  x.translate(x0-4*k,base-alto-29*k); x.scale(k,k);
+  AVI_LOGO_TRAZOS.forEach(([d,oro])=>{ x.fillStyle=oro?'#F2C94C':'#10E0A0'; x.fill(new Path2D(d),'evenodd'); });
+  x.restore(); return ancho;
+}
 function canvasFont(px,weight,display){
   const ok=fam=>{ try{ return !!(document.fonts&&document.fonts.check&&document.fonts.check((fam===BRAND_CANVAS_DISPLAY?'400':'800')+' 40px '+fam)); }catch(e){ return false; } };
   if(display&&ok(BRAND_CANVAS_DISPLAY))return '400 '+px+'px '+BRAND_CANVAS_DISPLAY+','+BRAND_CANVAS_FALLBACK;

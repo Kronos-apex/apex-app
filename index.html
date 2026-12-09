@@ -83,7 +83,7 @@ addEventListener('appinstalled',function(){window.__aviBIP=null;try{window._aviO
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="styles.css?v=777">
+<link rel="stylesheet" href="styles.css?v=778">
 
 <!-- Supabase Auth (Fase 2 — login real + RLS por usuario). Cargado con `defer`:
      el cliente se inicializa LAZY (solo al usar login/registro), así el boot
@@ -196,7 +196,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   <div class="cin-edge"></div>
   <div class="cin-wrap">
     <div class="cin-brand">
-      <span>Avi</span><span class="cin-dot"></span>
+      <svg class="avi-mark cin-logo" viewBox="4 29 248 198" role="img" aria-label="AVI"><use href="#avi-logo"/></svg>
     </div>
 
     <div class="cin-hero">
@@ -204,7 +204,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
            entrenas solo» a TODOS, y quien llega a probar el plan gratis no tiene coach: la primera
            pantalla contradecía la web que lo mandó aquí. -->
       <div class="cin-eyebrow">Tu rutina, en tu celular</div>
-      <div class="cin-word">AVI</div>
+      <div class="cin-word"><svg class="avi-mark cin-logo-xl" viewBox="4 29 248 198" role="img" aria-label="AVI"><use href="#avi-logo"/></svg></div>
       <div class="cin-word-sub">Training</div>
       <div class="cin-tag">Entrenamiento con <b>nombre propio.</b></div>
       <div class="cin-sub2">Gratis para empezar: la app te arma la rutina y te guía serie por serie. Si después quieres un coach, se suma sin perder nada.</div>
@@ -585,7 +585,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
 <!-- ══ REVEAL DEL PLAN · pantalla cumbre tras el registro (la llena showPlanReveal) ══ -->
 <div id="plan-reveal">
   <div class="rv-photo" id="rv-photo"></div>
-  <div class="rv-mark"><span class="w">AVI</span><span class="dot"></span></div>
+  <div class="rv-mark"><svg class="avi-mark rv-logo" viewBox="4 29 248 198" role="img" aria-label="AVI"><use href="#avi-logo"/></svg></div>
   <div class="rv-badge"><svg class="ic"><use href="#i-check"/></svg></div>
   <div class="rv-eyebrow">Tu plan está listo</div>
   <div class="rv-title" id="rv-title">¡Listo!</div>
@@ -1426,7 +1426,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
 <div class="cwelcome" id="cwelcome" onclick="hideClientWelcome()">
   <div class="cw-skip" onclick="event.stopPropagation();hideClientWelcome()">Saltar</div>
   <div class="cw-mark">
-    <b>AVI</b>
+    <svg class="avi-mark cw-logo" viewBox="4 29 248 198" role="img" aria-label="AVI"><use href="#avi-logo"/></svg>
   </div>
   <div class="cw-hi" id="cw-hi">¡Hola!</div>
   <div class="cw-line" id="cw-line"></div>
@@ -1566,19 +1566,19 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   </div>
 </div>
 
-<script src="avi-core.js?v=777"></script>
-<script src="muscle-map.js?v=777"></script>
-<script src="exercise-muscles.js?v=777"></script>
+<script src="avi-core.js?v=778"></script>
+<script src="muscle-map.js?v=778"></script>
+<script src="exercise-muscles.js?v=778"></script>
 <!-- App por dominio. ORDEN IMPORTA (carga = ejecución): toda función global queda disponible
      para las demás en runtime; el orden solo importa para el código que se ejecuta al cargar,
      que vive ordenado de fuente. Ver memoria de arquitectura. -->
-<script src="app-1-infra.js?v=777"></script>
-<script src="app-2-login.js?v=777"></script>
-<script src="app-3-coach.js?v=777"></script>
-<script src="app-4-entreno.js?v=777"></script>
-<script src="app-5-salud.js?v=777"></script>
-<script src="app-6-extra.js?v=777"></script>
-<script src="app-7-community.js?v=777"></script>
+<script src="app-1-infra.js?v=778"></script>
+<script src="app-2-login.js?v=778"></script>
+<script src="app-3-coach.js?v=778"></script>
+<script src="app-4-entreno.js?v=778"></script>
+<script src="app-5-salud.js?v=778"></script>
+<script src="app-6-extra.js?v=778"></script>
+<script src="app-7-community.js?v=778"></script>
 
 <!-- Tour guiado de novedades (v304): una slide por feature, pasos numerados, deep-links -->
 <div id="news-tour" class="news-tour hidden" role="dialog" aria-modal="true" aria-label="Novedades de la app">

@@ -834,7 +834,7 @@ function _gxCard(eyebrow,title,sub,name,avatarName){
   // v660 · MEDIDO sobre una captura real del PO: WhatsApp recorta la imagen en el chat a ~1080×1516
   //   centrado (queda visible y≈202-1718), así que la marca en 150 salía CORTADA y el pie en 1830
   //   no se veía. La marca baja y el pie sube: los dos dentro de lo que se ve sin abrir la imagen.
-  x.fillStyle='#FFFFFF';x.font=_cf(40,'800');x.fillText('A V I',540,250);
+  x.fillStyle='#FFFFFF';x.font=_cf(40,'800');if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,540,258,38,true);   // v778 · el logo, no «A V I» (y 220-258: dentro de lo que WhatsApp muestra)
   if(foto&&foto.width){
     // Con foto no hay retrato en círculo ni raya: el texto va abajo, sobre la imagen.
     x.fillStyle='#10E0A0';x.font=_cf(42,'800');
@@ -3544,7 +3544,7 @@ function _wfDrawShareG(x,d,foto){
   vv.addColorStop(t0,'rgba(3,10,7,.12)');vv.addColorStop(t1,'rgba(3,10,7,.84)');vv.addColorStop(1,'rgba(3,10,7,.96)');
   x.fillStyle=vv;x.fillRect(0,0,1080,1920);
   x.textAlign='center';
-  x.fillStyle='#FFFFFF';x.font=_cf(40,'800');x.fillText('A V I',540,250);   // la marca, como la de logro
+  x.fillStyle='#FFFFFF';x.font=_cf(40,'800');if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,540,258,38,true);   // v778 · el logo, no «A V I» (y 220-258: dentro de lo que WhatsApp muestra)   // la marca, como la de logro
   // la etiqueta, el titular, el nombre y la rutina — cada uno se achica hasta caber
   x.fillStyle='#10E0A0';
   let es=40; x.font=_cf(es,'800');
@@ -3668,7 +3668,7 @@ function wfShare(){
   // ── Todo CENTRADO, como la pantalla ──
   x.textAlign='center';
   // v622 · el sello sube 40 px: es el sitio que el retrato del modelo C necesita arriba.
-  x.fillStyle='#EAFBF4';x.font=_cf(64,'900',true);x.fillText('AVI',540,100);
+  if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,540,100,56,true);   // v778 · el logo, no la palabra
   x.fillStyle='#10E0A0';x.fillRect(495,120,90,6);
   // ── v619 · EL RETRATO, MÁS GRANDE ────────────────────────────────────────────────────
   // Reporte del PO (15-sep): «se ve muy pequeña la foto». Medido sobre el lienzo real: el radio

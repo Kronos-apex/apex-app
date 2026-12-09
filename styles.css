@@ -2220,13 +2220,14 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .cin-wrap{position:relative;z-index:6;display:flex;flex-direction:column;height:100%;overflow-y:auto;width:100%;max-width:430px;margin:0 auto;
   padding:max(38px,env(safe-area-inset-top)) 26px max(24px,env(safe-area-inset-bottom))}
 .cin-brand{display:flex;align-items:center;gap:9px;margin-bottom:26px;flex-shrink:0} /* v634: con un formulario abierto el héroe sube y «AVI •» quedaba pegado a la línea de abajo */
-.cin-brand svg{width:21px;height:19px}
-.cin-brand span{font-size:10.5px;font-weight:800;letter-spacing:3.5px;color:#fff;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.8)}
-.cin-dot{width:5px;height:5px;border-radius:50%;background:#10E0A0;box-shadow:0 0 10px rgba(16,224,160,.45)}
+/* v778 · el logo «Subida» reemplaza a «Avi •» (palabra + punto, la marca vieja) */
+.cin-brand .cin-logo{height:20px;filter:drop-shadow(0 1px 6px rgba(0,0,0,.8))}
 .cin-hero{margin-top:auto;margin-bottom:22px}
 .cin-eyebrow{font-size:11.5px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#10E0A0;margin-bottom:14px;text-shadow:0 0 18px rgba(16,224,160,.45),0 1px 6px rgba(0,0,0,.9)}
 .cin-eyebrow::before{content:"";display:inline-block;width:24px;height:2px;background:#10E0A0;vertical-align:middle;margin-right:10px;margin-bottom:3px}
-.cin-word{font-family:'Anton',sans-serif;font-size:clamp(86px,29vw,150px);line-height:.82;letter-spacing:-1px;text-transform:uppercase;color:#fff;position:relative;display:inline-block;text-shadow:0 6px 34px rgba(0,0,0,.85)}
+/* v778 · el logo «Subida» en vez de la palabra «AVI» en Anton: mismo alto de la palabra (clamp 86-150 px × .82) */
+.cin-word{position:relative;display:inline-block;line-height:0}
+.cin-word .cin-logo-xl{height:clamp(70px,23.8vw,123px);filter:drop-shadow(0 6px 34px rgba(0,0,0,.85))}
 /* v633: aquí iba una raya verde cruzando el «AVI» — no es parte del logo (PO, 18-sep): se leía como tachado. */
 .cin-word-sub{font-family:'Anton',sans-serif;font-size:clamp(24px,7.5vw,38px);letter-spacing:7px;text-transform:uppercase;color:#10E0A0;line-height:1;margin-top:8px;text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 18px rgba(16,224,160,.35)}
 .cin-tag{margin-top:18px;font-size:17px;font-weight:600;color:#fff;max-width:300px;line-height:1.32;text-shadow:0 1px 10px rgba(0,0,0,.9)}
@@ -2304,8 +2305,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .cwelcome.on{opacity:1;pointer-events:auto}
 .cw-mark{position:absolute;top:max(34px,calc(env(safe-area-inset-top) + 14px));left:30px;display:flex;align-items:center;gap:8px;opacity:0}
 .cwelcome.on .cw-mark{animation:cwUp .6s .1s forwards}
-.cw-mark svg{width:24px;height:22px}
-.cw-mark b{font-family:'Plus Jakarta Sans';font-weight:800;font-size:13px;letter-spacing:2.5px;color:#fff}
+.cw-mark .cw-logo{height:22px;filter:drop-shadow(0 1px 8px rgba(0,0,0,.8))}   /* v778 · el logo «Subida» en vez de la palabra «AVI» */
 .cw-hi{font-family:'Plus Jakarta Sans',sans-serif;font-size:clamp(32px,9vw,44px);font-weight:800;line-height:1.1;color:#fff;opacity:0;transform:translateY(14px)}
 .cwelcome.on .cw-hi{animation:cwUp .6s .22s forwards}
 .cw-hi b{color:#10E0A0}
@@ -2516,8 +2516,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 @keyframes rvFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(28px)}}
 #plan-reveal>*{position:relative;z-index:2;width:100%;max-width:380px}
 .rv-mark{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:24px;animation:rvUp .6s .05s both}
-.rv-mark .w{font-family:'Anton',sans-serif;font-size:22px;letter-spacing:3px;color:#fff}
-.rv-mark .dot{width:7px;height:7px;border-radius:50%;background:#10E0A0;box-shadow:0 0 14px rgba(16,224,160,.7);align-self:flex-start;margin-top:4px}
+.rv-mark .rv-logo{height:26px;filter:drop-shadow(0 1px 8px rgba(0,0,0,.7))}   /* v778 · el logo «Subida» en vez de «AVI •» */
 .rv-badge{width:84px;height:84px;border-radius:50%;margin:0 auto 22px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(16,224,160,.30),rgba(16,224,160,.05));border:1.5px solid rgba(16,224,160,.5);box-shadow:0 0 0 8px rgba(16,224,160,.06),inset 0 0 36px rgba(16,224,160,.4);animation:rvPop .6s .15s both}
 .rv-badge .ic{width:40px;height:40px;stroke:#10E0A0;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 @keyframes rvPop{0%{opacity:0;transform:scale(.6)}60%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
