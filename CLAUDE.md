@@ -592,4 +592,4 @@ Agentes en `.claude/agents/`. Skills en `.claude/skills/`.
 
 ---
 
-*Última actualización: 2026-12-06 — **v776 logo «Subida» en menta y oro** (maestro `media/brand/logo-subida.svg`; piezas con `node scripts/logo-gen.mjs` y `node scripts/og-gen.mjs`). Antes: v775 ocho fotos del LOTE-13.*
+*Última actualización: 2026-12-08 — **v777 el Inicio del coach sin la foto del coach** (encabezado `.avi-coachbnr` compacto). Antes: v776 logo «Subida» en menta y oro (maestro `media/brand/logo-subida.svg`; piezas con `node scripts/logo-gen.mjs` y `node scripts/og-gen.mjs`).*

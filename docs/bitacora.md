@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-08 — v777: el Inicio del coach sin la foto del coach
+- Pedido del dueño del 6-dic (rediseño): quitar su foto del Inicio del coach. El encabezado `.avi-coachbnr` queda compacto (85 px en vez de 240-340): «Panel del coach», saludo y «+ Nuevo asesorado». Se borran `.cb-bg`/`.cb-ov`.
+- `coach-verde.jpg` SIGUE en `aviProfilePhoto`/`aviRestPhoto` (perfil y descanso de los hombres): no lo pidió; se le pregunta.
+- Capturas oscuro y claro a 390 px sin errores de JS; test v777 con sabotaje contra HEAD (lo caza).
+- 💣 De paso, BOMBA DE TIEMPO: el 8-dic a las 5 p. m. cayó el test v734 «en su mes la cuenta es AVI PRO» y bloqueó el commit. `settingsPlanSummary(client, now)` pedía `clientPlan(client)` SIN `now` (reloj del PC); el test inventaba una prueba que vencía justo el 8-dic. Misma clase en `referidoPuede`, `newAccountsList`, `planLockExit` y `detailSummary`: las 6 llamadas pasan `now`. En el teléfono no cambia nada (allá `now` es ahora). Test de clase: barre toda función del núcleo con `now` (sabotaje contra HEAD: caza las 5) + fechas de 2020 que el reloj ya pasó.
+
 ## 🔒 2026-12-06 — v776: logo «Subida» en menta y oro
 - Un maestro (`media/brand/logo-subida*.svg`) → símbolo `#avi-logo`, `scripts/logo-gen.mjs` (íconos, maskable, badge, favicon, 9 arranques) y `og-gen.mjs`.
 - 💡 `fill:var(--x,#fallback)` en estilo EN LÍNEA dentro del `<symbol>`: las reglas de la hoja no entran al árbol de `<use>`, las variables sí se heredan.

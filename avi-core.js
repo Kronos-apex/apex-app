@@ -5570,7 +5570,7 @@ const REFERIDO_PREMIO = 20000;
 function referidoUrl() { return 'https://' + AVI_WEB_HOST + '/de/referido'; }
 // ¿Esta persona puede recomendar con premio? (decide la tarjeta del perfil, que está siempre).
 function referidoPuede(client, now) {
-  if (!client || clientPlan(client) !== 'coach' || !clientIsBillable(client)) return false;
+  if (!client || clientPlan(client, now) !== 'coach' || !clientIsBillable(client)) return false;
   if (!(parseInt(client.age) >= TMB_MENOR_EDAD)) return false;
   // Solo con el plan AL DÍA o por vencer. Fuera quedan: vencido (`overdue`), pausado (`inactive`), sin
   // ningún pago todavía (`pending`), cortesía, y también la GRACIA — vencido hace ≤7 días: ahí «Hoy» ya
@@ -7780,7 +7780,7 @@ function newAccountsList(clients, history, seen, now) {
     const at = Date.parse(c.createdAt);
     if (!c.createdAt || isNaN(at) || at > t + 60e3 || t - at > NEW_ACCOUNT_DIAS * 864e5) return;
     const ses = ((history && history[c.id]) || []).filter(s => s && (s.doneSets || 0) > 0).length;
-    out.push({ id: c.id, name: c.name || '', at: new Date(at).toISOString(), canal: (c.canal && c.canal.c) || null, sesiones: ses, plan: clientPlan(c) });
+    out.push({ id: c.id, name: c.name || '', at: new Date(at).toISOString(), canal: (c.canal && c.canal.c) || null, sesiones: ses, plan: clientPlan(c, now) });
   });
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || String(a.name).localeCompare(String(b.name)));
 }
@@ -7882,7 +7882,7 @@ function coachNoteAudience(clients, history, now) {
 //   'renovar-pro' → AVI PRO vencido: renueva su PRO (por WhatsApp; no tiene chat)
 //   'coach-chat'  → plan con coach vencido: su salida es el chat con SU coach (v564, que lo conserva)
 function planLockExit(client, now) {
-  const plan = clientPlan(client);
+  const plan = clientPlan(client, now);
   if (plan === 'libre') return 'opciones';
   const vencido = MS.getStatus(client, now) === 'overdue';
   if (plan === 'app') return vencido ? 'renovar-pro' : 'coach';
@@ -14676,7 +14676,7 @@ function _settingsDueDate(client) {
 }
 function settingsPlanSummary(client, now) {
   if (!client) return null;
-  const plan = clientPlan(client);
+  const plan = clientPlan(client, now);
   const nombre = SETTINGS_PLAN_NAME[plan];
   if (plan === 'libre') return { nombre, detalle: '' };
   const st = MS.getStatus(client, now);
@@ -14757,7 +14757,7 @@ function detailSummary(client, sessions, now, flags) {
     const enDias = n => n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días';
     const hace = n => n === 1 ? 'hace 1 día' : 'hace ' + n + ' días';
     let etiqueta = MS.badge(st).label, detalle = '';
-    if (clientPlan(c) === 'libre') { etiqueta = 'AVI FREE'; detalle = 'sin plan pagado'; }
+    if (clientPlan(c, now) === 'libre') { etiqueta = 'AVI FREE'; detalle = 'sin plan pagado'; }
     else if (st === 'trial') detalle = 'mes de AVI PRO gratis hasta el ' + proTrialEndLabel(c);
     else if (st === 'courtesy') detalle = 'no se le cobra';
     else if (st === 'inactive') detalle = 'en pausa';
@@ -14765,7 +14765,7 @@ function detailSummary(client, sessions, now, flags) {
     else if (st === 'active' || st === 'expiring') detalle = (fecha ? 'vence el ' + fecha + ' · ' : 'vence ') + enDias(Math.max(0, restan));
     else if (st === 'grace' || st === 'overdue') detalle = 'venció ' + hace(Math.max(1, -restan)) + (st === 'overdue' ? ' · está en AVI FREE' : '');
     plan = { estado: st, etiqueta, detalle };
-    if (clientPlan(c) !== 'libre') {
+    if (clientPlan(c, now) !== 'libre') {
       if (st === 'expiring') revisar.push({ tab: 'pagos', tipo: 'plan', texto: 'Su plan vence ' + enDias(Math.max(0, restan)) });
       else if (st === 'grace') revisar.push({ tab: 'pagos', tipo: 'plan', texto: 'Su plan venció ' + hace(Math.max(1, -restan)) + ': está por renovar' });
       else if (st === 'overdue') revisar.push({ tab: 'pagos', tipo: 'plan', texto: 'Su plan venció ' + hace(Math.max(1, -restan)) + ': volvió a AVI FREE' });

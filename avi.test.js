@@ -30310,6 +30310,49 @@ test('🔴 v776 · íconos y arranques de iPhone tienen la medida exacta que pid
     `🔴 ${f} no mide lo que pide su <link>: iOS lo descarta y muestra la pantalla en blanco`));
 });
 
+// v777 · EL INICIO DEL COACH SIN LA FOTO DEL COACH
+// ══════════════════════════════════════════════════════
+// El dueño, 6-dic-2026, en el pedido de rediseño: quitar su foto del Inicio del coach (media/brand/coach-verde.jpg,
+// generada). El encabezado queda compacto: «Panel del coach», el saludo y «+ Nuevo asesorado», sin el alto de la foto.
+test('🔴 v777 · el Inicio del coach ya no lleva la foto del coach y no guarda su alto vacío', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const home = (html.match(/<div id="p-home"[\s\S]*?<div id="h-push-nudge"/) || [''])[0].replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(home.includes('class="avi-coachbnr"'), 'falta el encabezado del Inicio del coach');
+  assert.ok(!/coach-verde|cb-bg|background-image/.test(home),
+    '🔴 volvió una foto al encabezado del Inicio del coach (el dueño pidió quitarla el 6-dic)');
+  assert.match(home, /id="greeting"/, 'el saludo sigue');
+  assert.match(home, /onclick="openAddClient\(\)"/, 'el botón «+ Nuevo asesorado» sigue');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(!/\.avi-coachbnr \.cb-(bg|ov)\{/.test(css), 'quedaron reglas de la foto que ya no existe');
+  assert.ok(!/\.avi-coachbnr \.cb-in\{[^}]*min-height/.test(css),
+    '🔴 sin foto, el encabezado no debe reservar el alto de la foto (240-340 px vacíos arriba del Inicio)');
+});
+
+// v777 · LA BOMBA DE TIEMPO DE settingsPlanSummary (y su clase)
+// ══════════════════════════════════════════════════════
+// El 8-dic-2026 a las 5 p. m. se cayó el test v734 «en su mes la cuenta es AVI PRO»: settingsPlanSummary recibía `now`
+// pero le pedía el plan a clientPlan SIN él, o sea con el reloj del PC. El test pasaba solo mientras el reloj no
+// llegara al fin de la prueba que inventa (8-dic). En el teléfono no cambiaba nada (allá `now` siempre es ahora),
+// pero la misma función evaluada en otra fecha mentía. Había 5 funciones más con el mismo descuido.
+test('🔴 v777 · una función del núcleo que recibe `now` le pasa `now` a clientPlan (nada depende del reloj del PC)', () => {
+  const fs = require('fs'), path = require('path');
+  const src = sinComentarios(fs.readFileSync(path.join(__dirname, 'avi-core.js'), 'utf8'));
+  const malas = [];
+  for (const m of src.matchAll(/function (\w+)\(([^)]*)\)\s*\{/g)) {
+    if (!/\bnow\b/.test(m[2])) continue;
+    let i = m.index + m[0].length, nivel = 1;
+    while (nivel && i < src.length) { const ch = src[i++]; if (ch === '{') nivel++; else if (ch === '}') nivel--; }
+    if (/\bclientPlan\(\s*[\w.]+\s*\)/.test(src.slice(m.index, i))) malas.push(m[1]);
+  }
+  assert.ok(src.includes('function settingsPlanSummary(client, now)'), 'CONTROL: el barrido ve las funciones con `now`');
+  assert.deepStrictEqual(malas, [], '🔴 estas funciones reciben `now` y le piden el plan al reloj: ' + malas.join(', '));
+  // y con fechas de 2020, que el reloj ya pasó: si alguna volviera al reloj, diría FREE
+  const u = { id: 'x', tier: 'libre', proTrialUntil: '2020-03-08T22:00:00.000Z' };
+  assert.deepStrictEqual(core.settingsPlanSummary(u, Date.parse('2020-03-01T15:00:00Z')), { nombre: 'AVI PRO', detalle: 'gratis hasta el 8 de marzo' });
+  assert.deepStrictEqual(core.settingsPlanSummary(u, Date.parse('2020-03-09T15:00:00Z')), { nombre: 'AVI FREE', detalle: '' }, 'CONTROL: después de la prueba sí es FREE');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
