@@ -293,9 +293,6 @@ function cnTab(id,el,_silent){
   if(id==='cn-community'&&typeof renderCommunity==='function'){
     renderCommunity();
   }
-  // Cambiar de pestaña no dispara scroll: la píldora «Instalar app» debe re-evaluarse aquí
-  // o se quedaría escondida al salir del entreno (o encimada al volver). Ver app-6-extra.
-  if(typeof window._aviPillGuard==='function') window._aviPillGuard();
 }
 
 // PROFILE
@@ -3337,6 +3334,7 @@ function showWorkoutFinish(routine,stats){
   // v779 · UN solo «Compartir» (hallazgo 9: competían tres botones). Si salió un logro, el suyo es el de este cierre.
   { const _b=document.querySelector("#workout-finish .wf-share"); if(_b) _b.style.display=_gxShare?"none":""; }
   if(typeof renderWfMilestoneAsk==='function')renderWfMilestoneAsk(); // A4: el opt-in de logros EN el hito
+  renderWfInstall(); // v781: instalar la app, UNA vez por teléfono (antes del push: en iPhone el aviso necesita la app instalada)
   renderWfPushNudge(); // v325: activar notificaciones en el momento de máximo compromiso
   renderWfReferido(); // v700: recomendar con premio (solo plan con coach)
   _wfCmtyRoutineName=(routine&&routine.name)||''; if(typeof renderWfCmtyShare==='function')renderWfCmtyShare(); // v3-a: compartir en el muro
@@ -3346,6 +3344,31 @@ function showWorkoutFinish(routine,stats){
   document.body.style.overflow='hidden';
   wfConfetti();
 }
+// ── v781 · «DEJA AVI EN TU PANTALLA DE INICIO» (auditoría UX 6-dic, hallazgo 13) ─────────────────────────────
+// La píldora flotante tapaba textos y botones. Se pide aquí, al terminar un entreno —cuando la persona está más
+// contenta— y UNA sola vez por teléfono (`ax_install_asked`, local a propósito: instalar es de ESTE teléfono; no va a
+// SB_KEYS). Turno F13: cede al logro y al hito (más raros) y va antes del push. Solo donde de verdad se puede
+// instalar (`_aviCanInstall(true)`, app-6): no instalada, fuera del navegador de una red social, y con el instalador
+// de un toque o en iPhone. Quien dice «Ahora no» tiene la fila de Ajustes.
+function renderWfInstall(){
+  const el=document.getElementById('wf-install'); if(!el) return;
+  el.innerHTML='';
+  if(_wfAskOwner==='install') _wfAskOwner=null;
+  if(_wfAskOwner) return;
+  if(typeof CUR!=='undefined'&&CUR.loggedAs==='coach') return;
+  if(typeof window._aviCanInstall!=='function'||!window._aviCanInstall(true)) return;
+  let ya=null; try{ ya=localStorage.getItem('ax_install_asked'); }catch(e){ return; }
+  if(ya) return;
+  try{ localStorage.setItem('ax_install_asked',String(Date.now())); }catch(e){}
+  _wfAskOwner='install';
+  el.innerHTML=`<div class="wf-install">
+    <div class="wf-install-t">Deja AVI en tu pantalla de inicio</div>
+    <div class="wf-install-d">Se abre en un toque, como cualquier app, sin buscarla en el navegador.</div>
+    <div class="wf-install-btns"><button type="button" class="wf-install-on" onclick="wfInstallTap()">Instalar AVI</button><button type="button" class="wf-install-no" onclick="wfInstallCerrar()">Ahora no</button></div>
+  </div>`;
+}
+function wfInstallCerrar(){ const el=document.getElementById('wf-install'); if(el) el.innerHTML=''; }
+function wfInstallTap(){ wfInstallCerrar(); if(typeof window._aviInstall==='function') window._aviInstall(); }
 // v325 (adopción push, palanca #1): al TERMINAR el entreno, ofrecer activar notificaciones al
 // asesorado que aún no las tiene (permiso 'default') — el momento de máximo compromiso. Reusa
 // aviAskPush/aviSnoozePush y RESPETA el mismo snooze de 7 días de la tarjeta de "Hoy" (no
@@ -3376,7 +3399,7 @@ function renderWfPushNudge(){
 // comunidad (CMTY.profile). Se comparte nombre + duración + nº de ejercicios + nota opcional (≤140);
 // JAMÁS kilos (el mapeador puro communityWorkoutPayload los descarta, el trigger los rechaza).
 let _wfCmtyRoutineName='';
-// F13: QUIÉN tiene el turno en esta pantalla de fin ('milestone'|'push'|'share'|null). No es un
+// F13: QUIÉN tiene el turno en esta pantalla de fin ('milestone'|'install'|'push'|'share'|null). No es un
 // booleano a propósito: la tarjeta que ya lo tiene debe poder repintarse a sí misma (el push se
 // re-renderiza tras conceder el permiso), y solo cede cuando deja de aplicar.
 let _wfAskOwner=null;
@@ -4225,12 +4248,11 @@ function openSessionRoom(clientId,sid){
   if(pn)_roomCountUp(pn,pct,750);
   _syncRoomBodyClass();
 }
-// Una o más habitaciones (.sroom) abiertas → bloquea scroll de fondo y oculta el banner
-// flotante "Instalar app" (clase consumida por CSS !important). Robusto a que la
-// habitación de sesión conviva con la de ejercicio encima.
+// Una o más habitaciones (.sroom) abiertas → bloquea el scroll de fondo. Robusto a que la
+// habitación de sesión conviva con la de ejercicio encima. (Hasta v781 ponía además la clase
+// `sroom-open`, que solo leía el CSS que escondía la píldora «Instalar app»; se fue con ella.)
 function _syncRoomBodyClass(){
   const any=document.querySelector('.sroom.on');
-  document.body.classList.toggle('sroom-open',!!any);
   document.body.style.overflow=any?'hidden':'';
 }
 // Abre una habitación SIEMPRE encima de las demás. Todas las .sroom comparten z-index, así

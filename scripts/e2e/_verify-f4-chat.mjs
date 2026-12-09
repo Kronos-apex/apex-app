@@ -70,7 +70,6 @@ const medir = `(()=>{const p=document.getElementById('cn-messages'),th=document.
   alFinal:Math.abs(th.scrollHeight-th.clientHeight-th.scrollTop)<6,
   paginaScrollea:b.scrollHeight>b.clientHeight+2,
   tocaEnviar:quien(enBtn), tocaCampo:quien(ta),
-  pildoraVisible:(()=>{const b=document.getElementById('install-banner');if(!b)return false;const r=b.getBoundingClientRect();return getComputedStyle(b).display!=='none'&&r.height>0;})(),
   vacio:!!p.querySelector('.mempty'),
   textoVacio:(p.querySelector('.mempty .etxt')||{}).textContent||'',
   anchoDoc:document.documentElement.scrollWidth};})()`;
@@ -88,7 +87,7 @@ for (const [nombre, n] of [['sin-mensajes', 0], ['pocos', 4], ['muchos', 30]]) {
   ok(m.panel >= m.body - 70, `${nombre}: el panel llena el alto disponible (${m.panel} vs cuerpo ${m.body})`, m);
   // 3. Y la píldora «Instalar app» NO se para encima del compositor (defecto F1 de la FASE 2:
   //    el compositor acaba de mudarse justo a la franja donde vive la píldora).
-  ok(m.pildoraVisible, `${nombre}: la píldora «Instalar app» está EN PANTALLA (si no, el hit-testing no prueba nada)`, m.pildoraVisible);
+  // (v781: el CONTROL «la píldora está en pantalla» se retiró con la píldora; el hit-test de abajo mide el chat solo)
   ok(m.tocaEnviar === 'compositor', `${nombre}: «Enviar» recibe el toque (no la píldora)`, m.tocaEnviar);
   ok(m.tocaCampo === 'compositor', `${nombre}: el campo de escribir recibe el toque`, m.tocaCampo);
   // 5. Nada se sale a 390px.

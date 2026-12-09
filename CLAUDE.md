@@ -592,4 +592,4 @@ Agentes en `.claude/agents/`. Skills en `.claude/skills/`.
 
 ---
 
-*Última actualización: 2026-12-09 — **v780 Hoy: «¿Otra cosa hoy?» junta los caminos alternos en una hoja** (`otraCosaModelo`, `_missedTop`, `#m-otracosa`; lote 2 de la auditoría de UX, siguen #13 instalar y #3 discos). Antes: v779 el cierre del entreno con «Lo mejor de hoy» y «La próxima vez sube» (`wfLoMejorDeHoy`, `wfProximaSube`). Antes: v778 el logo «Subida» en la entrada, el plan listo, la bienvenida y las 6 tarjetas (`dibujarLogoAVI`).*
+*Última actualización: 2026-12-09 — **v781 Instalar la app se pide UNA vez, en el cierre del entreno; la píldora flotante se fue** (`renderWfInstall`, `window._aviCanInstall`, fila «Instalar AVI en tu celular» en Ajustes; lote 2 de la auditoría de UX, falta #3 discos). Antes: v780 «¿Otra cosa hoy?» junta los caminos alternos en una hoja (`otraCosaModelo`, `_missedTop`, `#m-otracosa`). Antes: v779 el cierre del entreno con «Lo mejor de hoy» y «La próxima vez sube» (`wfLoMejorDeHoy`, `wfProximaSube`).*

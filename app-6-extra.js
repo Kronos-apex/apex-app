@@ -115,31 +115,30 @@ function initPWA(){
   let deferredPrompt=window.__aviBIP||null;
   const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+  // v781 · instalarla desde el navegador NO convierte esa pestaña en «instalada» (isStandalone sigue en false): sin
+  // recordarlo, la fila de Ajustes seguía ofreciendo instalar y al tocarla mandaba a buscar el menú. Se guarda en ESTE
+  // teléfono al instalarse y se olvida si el navegador vuelve a ofrecer instalar (solo pasa si la desinstalaron).
+  let instalada=false; try{ instalada=localStorage.getItem('ax_pwa_installed')==='1'; }catch(e){}
+  const _olvidarInstalada=()=>{ instalada=false; try{ localStorage.removeItem('ax_pwa_installed'); }catch(e){} };
+  if(deferredPrompt) _olvidarInstalada();
 
-  // Muestra el botón flotante de instalar (un solo control, práctico, siempre a la mano)
-  const showInstallBtn=()=>{
-    if(isStandalone) return;
-    if(sessionStorage.getItem('avi_install_dismissed')) return;
-    const b=document.getElementById('install-banner');
-    if(b) b.style.display='flex';
-  };
-
-  // Cuando el navegador ya permite instalar de un toque: botón visible + pista directa
+  // v781 · LA PÍLDORA FLOTANTE «INSTALAR APP» SE FUE (auditoría UX 6-dic, hallazgo 13; el dueño lo aprobó dibujado el
+  // 9-dic). Tapaba textos y botones en Perfil, el Inicio del coach y la ficha, y llevaba un guardián que la apartaba
+  // de los controles (pillStealsTap). Ahora se pide UNA vez, en el cierre de un entreno (renderWfInstall, app-4), y
+  // queda la fila «Instalar AVI en tu celular» en Ajustes para quien dijo «Ahora no». La entrada conserva su recuadro.
+  // Cuando el navegador ya permite instalar de un toque: la pista de la entrada pasa a la directa
   const reflectInstallable=()=>{
     if(isStandalone) return;
-    showInstallBtn();
     const generic=document.getElementById('install-hint-generic');
     const android=document.getElementById('install-hint-android');
     if(generic)generic.style.display='none';
     if(android)android.style.display='block';
   };
 
-  // Si ya está instalada (standalone) ocultar todo; si no, mostrar botón + instrucciones de login
+  // Si ya está instalada (standalone) ocultar todo; si no, instrucciones de la entrada
   if(isStandalone){
-    ['install-banner','install-hint','ios-install-banner'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+    ['install-hint','ios-install-banner'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
   } else {
-    // Botón flotante visible de una vez (no espera al permiso del navegador)
-    showInstallBtn();
     // Instrucciones en login adaptadas al dispositivo
     const hint=document.getElementById('install-hint');
     if(hint){
@@ -155,16 +154,31 @@ function initPWA(){
     if(deferredPrompt) reflectInstallable();
   }
 
+  // v781 · ¿Se puede ofrecer instalar? Nunca instalada ya ni dentro del navegador de una red social (ahí no existe
+  // «Instalar», v738). `estricto` (el cierre del entreno, que se pide UNA vez): además, que el navegador lo permita
+  // de un toque o que sea iPhone (guía de pasos); si no, el único intento se gastaría en un aviso de «busca el menú».
+  // Sin `estricto` (la fila de Ajustes, que la persona busca a propósito) basta con no estar instalada.
+  window._aviCanInstall=(estricto)=>{
+    if(isStandalone||instalada) return false;
+    if(typeof aviNavegadorInterno==='function'&&aviNavegadorInterno(navigator.userAgent)) return false;
+    return estricto?(!!deferredPrompt||isIOS):true;
+  };
+
   // Hook llamado por el script del <head> si el evento llega DESPUÉS de este init
   window._aviOnBIP=e=>{
     if(isStandalone) return;
     deferredPrompt=e;
+    _olvidarInstalada();
     reflectInstallable();
   };
 
   window._aviOnInstalled=()=>{
     deferredPrompt=null;
-    ['install-banner','install-hint','ios-install-banner'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+    instalada=true; try{ localStorage.setItem('ax_pwa_installed','1'); }catch(e){}
+    ['install-hint','ios-install-banner'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+    // v781: el ofrecimiento del cierre y la fila de Ajustes desaparecen con la instalación
+    const w=document.getElementById('wf-install'); if(w) w.innerHTML='';
+    const aj=document.getElementById('ajustes-room'); if(aj&&aj.classList.contains('on')&&typeof renderAjustes==='function') renderAjustes();
     if(typeof toast==='function') toast('✅ ¡App instalada! Ábrela desde tu pantalla de inicio.');
   };
 
@@ -185,80 +199,11 @@ function initPWA(){
     const{outcome}=await deferredPrompt.userChoice;
     if(outcome==='accepted') toast('🚀 Instalando...');
     deferredPrompt=null;
-    const b=document.getElementById('install-banner');
-    if(b)b.style.display='none';
   };
-
-  // Cerrar el botón flotante (solo por esta sesión: vuelve la próxima vez)
-  window._aviDismissInstall=()=>{
-    const b=document.getElementById('install-banner');
-    if(b)b.style.display='none';
-    try{sessionStorage.setItem('avi_install_dismissed','1');}catch(e){}
-  };
-
-  // ── La píldora no se queda con los toques de nadie (estudio de interfaz, 2026-07-27) ──
-  // Se aparta SOLO si de verdad está encima de un control que se toca (regla pura
-  // `pillStealsTap`, control por control) y SOLO en las pantallas que tienen controles ahí
-  // abajo: «Hoy» (campos KG/REPS de cada serie), «Rutinas» («Hacer esta rutina ahora») y, desde
-  // F4 (2026-07-28), «Mensajes», y desde v710 «Progreso». En Perfil y Comunidad se queda siempre: instalar la
-  // app es el problema nº1 de adopción y no se sacrifica por precaución.
-  // POR QUÉ ENTRÓ «Mensajes»: hasta F4 el compositor flotaba a media pantalla y la píldora no
-  // lo alcanzaba nunca. Al bajarlo al pie —que es donde va el compositor de un chat— pasó a
-  // vivir EN la franja de la píldora, y con letra grande (data-fs="xl") la píldora se paraba
-  // encima del campo de escribir: tocar para escribirle al coach abría el instalador. Lo cazó
-  // el hit-testing de `_verify-f4-chat`, no la vista. La premisa vieja dejó de ser cierta en
-  // cuanto se movió el control: al mover algo a la zona de abajo, hay que revisar esta lista.
-  // POR QUÉ ENTRÓ «Progreso» (v710): v709 lo pasó a pestañas y los botones «7 días · 30 días» quedaron en la
-  // franja de la píldora al abrirlo — su X se quedaba con el toque (lo cazó `_audit-pantallas`). Es la misma regla:
-  // la píldora sigue ahí y solo se aparta mientras tapa un control.
-  // Se engancha al SCROLL con requestAnimationFrame — nada de setInterval; si el navegador no
-  // trae rAF no se hace nada y la píldora sigue como siempre (degradación silenciosa).
-  const _PILL_ZONAS='#cn-today.on,#cn-routines.on,#cn-messages.on,#cn-history.on';
-  let _pillTick=false;
-  const _pillGuard=()=>{
-    _pillTick=false;
-    try{
-      const body=document.body; if(!body) return;
-      const pill=document.getElementById('install-banner');
-      const pr=pill&&pill.getBoundingClientRect();
-      // Lecturas primero y UNA sola escritura al final: no se alterna leer/escribir layout.
-      let choca=false;
-      if(pr&&typeof pillStealsTap==='function'){
-        const zonas=document.querySelectorAll(_PILL_ZONAS);
-        for(let z=0;z<zonas.length&&!choca;z++){
-          const ctrls=zonas[z].querySelectorAll('input,button,select,textarea');
-          for(let i=0;i<ctrls.length;i++){
-            if(pillStealsTap(pr,ctrls[i].getBoundingClientRect())){ choca=true; break; }
-          }
-        }
-      }
-      body.classList.toggle('avi-train-onscreen',choca);
-    }catch(e){}
-  };
-  const _pillSched=()=>{
-    if(_pillTick||typeof requestAnimationFrame!=='function') return;
-    _pillTick=true; requestAnimationFrame(_pillGuard);
-  };
-  window._aviPillGuard=_pillGuard;   // lo llaman cnTab y el guiado al repintar
-  ['scroll','resize','orientationchange'].forEach(evt=>{
-    window.addEventListener(evt,_pillSched,{passive:true,capture:true});
-  });
-  // Un toque además puede ANIMAR la altura (la tarjeta de rutina se despliega en ~250ms): una
-  // sola medición al vuelo leería la geometría a medio camino, así que se remide al terminar.
-  // Sin esto la píldora se quedaba encima de «Hacer esta rutina ahora» hasta que la persona
-  // moviera la pantalla (lo cazó la CAPTURA del harness, no una aserción).
-  let _pillTrail=null;
-  window.addEventListener('click',()=>{
-    _pillSched();
-    if(_pillTrail) clearTimeout(_pillTrail);
-    _pillTrail=setTimeout(_pillGuard,320);
-  },{passive:true,capture:true});
-  _pillSched();
 
   window.dismissIOSBanner=function dismissIOSBanner(){
     const b=document.getElementById('ios-install-banner');
     if(b)b.style.display='none';
-    localStorage.setItem('apex_ios_banner_dismissed','1');
   };
 }
 
@@ -318,9 +263,6 @@ function openGuidedEmbedded(routine){
   document.body.style.overflow=''; // embebido NO bloquea el scroll de la app
   gmRebuild();
   _gmDeferScrollToCurrent(120);
-  // Acaban de aparecer campos que se tocan: re-evaluar la píldora «Instalar app» sin esperar
-  // a que la persona haga scroll (si no, el primer toque en la primera serie sigue en riesgo).
-  if(typeof window._aviPillGuard==='function'){ window._aviPillGuard(); setTimeout(window._aviPillGuard,220); }
   return true;
 }
 function _gmIsEmbedded(){ const g=document.getElementById('guided-mode'); return !!(g&&g.classList.contains('gm-embedded')); }

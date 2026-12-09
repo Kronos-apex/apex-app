@@ -83,7 +83,7 @@ addEventListener('appinstalled',function(){window.__aviBIP=null;try{window._aviO
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="styles.css?v=780">
+<link rel="stylesheet" href="styles.css?v=781">
 
 <!-- Supabase Auth (Fase 2 — login real + RLS por usuario). Cargado con `defer`:
      el cliente se inicializa LAZY (solo al usar login/registro), así el boot
@@ -121,7 +121,7 @@ addEventListener('appinstalled',function(){window.__aviBIP=null;try{window._aviO
        lesiones (2026-08-01). De trazo, como los demas del sprite. -->
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a7 7 0 0 1-7 7H8l-4 3v-4.2A7 7 0 0 1 4 12a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7z"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5 2.8 20h18.4zM12 10v4M12 17h.01"/></symbol>
-  <!-- i-install (17-sep): la píldora «Instalar app» llevaba un 📲. Un emoji dentro de un botón
+  <!-- i-install (17-sep; desde v781 lo usan el recuadro de la entrada y la fila de Ajustes): la píldora «Instalar app» llevaba un 📲. Un emoji dentro de un botón
        sólido no hereda su color, se dibuja distinto en cada sistema operativo y convive con los
        SVG limpios del nav a dos centímetros — es el delator más visible del panel. De trazo, como
        los demás del sprite, para que herede `currentColor`. -->
@@ -1469,22 +1469,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   </div>
 </div>
 
-<!-- Botón flotante de instalación PWA — un toque instala en Android; en iPhone abre la guía -->
-<!-- z-index 690 (bajado desde 8000 el 2026-07-27, auditoría FASE 2): a 8000 flotaba por ENCIMA
-     de TODO lo que se abre encima —tour educativo (800), asistente de datos (900), modales
-     (1000), sala de rutina (1400)— y ahí no tapaba: se quedaba con el toque. Medido: le robaba
-     el toque a «Empezar · 2 min» del asistente y a «Siguiente →» del tour, que son literalmente
-     los dos primeros botones que pulsa alguien nuevo. 690 la deja por encima del contenido y de
-     la barra de pestañas (200) pero por DEBAJO de cualquier overlay, presente o futuro — arregla
-     la clase entera sin una regla por caso. El toast (9999) sigue por encima de ella. -->
-<div id="install-banner" class="hide" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:690;display:none;align-items:center;gap:9px">
-  <button onclick="window._aviInstall&&window._aviInstall()" aria-label="Instalar AVI" style="display:flex;align-items:center;gap:9px;background:linear-gradient(135deg,#13B583,#0A7C5B);border:none;border-radius:999px;color:#fff;font-size:14px;font-weight:800;padding:13px 22px;cursor:pointer;font-family:inherit;box-shadow:0 10px 30px rgba(10,124,91,.45);animation:aviInstallPulse 2.2s ease-in-out infinite">
-    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><use href="#i-install"/></svg> Instalar app
-  </button>
-  <button onclick="window._aviDismissInstall&&window._aviDismissInstall()" aria-label="Cerrar" style="background:rgba(0,0,0,.4);border:none;border-radius:50%;width:30px;height:30px;color:#fff;font-size:13px;cursor:pointer;font-family:inherit;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.3)">✕</button>
-</div>
-
-<!-- Banner instalación iOS — Safari -->
+<!-- Guía de instalación en iPhone: la abre _aviInstall (cierre del entreno o Ajustes), nunca sola -->
 <div id="ios-install-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:9000;padding:12px 16px 24px">
   <div style="background:#06402E;border-radius:18px;padding:18px 18px 16px;color:white;box-shadow:0 -4px 40px rgba(0,0,0,.35);position:relative">
     <button onclick="dismissIOSBanner()" style="position:absolute;top:8px;right:8px;background:rgba(255,255,255,.15);border:none;border-radius:50%;width:44px;height:44px;color:white;font-size:18px;cursor:pointer;font-family:inherit;line-height:1">✕</button>
@@ -1566,19 +1551,19 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   </div>
 </div>
 
-<script src="avi-core.js?v=780"></script>
-<script src="muscle-map.js?v=780"></script>
-<script src="exercise-muscles.js?v=780"></script>
+<script src="avi-core.js?v=781"></script>
+<script src="muscle-map.js?v=781"></script>
+<script src="exercise-muscles.js?v=781"></script>
 <!-- App por dominio. ORDEN IMPORTA (carga = ejecución): toda función global queda disponible
      para las demás en runtime; el orden solo importa para el código que se ejecuta al cargar,
      que vive ordenado de fuente. Ver memoria de arquitectura. -->
-<script src="app-1-infra.js?v=780"></script>
-<script src="app-2-login.js?v=780"></script>
-<script src="app-3-coach.js?v=780"></script>
-<script src="app-4-entreno.js?v=780"></script>
-<script src="app-5-salud.js?v=780"></script>
-<script src="app-6-extra.js?v=780"></script>
-<script src="app-7-community.js?v=780"></script>
+<script src="app-1-infra.js?v=781"></script>
+<script src="app-2-login.js?v=781"></script>
+<script src="app-3-coach.js?v=781"></script>
+<script src="app-4-entreno.js?v=781"></script>
+<script src="app-5-salud.js?v=781"></script>
+<script src="app-6-extra.js?v=781"></script>
+<script src="app-7-community.js?v=781"></script>
 
 <!-- Tour guiado de novedades (v304): una slide por feature, pasos numerados, deep-links -->
 <div id="news-tour" class="news-tour hidden" role="dialog" aria-modal="true" aria-label="Novedades de la app">
@@ -2249,6 +2234,7 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
     </div>
     <div id="wf-logro"></div>
     <div id="wf-milestone-ask"></div>
+    <div id="wf-install"></div>
     <div id="wf-cmty-share"></div>
     <div id="wf-push-nudge"></div>
     <div id="wf-referido"></div>

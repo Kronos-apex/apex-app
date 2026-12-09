@@ -112,21 +112,7 @@ A.ok(geo.campos.every(pc => pc >= 90), 'WhatsApp y Lesiones ocupan el ancho de s
 await ev(`(()=>{const n=document.getElementById('su-notes'); if(n)n.scrollIntoView({block:'center'});})()`);
 await sleep(300); await shot('4b-signup-cuerpo');
 
-// VERIFICACIÓN: el banner flotante debe estar OCULTO con el login activo y VISIBLE al
-// entrar a una pantalla interna (regla `#s-login.on ~ #install-banner`).
-const check = await ev(`(()=>{
-  const b=document.getElementById('install-banner'); b.style.display='flex';
-  // estado login activo
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
-  document.getElementById('s-login').classList.add('on');
-  const onLogin=getComputedStyle(b).display;
-  // simular pantalla interna (coach)
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
-  document.getElementById('s-coach').classList.add('on');
-  const onCoach=getComputedStyle(b).display;
-  return JSON.stringify({onLogin,onCoach});
-})()`);
-console.log('  banner display →', check, '(esperado: onLogin=none, onCoach=flex)');
+// (v781: la verificación de que la píldora flotante se escondiera en la entrada se retiró con la píldora.)
 
 ws.close();
 salir(A, { chrome, srv, out: OUT });

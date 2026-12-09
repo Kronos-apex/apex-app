@@ -194,8 +194,9 @@ const n11 = await ev(`(()=>{
   return {hayBanner:!!bn, bannerVisible:!!br, btn:[Math.round(r.top),Math.round(r.bottom)],
           banner:br?[Math.round(br.top),Math.round(br.bottom)]:null,
           hitEsBoton:!!(hit&&(hit===btn||btn.contains(hit))), solapa:!!(br&&br.top<r.bottom&&br.bottom>r.top)};})()`);
-check('N11 el banner «Instalar app» no tapa «Ver a mi gente» (hit-test real, banner VISIBLE)',
-  n11.hayBanner === true && n11.bannerVisible === true && n11.hitEsBoton === true && n11.solapa === false, JSON.stringify(n11));
+// v781: la píldora «Instalar app» se fue; queda el hit-test de que NADA tapa el botón
+check('N11 nada tapa «Ver a mi gente» (hit-test real; la píldora flotante se fue en v781)',
+  n11.hayBanner === false && n11.hitEsBoton === true, JSON.stringify(n11));
 
 // N12 (F3): un compañero de gym que se hizo PÚBLICO cuenta como del gym. En prod ese es el CASO
 // REAL: el único perfil público del gimnasio es el coach, y la línea lo escondía. Y un público que

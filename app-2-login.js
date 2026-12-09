@@ -685,6 +685,10 @@ function renderAjustes(){
   html+=grupo('Pantalla',[
     {id:'tema',ic:I?aviIcon('contrast',16):'🎨',lbl:'Tema',val:tema,on:"ajustesAbrir('tema')"},
     {id:'letra',ic:I?aviIcon('sliders',16):'🔠',lbl:'Tamaño de texto',val:letra,on:"ajustesAbrir('letra')"}]);
+  // v781: la píldora flotante se fue; aquí instala quien dijo «Ahora no» en el cierre (o nunca lo vio). Solo si no
+  // está instalada y no es el navegador de una red social. Abre el instalador o, en iPhone, la guía de pasos.
+  if(typeof window._aviCanInstall==='function'&&window._aviCanInstall(false))
+    html+=grupo('Tu teléfono',[{id:'instalar',ic:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-install"/></svg>',lbl:'Instalar AVI en tu celular',on:'window._aviInstall()'}]);
   if(!coach){
     const c=(DB.clients||[]).find(x=>x.id===CUR.clientId);
     const plan=(c&&typeof settingsPlanSummary==='function')?settingsPlanSummary(c,Date.now()):null;

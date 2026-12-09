@@ -856,14 +856,6 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .cntab-badge::after{content:attr(data-count);position:absolute;top:-4px;right:-8px;background:var(--rd-fill);color:var(--on-rd);font-size:9px;font-weight:800;padding:1px 4px;border-radius:10px;min-width:14px;text-align:center;line-height:14px;display:none}
 .cntab-badge[data-count]:not([data-count="0"])::after{display:block}
 .cnbody{flex:1;overflow-y:auto}
-/* El botón flotante "Instalar app" (#install-banner, position:fixed bottom:84px) tapaba el
-   final del contenido en las pantallas del asesorado (.cnbody) Y en el panel del coach (.main —
-   tapaba la última tarjeta de prioritarios). Mientras está visible (solo si NO está instalada la
-   app), reservar hueco al final del scroller para que la última tarjeta quede por encima.
-   :has() → cero cambios a la lógica de instalación; degrada elegante si no hay soporte.
-   (Perfil pase 2 avi-v335 → extendido al home del coach avi-v338.) */
-body:has(#install-banner[style*="flex"]) .cnbody,
-body:has(#install-banner[style*="flex"]) .main{padding-bottom:64px}
 .cnp{display:none;padding:16px 15px 8px}
 .cnp.on{display:block;animation:fadeIn .28s cubic-bezier(.22,.68,0,1.2)}
 
@@ -1061,42 +1053,10 @@ body:has(#install-banner[style*="flex"]) .main{padding-bottom:64px}
 .planopt-sub{font-size:11px;color:var(--t2);margin-top:2px}
 
 /* ── "Habitación" de detalle de sesión: aparece con scale+fade (premium, no slide) ── */
-/* Mientras una habitación está abierta, el botón flotante "Instalar app" NO debe
-   asomarse encima (su ✕ se veía como un círculo negro). !important gana aunque el
-   evento beforeinstallprompt re-muestre el banner async con display:flex inline. */
-body.sroom-open #install-banner,body.sroom-open #ios-install-banner{display:none!important}
-/* En el LOGIN el banner flotante estorba: el propio #s-login ya trae su recuadro
-   "Instala la app" (#install-hint) con las instrucciones por dispositivo. La píldora
-   flotante se encimaba sobre ese recuadro (redundante + tapaba su título). Ocultarla
-   mientras #s-login está activo; reaparece sola al entrar a las pantallas internas
-   (showScreen quita .on del login), donde sí tiene sentido sobre el bottom-nav.
-   #install-banner/#ios-install-banner van DESPUÉS de #s-login en el DOM → hermano ~. */
-#s-login.on~#install-banner,#s-login.on~#ios-install-banner{display:none!important}
-/* Con un chat de pantalla completa abierto (.cchat.on = chat del coach O DMs de comunidad ①),
-   la píldora flotante se encimaba sobre el hilo/composer. Ocultarla mientras haya un .cchat
-   abierto; reaparece sola al cerrarlo. Arregla ambos chats de una (defecto preexistente del
-   chat del coach + el nuevo de comunidad). */
-body:has(.cchat.on) #install-banner,body:has(.cchat.on) #ios-install-banner{display:none!important}
-/* F13 (2026-07-26): en la PANTALLA DE FIN la píldora flotante se encimaba sobre «Compartir mi
-   entreno» (visto en la captura a 360x640 del harness: el ✕ del banner asomaba sobre el botón).
-   Misma clase que el login y los chats. Reaparece sola al cerrar el cierre. */
-body:has(#workout-finish.on) #install-banner,body:has(#workout-finish.on) #ios-install-banner{display:none!important}
-/* 2026-07-27 (estudio de interfaz, defecto 3 — MEDIDO con hit-testing, no supuesto): mientras
-   el asesorado tiene el ENTRENO en pantalla, la píldora flotante no "tapaba" los campos: se
-   quedaba con el TOQUE. A 390×844 se paraba sobre los campos KG/REPS de una serie (y sobre
-   «Ver cómo se hace» / reordenar) → tocar para anotar el peso abría el instalador. Es el peor
-   sitio posible: el registro de series es LA tarea de la app. El mismo encimado le pasaba a
-   «Hacer esta rutina ahora» en la pestaña «Rutinas».
-   La clase la pone/quita el guardián de app-6-extra CONTROL POR CONTROL (regla pura
-   `pillStealsTap`) y solo en «Hoy» y «Rutinas»: instalar la app es el problema nº1 de adopción
-   (a 15 de 16 no se les puede notificar), así que la píldora se conserva en el resto de «Hoy»,
-   en Progreso, Perfil, Mensajes y Comunidad, y vuelve en cuanto deja de estorbar.
-   Se oculta con visibility (no display) A PROPÓSITO: así conserva su caja y el guardián puede
-   seguir midiendo dónde caería — con display:none el rect se vuelve 0 y la regla se apagaría a
-   sí misma en bucle. `visibility:hidden` además la saca del hit-testing, que es justo el punto.
-   El banner de iOS NO entra aquí: ese es una guía que el usuario ABRE a propósito. */
-#install-banner{transition:opacity var(--dur) var(--ease-out)}
-body.avi-train-onscreen #install-banner{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+/* v781 · la píldora flotante «Instalar app» se fue (se pide una vez en el cierre del entreno y queda en Ajustes). Con
+   ella se fueron las reglas que la escondían en habitaciones, la entrada, los chats y el cierre — y que escondían
+   TAMBIÉN la guía de iPhone (#ios-install-banner): hoy esa guía se abre justo desde el cierre y desde Ajustes (una
+   habitación), así que esconderla ahí la dejaba muda en el iPhone. Solo se abre a propósito; no necesita reglas. */
 .sroom{position:fixed;inset:0;z-index:1400;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;opacity:0;transform:scale(.94);transform-origin:50% 42%;transition:opacity .24s ease,transform .34s cubic-bezier(.2,.85,.3,1);visibility:hidden;overscroll-behavior:contain}
 .sroom.on{opacity:1;transform:none;visibility:visible}
 .sroom-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:13px 16px;padding-top:max(13px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--br)}
@@ -1625,6 +1585,14 @@ body.avi-train-onscreen #install-banner{visibility:hidden!important;opacity:0!im
 .wf-push-btns button{flex:1;min-height:38px;padding:9px;border-radius:10px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;border:0}
 .wf-push-on{background:linear-gradient(135deg,#22F0AE,#068F66);color:#04130D}
 .wf-push-later{background:rgba(255,255,255,.12);color:rgba(242,245,244,.85);border:1px solid rgba(255,255,255,.2)!important}
+/* v781 · «Deja AVI en tu pantalla de inicio»: el pedido de instalar, una vez, en el cierre (oscuro en los dos temas, como todo .wf-*) */
+.wf-install{width:100%;max-width:420px;margin:0 0 12px;text-align:left;border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,rgba(4,8,10,.62),rgba(4,8,10,.52));border:1px solid rgba(16,224,160,.4);backdrop-filter:blur(6px)}
+.wf-install-t{font-size:16px;font-weight:800;color:#F2F5F4;line-height:1.25}
+.wf-install-d{font-size:13px;color:rgba(242,245,244,.8);margin-top:4px;line-height:1.4}
+.wf-install-btns{display:flex;gap:9px;margin-top:12px}
+.wf-install-btns button{min-height:44px;border-radius:12px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:0 14px;white-space:nowrap}
+.wf-install-on{flex:1;background:#10E0A0;color:#04130D;border:0}
+.wf-install-no{flex:0 0 auto;background:transparent;color:rgba(242,245,244,.88);border:1px solid rgba(255,255,255,.28)}
 /* Compartir el entreno en el MURO de comunidad (v3-a #2+#3) — sobre el fondo oscuro de la pantalla de fin */
 .wf-cshare{width:100%;max-width:420px;margin:0 0 12px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:13px 14px;text-align:left;display:flex;flex-direction:column;gap:9px;backdrop-filter:blur(6px)}
 .wf-cshare-h{font-size:13.5px;font-weight:800;color:#fff}
@@ -1983,13 +1951,6 @@ html[data-fs="xl"] .nutri-v{ font-size:18px; }
 html[data-fs="lg"] .sroom-hero, html[data-fs="xl"] .sroom-hero{ flex-wrap:wrap; }
 html[data-fs="lg"] .sroom-hero-txt, html[data-fs="xl"] .sroom-hero-txt{ flex:1 1 0; min-width:min-content; }
 html[data-fs="lg"] .cnbody, html[data-fs="xl"] .cnbody{ padding-bottom:74px; }
-/* v710 · con letra grande la barra va FIJA y la píldora «Instalar app» flota encima de ella: el hueco del final
-   tiene que cubrir las dos (84 px de la píldora al borde + su alto, 62 px medidos porque «Instalar app» parte en
-   dos líneas, + aire). Sin esto ganaba el hueco de la píldora (64 px, más específico) y lo último de cada pantalla
-   quedaba debajo de ambas — medido: la fila de Comunidad. La píldora NO se pone en una línea: su X baja y tapa
-   «7 días» de Progreso (lo cazó _audit-pantallas). */
-html[data-fs="lg"] body:has(#install-banner[style*="flex"]) .cnbody,
-html[data-fs="xl"] body:has(#install-banner[style*="flex"]) .cnbody{ padding-bottom:160px; }
 html[data-fs="lg"] .cntabs, html[data-fs="xl"] .cntabs{ position:fixed; left:0; right:0; bottom:0; z-index:200; }
 html[data-fs="lg"] .gm-footer, html[data-fs="xl"] .gm-footer{ position:fixed; left:0; right:0; bottom:0; z-index:720; }
 /* HABITACIONES (`.sroom`): el `zoom` va en el CONTENEDOR INTERNO, nunca en `.sroom`.
@@ -2288,9 +2249,6 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .cin-install .txt{font-size:12px;color:rgba(242,245,244,.7);line-height:1.6}
 .cin-install strong{color:#10E0A0}
 .cin-install .ibtn{margin-top:8px;width:100%;padding:9px;background:#10E0A0;border:none;border-radius:8px;color:#06120D;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit}
-@keyframes aviInstallPulse{0%,100%{box-shadow:0 10px 30px rgba(10,124,91,.45)}50%{box-shadow:0 10px 38px rgba(19,181,131,.75)}}
-#install-banner button:active{transform:scale(.96)}
-@media(prefers-reduced-motion:reduce){#install-banner [style*="aviInstallPulse"]{animation:none!important}}
 /* `flex-wrap` para que el enlace a la web (v543) caiga DEBAJO de los dos botones y no se meta
    como tercera columna: no compite con «Crear cuenta», lo acompaña. */
 .cin-cta{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}

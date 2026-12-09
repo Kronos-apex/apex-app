@@ -4,6 +4,13 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-09 — v781: instalar se pide una vez, en el cierre
+- Hallazgo 13 del lote 2. Fuera la píldora flotante y todo su andamiaje; tarjeta en el cierre (turno F13 'install', entre el hito y el push) y fila en Ajustes.
+- 🐞 Tres cosas que solo mostró la pantalla real: la fila seguía después de instalar (la pestaña del navegador nunca pasa a «standalone»), la fila salía roja (`accion:true` = peligro) y «Ahora no» partía en dos líneas con letra grande.
+- 🔬 Falso hallazgo de MI sonda: la guía de iPhone «no abría» porque el `montaje()` del mock inyecta un `<style>` que esconde lo de instalar para las fotos de «antes». Se supo preguntándole al navegador qué regla ganaba (`CSS.getMatchedStylesForNode`), no tocando la app.
+- ⚠️ El check 11 del hook abortó el primer commit: la suite bajó de 1773 a 1770. Borrado legítimo: los 4 tests de `pillStealsTap` (la regla se borró con la píldora) menos el test v781 nuevo. `suite-baseline` → 1770. La suite pasó 1770/1770 en las 4 corridas (normal, UTC, inglés y LF).
+- ⚠️ Riesgo que queda: no hay medición de instalaciones. El código decía que instalar era «el problema nº1 de adopción (a 15 de 16 no se les puede notificar)». Con un pedido por teléfono hay menos exposición que con la píldora siempre a la vista; sin un dato no se sabrá si bajó. Propuesta: guardar en el perfil si la app corre instalada.
+
 ## 🔒 2026-12-09 — v780: «¿Otra cosa hoy?»
 - Hallazgo 1 del lote 2. El héroe junta los caminos alternos en un enlace; la hoja `#m-otracosa` reusa las acciones de la tarjeta (`missTrainToday` / `missMoveToday`), no las duplica.
 - 💡 El tope de avisos de Hoy (`_applyTodayCap`) corre DENTRO de `_todayOrder`, ANTES de pintar el héroe: lo que el héroe apaga después hay que recalcularlo, o el tope sigue contando una tarjeta que ya no está y esconde otra.

@@ -151,8 +151,8 @@ A.ok(zoom > 1.3, 'CONTROL: con «Muy grande» la pantalla de verdad crece', zoom
 const bxl = await ev(MEDIR);
 A.ok(bxl.every(t => t.toca && t.lineas === 1 && t.cabe), 'con «Muy grande» los cinco rótulos caben en una línea', bxl);
 const filaXl = await ev(`(()=>{ const b=document.getElementById('pg-cmty'); b.scrollIntoView({block:'center'}); const r=b.getBoundingClientRect(); const sc=b.closest('.cnbody');
-  const el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); const pb=document.getElementById('install-banner'), pr=pb.getBoundingClientRect(); return {pildora:getComputedStyle(pb).display==='flex'&&pr.height>0, pildoraH:Math.round(pr.height), lbl:(()=>{ const l=b.querySelector('.aj-lbl'); return l.scrollWidth<=l.clientWidth+1; })(), toca:el===b||b.contains(el), en:el?(el.id||el.className||el.tagName):null, r:[Math.round(r.top),Math.round(r.bottom),Math.round(r.left),Math.round(r.right)], vh:innerHeight, dentro:r.right<=innerWidth+1&&r.left>=-1, lado:Math.max(document.documentElement.scrollWidth-innerWidth, sc.scrollWidth-sc.clientWidth)}; })()`);
-A.ok(filaXl.pildora, 'CONTROL: la píldora «Instalar app» está a la vista (si no, «se toca» no prueba nada)', filaXl);
+  const el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return {lbl:(()=>{ const l=b.querySelector('.aj-lbl'); return l.scrollWidth<=l.clientWidth+1; })(), toca:el===b||b.contains(el), en:el?(el.id||el.className||el.tagName):null, r:[Math.round(r.top),Math.round(r.bottom),Math.round(r.left),Math.round(r.right)], vh:innerHeight, dentro:r.right<=innerWidth+1&&r.left>=-1, lado:Math.max(document.documentElement.scrollWidth-innerWidth, sc.scrollWidth-sc.clientWidth)}; })()`);
+// (v781: la píldora «Instalar app» se fue; el CONTROL de que estuviera a la vista se retiró con ella)
 A.ok(filaXl.lbl, 'con «Muy grande» el título de la fila no se sale de su caja (no se monta en la descripción)', filaXl);
 A.ok(filaXl.toca && filaXl.dentro && filaXl.lado <= 0, 'con «Muy grande» la fila de Comunidad cabe, se toca y nada se arrastra de lado', filaXl);
 await shot('resumen-xl');

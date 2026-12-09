@@ -5,9 +5,8 @@
 //    sin tilde: «biceps», «gluteo». Ahora se ve SOLO el músculo, bien escrito.
 //    (El `peso_reps` que denunciaba el estudio NO existe en datos reales: salía del fixture
 //     de los propios harnesses, que metían el *track* en el campo `type`. Corregidos.)
-// 2) PÍLDORA: «Instalar app» no tapaba los campos — se quedaba con el TOQUE. Medido con
-//    hit-testing: se paraba sobre KG/REPS de una serie. Ahora se aparta mientras el entreno
-//    está en pantalla, y SOLO mientras eso pasa (instalar es el problema nº1 de adopción).
+// 2) PÍLDORA: «Instalar app» se quedaba con el TOQUE de KG/REPS (julio). En v781 se fue del todo: instalar
+//    se pide una vez en el cierre del entreno y queda en Ajustes. Aquí solo se afirma que no volvió.
 // 3) JERARQUÍA: en «Rutinas» el botón más llamativo era «+ Nueva rutina», verde y encima del
 //    plan que el coach ya armó. Ahora es secundario y va al final.
 //
@@ -60,8 +59,6 @@ const SETUP = `(()=>{try{
   renderClientToday(client);
   if(typeof ntClose==='function')ntClose(false);
   // Estado REAL de quien no ha instalado la app (los 8 del gimnasio que nunca entrenaron).
-  const b=document.getElementById('install-banner'); if(b){b.classList.remove('hide');b.style.display='flex';}
-  if(typeof window._aviPillGuard==='function')window._aviPillGuard();
   return 'ok';
 }catch(e){return 'err:'+e.message+' | '+((e.stack||'').split('\\n')[1]||'');}})()`;
 const setup = await ev(SETUP);
@@ -122,75 +119,15 @@ check('R2 «+ Nueva rutina» va DESPUÉS del plan, no encima',
   JSON.stringify({ btn: jer.nueva && jer.nueva.top, tarjeta: jer.topTarjeta }));
 await shot('rutinas', 'light');
 
-// ══════════ 2 · LA PÍLDORA NO SE QUEDA CON LOS TOQUES ══════════
+// ══════════ 2 · LA PÍLDORA (retirada en v781) ══════════
 await ev(`(()=>{const t=[...document.querySelectorAll('.cntab')].find(x=>/Hoy/.test(x.textContent)); if(t)t.click();})()`); await sleep(700);
 await ev(`typeof firstRunGo==='function' && (firstRunGo(),1)`); await sleep(1200);
 
-const HIT_EN = zona => `(()=>{
-  const dentro=el=>{ for(let n=el;n;n=n.parentElement){ if(n.id==='install-banner') return true; } return false; };
-  const robados=[]; let mirados=0;
-  document.querySelectorAll('${zona} input, ${zona} button, ${zona} .btn').forEach(el=>{
-    const r=el.getBoundingClientRect();
-    if(r.width<2||r.height<2||r.bottom<0||r.top>innerHeight) return;
-    mirados++;
-    const top=document.elementFromPoint(Math.round(r.left+r.width/2),Math.round(r.top+r.height/2));
-    if(top&&dentro(top)) robados.push((el.className||'')+'|'+(el.getAttribute('aria-label')||el.textContent||'').trim().slice(0,24));
-  });
-  const p=document.getElementById('install-banner');
-  return {mirados, robados, oculta:!!(p&&getComputedStyle(p).visibility==='hidden'),
-          clase:document.body.classList.contains('avi-train-onscreen')};
-})()`;
-const HIT = HIT_EN('#cn-today');
-
-let totalMirados = 0, totalRobados = [];
-for (const frac of [0, 0.35, 0.6, 0.9]) {
-  await ev(`(()=>{const b=document.querySelector('#s-client .cnbody'); if(b)b.scrollTop=b.scrollHeight*${frac};})()`);
-  await sleep(450);
-  await ev(`typeof window._aviPillGuard==='function' && (window._aviPillGuard(),1)`); await sleep(150);
-  const r = await ev(HIT);
-  totalMirados += r.mirados; totalRobados = totalRobados.concat(r.robados);
-  if (frac === 0.35) await shot('entreno', 'light');
-  if (frac === 0.35) await shot('entreno', 'dark');
-}
-check('P1 con el entreno en pantalla la píldora NO se queda con ningún toque',
-  totalRobados.length === 0 && totalMirados > 20,
-  JSON.stringify({ controles: totalMirados, robados: totalRobados }));
-
-// La MISMA clase de defecto en «Rutinas»: la píldora se paraba sobre «Hacer esta rutina ahora».
-await ev(`(()=>{const t=[...document.querySelectorAll('.cntab')].find(x=>/Rutinas/.test(x.textContent)); if(t)t.click();})()`); await sleep(800);
-await ev(`(()=>{const h=document.querySelector('#cn-routines .rc .rch'); if(h)h.click();})()`); await sleep(600);
-// OJO: aquí NO se llama a `_aviPillGuard` a mano. Desplegar la tarjeta es un TOQUE, no un
-// scroll, y la app tiene que reaccionar sola — la primera versión no lo hacía y la píldora se
-// quedaba encima de «Hacer esta rutina ahora» hasta que la persona moviera la pantalla.
-let rutRobados = [], rutMirados = 0;
-await sleep(700);                       // deja terminar la animación de despliegue
-const rut0 = await ev(HIT_EN('#cn-routines'));
-rutMirados += rut0.mirados; rutRobados = rutRobados.concat(rut0.robados);
-await shot('rutinas-desplegada', 'light');
-for (const frac of [0.3, 0.65, 1]) {
-  await ev(`(()=>{const b=document.querySelector('#s-client .cnbody'); if(b)b.scrollTop=b.scrollHeight*${frac};})()`);
-  await sleep(500);
-  const r = await ev(HIT_EN('#cn-routines'));
-  rutMirados += r.mirados; rutRobados = rutRobados.concat(r.robados);
-}
-check('P4 en «Rutinas» tampoco se queda con el toque de «Hacer esta rutina ahora»',
-  rutRobados.length === 0 && rutMirados > 5, JSON.stringify({ controles: rutMirados, robados: rutRobados }));
-
-// Y NO la matamos: fuera del entreno tiene que seguir ahí (instalar = problema nº1).
-await ev(`(()=>{const t=[...document.querySelectorAll('.cntab')].find(x=>/Perfil/.test(x.textContent)); if(t)t.click();})()`); await sleep(700);
-await ev(`typeof window._aviPillGuard==='function' && (window._aviPillGuard(),1)`); await sleep(200);
-const fuera = await ev(`(()=>{const p=document.getElementById('install-banner');const cs=getComputedStyle(p);
-  return {visibility:cs.visibility, display:cs.display, clase:document.body.classList.contains('avi-train-onscreen')};})()`);
-check('P2 fuera del entreno la píldora sigue visible (no la matamos)',
-  fuera.visibility !== 'hidden' && fuera.display !== 'none' && fuera.clase === false, JSON.stringify(fuera));
-
-// Y vuelve a apartarse al regresar al entreno (ida y vuelta, no un apagón de una vía).
-await ev(`(()=>{const t=[...document.querySelectorAll('.cntab')].find(x=>/Hoy/.test(x.textContent)); if(t)t.click();})()`); await sleep(700);
-await ev(`(()=>{const b=document.querySelector('#s-client .cnbody'); if(b)b.scrollTop=b.scrollHeight*0.4;})()`); await sleep(400);
-await ev(`typeof window._aviPillGuard==='function' && (window._aviPillGuard(),1)`); await sleep(200);
-const vuelta = await ev(HIT);
-check('P3 al volver al entreno se aparta otra vez (la regla es de ida y vuelta)',
-  vuelta.robados.length === 0 && vuelta.clase === true, JSON.stringify(vuelta));
+const sinPildora = await ev(`!document.getElementById('install-banner') && !document.body.classList.contains('avi-train-onscreen')`);
+check('P1 la píldora flotante «Instalar app» no volvió (v781: se pide en el cierre y queda en Ajustes)', sinPildora === true, String(sinPildora));
+await ev(`(()=>{const b=document.querySelector('#s-client .cnbody'); if(b)b.scrollTop=b.scrollHeight*0.35;})()`); await sleep(450);
+await shot('entreno', 'light');
+await shot('entreno', 'dark');
 
 check('Sin errores JS', jsErrors.length === 0, jsErrors.join(' | '));
 

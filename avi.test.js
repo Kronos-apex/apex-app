@@ -334,7 +334,6 @@ const {
   exMuscleText,
   EX_LEVEL,
   searchExercises,
-  pillStealsTap,
   muscleVolume,
   pushPullBalance,
   clientHasCoach,
@@ -9779,34 +9778,6 @@ test('exMuscleText: JAMÁS devuelve jerga de modalidad ni el tipo del catálogo'
     assert.ok(!/Compuesto|Aislamiento|Bodyweight|peso_reps|Isométrico/i.test(txt),
       'se coló jerga en «' + txt + '»');
   });
-});
-
-// La píldora «Instalar app» no puede quedarse con un toque del entreno (medido con
-// hit-testing 2026-07-27: se paraba sobre los campos KG/REPS de una serie).
-const rect = (top, bottom, left = 99, right = 291) => ({ top, bottom, left, right });
-test('pillStealsTap: encimada sobre el entreno → hay que apagarla', () => {
-  // El caso REAL medido: píldora en y 710-760, cuerpo del entreno ocupando la pantalla.
-  assert.strictEqual(pillStealsTap(rect(710, 760), rect(-1200, 2400, 0, 390)), true);
-});
-test('pillStealsTap: el entreno por encima o por debajo de la píldora → se queda', () => {
-  assert.strictEqual(pillStealsTap(rect(710, 760), rect(0, 600, 0, 390)), false);   // entreno arriba
-  assert.strictEqual(pillStealsTap(rect(710, 760), rect(800, 1400, 0, 390)), false); // entreno abajo (día 1: bajo la portada)
-});
-test('pillStealsTap: sin caja (oculta / día de descanso) NO se apaga nada', () => {
-  // El caso con dientes: la píldora ya está oculta (rect todo en cero) y el entreno está
-  // SCROLLEADO, así que su rect se sale por arriba y por la izquierda del origen. Sin el
-  // candado de "caja vacía", el cero cae DENTRO de ese rectángulo y la regla diría que hay
-  // encimado donde no hay ni píldora.
-  assert.strictEqual(pillStealsTap(rect(0, 0, 0, 0), rect(-1200, 2400, -8, 398)), false);
-  assert.strictEqual(pillStealsTap(rect(0, 0, 0, 0), rect(0, 800, 0, 390)), false);
-  assert.strictEqual(pillStealsTap(rect(710, 760), rect(-5, -5, -5, -5)), false);   // entreno sin pintar
-  assert.strictEqual(pillStealsTap(null, rect(0, 800, 0, 390)), false);
-  assert.strictEqual(pillStealsTap(rect(710, 760), null), false);
-  assert.strictEqual(pillStealsTap({}, {}), false);
-});
-test('pillStealsTap: solo se cruzan en vertical pero no en horizontal → se queda', () => {
-  // Entreno en una columna estrecha a la izquierda; la píldora va centrada.
-  assert.strictEqual(pillStealsTap(rect(710, 760, 200, 380), rect(600, 900, 0, 90)), false);
 });
 
 // Buscador de la biblioteca (auditoría FASE 2): 212 ejercicios, 42 pantallas y sin búsqueda.
@@ -20456,14 +20427,15 @@ test('v626 🔒 alternar la contraseña intercambia el SÍMBOLO, no escribe text
     '🔴 el botón anunciaría siempre lo mismo a quien usa lector de pantalla');
 });
 
-test('v626 · el recuadro y el botón de instalar llevan el icono del sprite, no un emoji', () => {
+test('v626 · el recuadro de instalar (y desde v781 la fila de Ajustes) llevan el icono del sprite, no un emoji', () => {
   const fs = require('fs'), path = require('path');
   const html = sinComentarios(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'));
   assert.ok(/<symbol id="i-install"/.test(html), '🔴 falta el símbolo de instalar');
-  const pildora = html.slice(html.indexOf('id="install-banner"'), html.indexOf('id="install-banner"') + 1400);
-  assert.ok(/<use href="#i-install"\/>/.test(pildora), '🔴 la píldora «Instalar app» volvió al emoji');
-  assert.ok(/stroke:currentColor/.test(pildora),
-    '🔴 el icono de la píldora dejó de heredar el color del botón');
+  // v781: la píldora flotante se fue; su lugar es la fila «Instalar AVI en tu celular» de Ajustes
+  const aj = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
+  const fila = (aj.match(/\{id:'instalar',ic:'[^']*'/) || [''])[0];
+  assert.ok(/<use href="#i-install"\/>/.test(fila), '🔴 la fila de instalar de Ajustes volvió al emoji');
+  assert.ok(/stroke="currentColor"/.test(fila), '🔴 el icono de la fila dejó de heredar el color');
   const ttl = html.slice(html.indexOf('INSTALA LA APP') - 200, html.indexOf('INSTALA LA APP'));
   assert.ok(/<use href="#i-install"\/>/.test(ttl), '🔴 el título del recuadro volvió al emoji');
 });
@@ -24747,33 +24719,26 @@ test('🔒 v710 · las ayudas y la novedad dicen dónde quedó Comunidad', () =>
     assert.ok(!/nueva pestaña "Comunidad"|baja hasta «Tus logros»/.test(t), 'la novedad v' + x.v + ' describe un camino que ya no existe');
   }
 });
-test('🔒 v710 · QA: con letra grande la píldora «Instalar app» no tapa el final y la fila de Comunidad no se monta', () => {
+test('🔒 v710 · QA: con letra grande lo último no queda bajo la barra y la fila de Comunidad no se monta', () => {
   const fs = require('fs'), path = require('path');
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-  const ban = (html.match(/<div id="install-banner"[^>]*style="([^"]*)"/) || [])[1] || '';
-  assert.ok(ban.includes('bottom:84px'), 'CONTROL: la píldora sigue anclada a 84 px del borde (si no, el hueco de abajo se mide contra otra cosa)');
-  const m = css.match(/html\[data-fs="lg"\] body:has\(#install-banner\[style\*="flex"\]\) \.cnbody,\s*html\[data-fs="xl"\] body:has\(#install-banner\[style\*="flex"\]\) \.cnbody\{ padding-bottom:(\d+)px; \}/);
-  assert.ok(m, '🔴 con letra grande y la píldora a la vista, el hueco de abajo vuelve a ser el de la píldora sola (64 px) y lo último queda debajo');
+  // v781: la píldora «Instalar app» se fue, y con ella el hueco extra que se le guardaba. Queda el de la barra fija.
   const base = Number((css.match(/html\[data-fs="lg"\] \.cnbody, html\[data-fs="xl"\] \.cnbody\{ padding-bottom:(\d+)px; \}/) || [])[1]);
-  assert.ok(base > 0 && Number(m[1]) >= 84 + 62 + 10 && Number(m[1]) > base, 'el hueco cubre la píldora entera (84 px al borde + su alto + aire) y es mayor que el de la barra sola: ' + m[1] + ' / ' + base);
+  assert.ok(base > 0, '🔴 con letra grande la barra va fija y lo último de cada pantalla queda debajo');
+  assert.ok(!html.includes('id="install-banner"') && !css.includes('#install-banner'), '🔴 volvió la píldora flotante «Instalar app» (v781)');
   const fila = (html.match(/<button[^>]*id="pg-cmty"[\s\S]*?<\/button>/) || [''])[0];
   assert.ok(/<span class="aj-lbl">Comunidad<span class="aj-sub">[^<]+<\/span><\/span>/.test(fila), '🔴 la descripción de la fila de Comunidad volvió a la derecha: con letra grande el título se monta encima');
   assert.ok(!/class="aj-val"/.test(fila), 'la fila de Comunidad describe, no muestra un valor');
   assert.ok(/\.aj-sub\{display:block;/.test(css), '🔴 la descripción no baja a su línea');
 });
-test('🔒 v710 · QA: cambiar de pantalla empieza arriba, la píldora se aparta en Progreso y nada manda a «la pestaña Comunidad»', () => {
+test('🔒 v710 · QA: cambiar de pantalla empieza arriba y nada manda a «la pestaña Comunidad»', () => {
   const fs = require('fs'), path = require('path');
   const ent = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const ct = ent.slice(ent.indexOf('function cnTab('), ent.indexOf('\n}', ent.indexOf('function cnTab(')));
   assert.ok(/const _antes=document\.querySelector\('#s-client \.cnp\.on'\);/.test(ct.slice(0, 200)), 'cnTab mira qué pantalla había ANTES de cambiar');
   assert.ok(/if\(!_antes\|\|_antes\.id!==id\)\{ const _sc=document\.getElementById\(id\)\.closest\('\.cnbody'\); if\(_sc\) _sc\.scrollTop=0; \}/.test(ct),
     '🔴 al cambiar de pantalla no se vuelve arriba: quien baja al final de Progreso y toca otra pestaña aterriza a media pantalla');
-  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
-  const z = (a6.match(/const _PILL_ZONAS='([^']+)'/) || [])[1] || '';
-  assert.ok(z.includes('#cn-messages.on'), 'CONTROL: la lista de zonas de la píldora se leyó');
-  assert.ok(z.split(',').includes('#cn-history.on'), '🔴 en Progreso la X de la píldora vuelve a quedarse con el toque de «7 días»');
-  assert.ok(!z.includes('#cn-profile') && !z.includes('#cn-community'), 'en Perfil y Comunidad la píldora se queda siempre (adopción)');
   const todo = ['avi-core.js', 'app-7-community.js', 'app-4-entreno.js', 'app-6-extra.js'].map(f => sinComentarios(fs.readFileSync(path.join(__dirname, f), 'utf8'))).join('\n');
   assert.ok(!/pestaña Comunidad/.test(todo), '🔴 un texto que lee una persona la manda a «la pestaña Comunidad», que ya no está en la barra');
   assert.ok(/abre Progreso y toca Comunidad/.test(todo), 'la invitación del coach dice por dónde se entra');
@@ -30508,6 +30473,65 @@ test('🔴 v780 · Hoy: «¿Otra cosa hoy?» junta las opciones y el día que se
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.ok(html.includes('<div class="mdbg mdbg-sheet" id="m-otracosa">'), '🔴 la hoja no es una ventana .mdbg');
   for (const id of ['oc-s', 'oc-list']) assert.ok(html.includes('id="' + id + '"'), '🔴 falta #' + id);
+});
+
+// v781 · INSTALAR LA APP: UNA VEZ, EN EL CIERRE DEL ENTRENO (auditoría UX del 6-dic, hallazgo 13)
+// ══════════════════════════════════════════════════════
+// La píldora flotante «Instalar app» tapaba textos y botones (Perfil, Inicio del coach, ficha). El dueño aprobó el 9-dic,
+// viéndolo dibujado, pedirla una sola vez, al terminar un entreno. Para quien dice «Ahora no» queda la fila de Ajustes.
+test('🔴 v781 · instalar se pide UNA vez en el cierre, queda en Ajustes, y la guía del iPhone ya no se esconde', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const a4 = sinComentarios(rd('app-4-entreno.js')), a6 = sinComentarios(rd('app-6-extra.js')), a2 = sinComentarios(rd('app-2-login.js'));
+  const html = rd('index.html'), css = sinComentarios(rd('styles.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const fn = (src, n) => { const i = src.indexOf('function ' + n + '('); assert.ok(i >= 0, 'CONTROL: existe ' + n); let k = src.indexOf('{', i) + 1, d = 1; while (d && k < src.length) { const ch = src[k++]; if (ch === '{') d++; else if (ch === '}') d--; } return src.slice(i, k); };
+  // la píldora no está
+  assert.ok(!html.includes('id="install-banner"') && !/_aviPillGuard|_aviDismissInstall|showInstallBtn/.test(a4 + a6), '🔴 volvió la píldora flotante');
+  // el ofrecimiento del cierre: su sitio en la pantalla, y su turno después del hito y antes del push
+  assert.ok(/<div id="wf-milestone-ask"><\/div>\s*<div id="wf-install"><\/div>/.test(html), '🔴 falta el sitio del ofrecimiento en el cierre');
+  const fin = fn(a4, 'showWorkoutFinish');
+  const iH = fin.indexOf('renderWfMilestoneAsk()'), iI = fin.indexOf('renderWfInstall();'), iP = fin.indexOf('renderWfPushNudge();');
+  assert.ok(iH > 0 && iI > iH && iP > iI, '🔴 el turno de instalar no va entre el hito y el push');
+  // el comportamiento, con la función REAL y un teléfono de mentira
+  const src = fn(a4, 'renderWfInstall');
+  const correr = ({ owner = null, coach = false, puede = true, guardado = null } = {}) => {
+    const el = { innerHTML: 'viejo' }, ls = { ax_install_asked: guardado };
+    const window = { _aviCanInstall: e => (e === true ? puede : true) };
+    const st = { owner };
+    const f = new Function('document', 'window', 'localStorage', 'CUR', 'st',
+      'let _wfAskOwner=st.owner;' + src + ';renderWfInstall();st.owner=_wfAskOwner;');
+    f({ getElementById: id => (id === 'wf-install' ? el : null) }, window,
+      { getItem: k => ls[k] == null ? null : ls[k], setItem: (k, v) => { ls[k] = String(v); } }, { loggedAs: coach ? 'coach' : 'client' }, st);
+    return { html: el.innerHTML, owner: st.owner, guardado: ls.ax_install_asked };
+  };
+  const r1 = correr();
+  assert.ok(/Deja AVI en tu pantalla de inicio/.test(r1.html) && /Instalar AVI/.test(r1.html) && /Ahora no/.test(r1.html), '🔴 el cierre no ofrece instalar');
+  assert.strictEqual(r1.owner, 'install', '🔴 no toma el turno: saldrían dos pedidos en el mismo cierre');
+  assert.ok(r1.guardado, '🔴 no recuerda que ya lo pidió: saldría en cada cierre');
+  assert.strictEqual(correr({ guardado: String(Date.now()) }).html, '', '🔴 se pide más de una vez');
+  assert.strictEqual(correr({ owner: 'logro' }).html, '', '🔴 compite con el logro');
+  assert.strictEqual(correr({ owner: 'logro' }).guardado, null, '🔴 gastó su única vez sin mostrarse (cedió el turno)');
+  assert.strictEqual(correr({ coach: true }).html, '', '🔴 se lo pide al coach');
+  assert.strictEqual(correr({ puede: false }).html, '', '🔴 lo pide donde no se puede instalar (navegador de Instagram, ya instalada…)');
+  assert.strictEqual(correr({ puede: false }).guardado, null, '🔴 gastó su única vez donde no se podía instalar');
+  // ¿se puede?: nunca instalada ya ni en el navegador de una red social; el cierre además exige instalador o iPhone
+  const can = (a6.match(/window\._aviCanInstall=\(estricto\)=>\{([\s\S]*?)\n  \};/) || [])[1] || '';
+  assert.ok(/if\(isStandalone\|\|instalada\) return false;/.test(can) && /aviNavegadorInterno\(navigator\.userAgent\)\) return false;/.test(can)
+    && /return estricto\?\(!!deferredPrompt\|\|isIOS\):true;/.test(can), '🔴 _aviCanInstall ofrece instalar donde no se puede');
+  // Ajustes: la fila para quien dijo «Ahora no», solo si no está instalada
+  assert.ok(/if\(typeof window\._aviCanInstall==='function'&&window\._aviCanInstall\(false\)\)\s*html\+=grupo\('Tu teléfono',\[\{id:'instalar'[^\]]*lbl:'Instalar AVI en tu celular',on:'window\._aviInstall\(\)'\}\]\);/.test(a2),
+    '🔴 falta la fila «Instalar AVI en tu celular» en Ajustes, o salió en ROJO como «Cerrar sesión» (accion:true es el estilo de peligro)');
+  // al instalarse, el ofrecimiento y la fila se van
+  assert.ok(/window\._aviOnInstalled=\(\)=>\{[\s\S]*?getElementById\('wf-install'\)[\s\S]*?renderAjustes\(\)/.test(a6), '🔴 instalada, sigue ofreciendo instalar');
+  // …y la pestaña desde la que se instaló sigue siendo navegador: hay que RECORDAR que ya está instalada (y olvidarlo si la quitan)
+  const oi = (a6.match(/window\._aviOnInstalled=\(\)=>\{([\s\S]*?)\n  \};/) || [])[1] || '';
+  const bip = (a6.match(/window\._aviOnBIP=e=>\{([\s\S]*?)\n  \};/) || [])[1] || '';
+  assert.ok(/instalada=true; try\{ localStorage\.setItem\('ax_pwa_installed','1'\); \}/.test(oi), '🔴 al instalarse no se recuerda: la fila de Ajustes sigue ofreciendo instalar en esa pestaña');
+  assert.ok(/_olvidarInstalada\(\);/.test(bip) && /instalada=localStorage\.getItem\('ax_pwa_installed'\)==='1'/.test(a6),
+    '🔴 si la desinstalan, AVI nunca vuelve a ofrecer instalar');
+  // 🔴 la guía de iPhone ya NO se esconde en habitaciones ni en el cierre: es justo desde donde se abre ahora
+  assert.ok(html.includes('id="ios-install-banner"'), 'CONTROL: la guía de iPhone sigue existiendo');
+  assert.ok(!/#ios-install-banner\{display:none/.test(css) && !/ #ios-install-banner[,{]/.test(css), '🔴 una regla esconde la guía de iPhone: en el cierre o en Ajustes, «Instalar» no mostraría nada');
 });
 
 // ══════════════════════════════════════════════════════

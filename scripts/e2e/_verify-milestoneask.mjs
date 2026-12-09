@@ -248,14 +248,13 @@ check('M14-bis (F13) solo UN pedido por cierre (el hito manda; push y compartir 
 const m15 = await ev(`(()=>{const b=document.getElementById('install-banner');
   if(b){b.classList.remove('hide');b.style.display='flex';}
   const btn=document.querySelector('#workout-finish .wf-share');
-  if(!b||!btn)return {err:'falta elemento',hayBanner:!!b,hayBtn:!!btn};
-  const r=btn.getBoundingClientRect(); const rb=b.getBoundingClientRect();
-  const vis=getComputedStyle(b).display!=='none';
+  if(!btn)return {err:'falta el botón',hayBanner:!!b};
+  const r=btn.getBoundingClientRect();
   const hit=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2);
-  return {hayBanner:true,bannerVisible:vis,hitEsBoton:!!(hit&&(hit===btn||btn.contains(hit))),
-          btn:[Math.round(r.top),Math.round(r.bottom)],banner:[Math.round(rb.top),Math.round(rb.bottom)]};})()`);
-check('M15 (F13) el banner «Instalar app» no tapa «Compartir mi entreno» en el cierre',
-  m15.hayBanner === true && m15.bannerVisible === false && m15.hitEsBoton === true, JSON.stringify(m15));
+  return {hayBanner:!!b,hitEsBoton:!!(hit&&(hit===btn||btn.contains(hit))),btn:[Math.round(r.top),Math.round(r.bottom)]};})()`);
+// v781: la píldora se fue; queda que nada tape el botón de compartir del cierre
+check('M15 (F13) nada tapa «Compartir» en el cierre (la píldora flotante se fue en v781)',
+  m15.hayBanner === false && m15.hitEsBoton === true, JSON.stringify(m15));
 
 await shot('milestone-finish-360');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

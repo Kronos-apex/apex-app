@@ -58,79 +58,14 @@ const FIXTURE = `(()=>{try{
   const ob=document.getElementById('data-ob'); if(ob)ob.classList.remove('on');
   const on2=document.getElementById('onboarding'); if(on2)on2.style.display='none';
   if(typeof ntClose==='function')ntClose(false);
-  const b=document.getElementById('install-banner'); if(b){b.classList.remove('hide');b.style.display='flex';}
-  if(typeof window._aviPillGuard==='function')window._aviPillGuard();
   return 'ok';
 }catch(e){return 'err:'+e.message;}})()`;
 check('Fixture montado', await ev(FIXTURE) === 'ok'); await sleep(900);
 
-// ══════════ V1 · ¿LA PÍLDORA SIGUE SIENDO USABLE, O LA ENTERRAMOS? ══════════
-// Un elemento tapado por otro sigue teniendo visibility:visible. La única prueba honesta es
-// preguntarle al navegador QUÉ HAY en el punto donde el dedo tocaría.
-const PILL_VIVA = `(()=>{
-  const p=document.getElementById('install-banner');
-  if(!p) return {falta:true};
-  const cs=getComputedStyle(p);
-  const r=p.getBoundingClientRect();
-  if(cs.visibility==='hidden'||cs.display==='none') return {apartada:true};
-  const puntos=[[r.left+r.width*0.35,r.top+r.height/2],[r.left+r.width*0.5,r.top+r.height/2],[r.left+r.width*0.65,r.top+r.height/2]];
-  const alcanza=puntos.map(([x,y])=>{
-    const t=document.elementFromPoint(Math.round(x),Math.round(y));
-    return !!(t&&(t===p||p.contains(t)));
-  });
-  const encima=puntos.map(([x,y])=>{const t=document.elementFromPoint(Math.round(x),Math.round(y));
-    return t?(t.tagName+'.'+String(t.className).slice(0,20)):null;});
-  return {apartada:false, alcanza, tocablesDe3:alcanza.filter(Boolean).length, encima, z:cs.zIndex};
-})()`;
-
-// En «Hoy» (día de entreno) la píldora SE APARTA a propósito: ahí no se mide.
-// Se mide donde DEBE estar viva: Perfil, Progreso, Comunidad y el panel del coach.
-const vivaEn = [];
-// v710: la barra cambió de orden y Comunidad salió de ella; cada pantalla se abre por su puerta, no por posición.
-for (const [nombre, cn] of [['Progreso', 'cn-history'], ['Perfil', 'cn-profile'], ['Comunidad', 'cn-community']]) {
-  await ev(`(()=>{ if('${cn}'==='cn-community'){ cnOpenCommunity(); return; } document.querySelector('.cntab[data-cn="${cn}"]').click(); })()`);
-  await sleep(700);
-  await ev(`typeof window._aviPillGuard==='function' && (window._aviPillGuard(),1)`); await sleep(200);
-  const r = await ev(PILL_VIVA);
-  vivaEn.push({ nombre, ...r });
-}
-await ev(`(()=>{CUR.loggedAs='coach';showScreen('s-coach');if(typeof renderAll==='function')renderAll();
-  gp('p-home',document.getElementById('sbi-home'),'Inicio');if(typeof renderHome==='function')renderHome();})()`);
-await sleep(900);
-await ev(`typeof window._aviPillGuard==='function' && (window._aviPillGuard(),1)`); await sleep(200);
-vivaEn.push({ nombre: 'Coach·Inicio', ...(await ev(PILL_VIVA)) });
-
-const enterrada = vivaEn.filter(v => !v.apartada && v.tocablesDe3 < 3);
-check('V1 la píldora NO quedó enterrada: se puede tocar donde debe estar viva',
-  enterrada.length === 0,
-  JSON.stringify(vivaEn.map(v => ({ p: v.nombre, apartada: !!v.apartada, tocables: v.tocablesDe3, z: v.z, encima: v.encima && v.encima[1] }))));
-
-// V1-bis: y donde SÍ debe apartarse (el entreno), sigue apartándose.
-await ev(`(()=>{CUR.loggedAs='client';showScreen('s-client');
-  document.querySelectorAll('#s-client .cnp').forEach(p=>p.classList.remove('on'));
-  document.getElementById('cn-today').classList.add('on');
-  renderClientToday(DB.clients[0]);})()`);
-await sleep(1000);
-await ev(`(()=>{const b=document.querySelector('#s-client .cnbody'); if(b)b.scrollTop=b.scrollHeight*0.4;})()`);
-await sleep(600);
-const apart = await ev(PILL_VIVA);
-// La regla NO es «esconderse en Hoy», es «esconderse SI se encima con un control». Así que la
-// aserción honesta compara las dos cosas: si hay un control debajo, tiene que estar apartada;
-// si no hay ninguno, tiene que seguir visible. Un test que exija esconderse siempre estaría
-// pidiendo justo lo que el PO decidió NO hacer (apagarla de más cuesta instalaciones).
-const hayDebajo = await ev(`(()=>{
-  const p=document.getElementById('install-banner'); const r=p.getBoundingClientRect();
-  const y=Math.round(r.top+r.height/2);
-  let n=0;
-  document.querySelectorAll('#cn-today input,#cn-today button').forEach(el=>{
-    const q=el.getBoundingClientRect();
-    if(q.width<2||q.height<2) return;
-    if(q.top < r.bottom && q.bottom > r.top && q.left < r.right && q.right > r.left) n++;
-  });
-  return n;})()`);
-check('V1-bis la regla es CONDICIONAL y se cumple en los dos sentidos',
-  hayDebajo > 0 ? apart.apartada === true : apart.apartada === false,
-  JSON.stringify({ controlesDebajo: hayDebajo, apartada: !!apart.apartada }));
+// ══════════ V1 · RETIRADO EN v781 ══════════
+// V1 y V1-bis probaban la píldora flotante «Instalar app» (que no quedara enterrada y que se apartara de los
+// controles). La píldora se fue en v781: instalar se pide una vez en el cierre del entreno y queda en Ajustes
+// (lo cubre el test v781 de la suite).
 
 // ══════════ V2 · EL BUSCADOR NO PUEDE ESCONDER UN EJERCICIO RECIÉN CREADO ══════════
 await ev(`(()=>{CUR.loggedAs='coach';showScreen('s-coach');
@@ -164,12 +99,10 @@ await sleep(400);
 // (gotcha del proyecto: un `let` de nivel superior NO es window; una función declarada sí.)
 const v3 = await ev(`({exSearch:typeof window.exSearch, exMore:typeof window.exMore,
   buscar:typeof window.searchExercises, muscleHuman:typeof window.muscleHuman,
-  exMuscleText:typeof window.exMuscleText, pill:typeof window.pillStealsTap,
-  guard:typeof window._aviPillGuard})`);
+  exMuscleText:typeof window.exMuscleText})`);
 check('V3 todo lo que invoca un onclick inline existe en window',
   v3.exSearch === 'function' && v3.exMore === 'function' && v3.buscar === 'function'
-  && v3.muscleHuman === 'function' && v3.exMuscleText === 'function'
-  && v3.pill === 'function' && v3.guard === 'function', JSON.stringify(v3));
+  && v3.muscleHuman === 'function' && v3.exMuscleText === 'function', JSON.stringify(v3));
 
 // ══════════ V4 · RE-MEDICIÓN INDEPENDIENTE DEL MÍNIMO TÁCTIL ══════════
 // Otro método: leer el CSS computado de una muestra real de botones, no el hit-testing.

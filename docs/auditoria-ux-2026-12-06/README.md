@@ -32,6 +32,7 @@ cuenta regresiva y «Siguiente»; respuestas rápidas en Mensajes.
 #9 cierre → #1 «¿Otra cosa hoy?» → #13 instalar una vez → #3 discos por lado (espera: ¿los discos de su gym son kilos o libras?).
 - #9 ✅ v779 — una línea de cifras, «Lo mejor de hoy», «La próxima vez sube» (la doble progresión del guiado) y un solo «Compartir».
 - #1 ✅ v780 — «¿Otra cosa hoy?» bajo «Empezar» (con «Te quedó pendiente …» debajo si se corrió un día) abre una hoja con Recuperar · Pasar … a los … · Elegir otra rutina. En día de descanso la tarjeta del día corrido sigue igual.
+- #13 ✅ v781 — la píldora flotante se fue; en el cierre, la primera vez que le toca el turno, «Deja AVI en tu pantalla de inicio» (Instalar AVI · Ahora no), y para después la fila «Instalar AVI en tu celular» en Ajustes. Solo donde se puede instalar de verdad.
 
 ## De paso
 - `scripts/smoke-run.mjs` falla porque sigue exigiendo `calcMacrosSugeridos`, borrada a propósito en v436. Es el script el que está viejo, no la app.

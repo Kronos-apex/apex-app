@@ -327,8 +327,9 @@ const cm17 = await ev(`(()=>{
           btn:[Math.round(r.top),Math.round(r.bottom)], banner:br?[Math.round(br.top),Math.round(br.bottom)]:null,
           hit:hit?(hit.id||hit.tagName):null};
 })()`);
-check('CM17 (A1) el banner «Instalar app» NO tapa el botón «Crear mi perfil» (hit-test real)',
-  cm17.hayBanner === true && cm17.visible === true && cm17.hitEsBoton === true && cm17.solapa === false, JSON.stringify(cm17));
+// v781: la píldora «Instalar app» se fue; queda el hit-test de que NADA tapa el botón
+check('CM17 (A1) nada tapa el botón «Crear mi perfil» (hit-test real; la píldora flotante se fue en v781)',
+  cm17.hayBanner === false && cm17.hitEsBoton === true, JSON.stringify(cm17));
 
 // Sin nadie visible: NI un hueco NI un «0 personas» — la pantalla queda como estaba siempre.
 await ev(`(()=>{ CMTY.peers=[]; CMTY.profile=null; CMTY.loaded=true; CMTY.offline=false; _cmtyPaint(); return 'ok'; })()`); await sleep(250);
