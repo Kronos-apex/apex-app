@@ -592,4 +592,4 @@ Agentes en `.claude/agents/`. Skills en `.claude/skills/`.
 
 ---
 
-*Última actualización: 2026-12-09 — **v779 el cierre del entreno: una línea de cifras, «Lo mejor de hoy» y «La próxima vez sube»** (`wfLoMejorDeHoy`, `wfProximaSube`; lote 2 de la auditoría de UX, siguen #1 Hoy, #13 instalar y #3 discos). Antes: v778 el logo «Subida» en la entrada, el plan listo, la bienvenida y las 6 tarjetas (`dibujarLogoAVI`). Antes: v777 el Inicio del coach sin la foto del coach.*
+*Última actualización: 2026-12-09 — **v780 Hoy: «¿Otra cosa hoy?» junta los caminos alternos en una hoja** (`otraCosaModelo`, `_missedTop`, `#m-otracosa`; lote 2 de la auditoría de UX, siguen #13 instalar y #3 discos). Antes: v779 el cierre del entreno con «Lo mejor de hoy» y «La próxima vez sube» (`wfLoMejorDeHoy`, `wfProximaSube`). Antes: v778 el logo «Subida» en la entrada, el plan listo, la bienvenida y las 6 tarjetas (`dibujarLogoAVI`).*

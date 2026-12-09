@@ -33,6 +33,8 @@
 - `renderHome()` — dashboard coach con banner de vencimientos ≤5 días
 - `renderClients()` — lista asesorados con `esc()` en todos los campos
 - `renderClientToday()` — vista del día con warmup y timer
+- `wfLoMejorDeHoy(history, entry, prs, done, total)` / `wfProximaSube(history, exercises, entry, prsMap, piso)` (avi-core, v779) — las dos tarjetas del cierre del entreno: lo mejor de hoy (récord › más kilos › más reps › plan completo) y lo que sube la próxima vez (`progressionPlan` con el historial que ya incluye hoy)
+- `otraCosaModelo(pend, hoy, ocupa, diaHoy)` (avi-core, v780) — textos de «¿Otra cosa hoy?» (pista del héroe y opciones de la hoja `#m-otracosa`); `_missedTop(client, override)` (app-4) es la ÚNICA regla de «qué día se corrió» para el héroe y la tarjeta `#cn-missday`
 
 ### Calentamiento (v721: una receta por tipo de sesión)
 - `WU_RECIPES` (avi-core) — las 12 recetas de Coach Pro y Valery con las cadenas de Laura: `gen` (minutos del cardio suave), `mov` y `act` (huecos), `imp` (lo que se suma con saltos o trote), `reps` (dosis propia). Un hueco es una CADENA: `['wh3','wh2']` = si cae la primera entra la segunda; `[['wc3','wr3'],'wc1']` = par que rota con el plan y luego su alterna. Hueco sin pieza válida → vacío, nunca «cualquier pieza del grupo».

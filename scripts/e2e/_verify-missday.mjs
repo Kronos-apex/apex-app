@@ -112,13 +112,20 @@ if (isMon) {
   const cardAbsent = await ev(`!document.querySelector('#cn-missday .card')`);
   check('MD0 sin día perdido reclamable → tarjeta ausente (comportamiento correcto)', cardAbsent === true, 'absent=' + cardAbsent);
 } else {
-  // ── La tarjeta sale (rLeg 'Lunes' quedó atrás esta semana) ──
-  const cardPresent = await ev(`!!document.querySelector('#cn-missday .card')`);
-  const cardText = await ev(`(()=>{const c=document.querySelector('#cn-missday .card');return c?c.textContent:''})()`);
-  const btns = await ev(`(()=>{const c=document.querySelector('#cn-missday .card');return c?[...c.querySelectorAll('button')].map(b=>b.textContent.trim()):[]})()`);
-  check('MD1 la tarjeta #cn-missday aparece', cardPresent === true, 'card=' + cardPresent);
-  check('MD2 nombra la rutina (Pierna) y su día (' + DIA_PERDIDO + ')', /Pierna/.test(cardText) && cardText.includes(DIA_PERDIDO), JSON.stringify(cardText.slice(0, 70)));
-  check('MD3 tres acciones: Entrenar hoy · Mover a hoy · Hoy no', btns.length === 3 && /Entrenar hoy/.test(btns[0]) && /Mover a hoy/.test(btns[1]) && /Hoy no/.test(btns[2]), JSON.stringify(btns));
+  // ── v780: en día de ENTRENO el día que se corrió vive en el HÉROE («¿Otra cosa hoy?» + la pista) y la tarjeta no
+  //    sale (un solo camino aparte de «Empezar»; auditoría UX 6-dic, hallazgo 1). La tarjeta sigue en días SIN héroe
+  //    (descanso): lo comprueba MD-shot más abajo, y sus acciones (MD5-MD8) son las mismas que usa la hoja.
+  const alt = await ev(`(()=>{const a=document.querySelector('#cn-today-head .tod-hero-alt');return a?a.textContent:''})()`);
+  const cardAbsentHero = await ev(`!document.querySelector('#cn-missday .card')`);
+  check('MD1 día de entreno: el héroe dice «¿Otra cosa hoy?» y nombra la rutina (Pierna) y su día (' + DIA_PERDIDO + ')',
+    alt.includes('¿Otra cosa hoy?') && /Pierna/.test(alt) && alt.includes(DIA_PERDIDO.toLowerCase()), JSON.stringify(alt.slice(0, 90)));
+  check('MD2 con héroe, la tarjeta NO sale (no hay dos caminos)', cardAbsentHero === true, 'ausente=' + cardAbsentHero);
+  await ev(`(()=>{const a=document.querySelector('#cn-today-head .tod-hero-alt');if(a)a.click();return 1})()`);
+  await sleep(500);
+  const ops = await ev(`(()=>{const m=document.getElementById('m-otracosa');if(!m||!m.classList.contains('on'))return [];
+    return [...m.querySelectorAll('.oc-tt')].map(e=>e.textContent.trim());})()`);
+  await ev(`(()=>{ if(typeof cm==='function')cm('m-otracosa'); return 1; })()`);
+  check('MD3 la hoja: Recuperar · Pasar … a los … · Elegir otra rutina', ops.length === 3 && /^Recuperar .*Pierna/.test(ops[0]) && /^Pasar .*Pierna.* a los /.test(ops[1]) && ops[2] === 'Elegir otra rutina', JSON.stringify(ops));
   // El entreno de HOY (Empuje/PressBanca) sigue arriba; la tarjeta es un extra abajo (no lo pisa).
   const workoutStillThere = await ev(`/PressBanca/.test(document.getElementById('cn-today').textContent)`);
   check('MD4 el entreno de hoy NO se pierde: la tarjeta convive con él', workoutStillThere === true, 'today=' + workoutStillThere);

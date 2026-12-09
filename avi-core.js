@@ -3072,6 +3072,33 @@ function wfProximaSube(history, exercises, entry, prsMap, piso) {
     detalle: String(p.texto || '').split(' · ')[0] + '.' + (otros.length ? ` También ${otros.length > 1 ? 'suben' : 'sube'} ${lista}.` : '') };
 }
 
+// ── v780 · «¿OTRA COSA HOY?» (auditoría UX del 6-dic, hallazgo 1: carga cognitiva y similitud) ──
+// Bajo «Empezar» salían cuatro caminos (el enlace a otra rutina y la tarjeta del día que se corrió con «Entrenar
+// hoy», «Mover a hoy en mi plan» y «Hoy no»): dos botones de entrenar con rutinas distintas y tres colores. El dueño
+// aprobó el 9-dic, viéndolo dibujado, juntarlos en UN enlace que abre las opciones; lo de recuperar el día que se
+// corrió (idea suya, v368) no se pierde: queda adentro. PURA: arma los textos; la pantalla solo los pinta.
+//   pend  = la rutina que quedó pendiente esta semana ({name, day}) o null
+//   hoy   = el nombre de la rutina de hoy ('' si no se sabe)
+//   ocupa = la rutina que hoy ocupa el día ({name}) o null: es la que se corre si la pendiente pasa a hoy
+//   diaHoy = 'Miércoles'
+function _diaPlural(d) { const x = String(d || '').trim().toLowerCase(); return /o$/.test(x) ? x + 's' : x; }
+function otraCosaModelo(pend, hoy, ocupa, diaHoy) {
+  const opciones = [];
+  let pista = '';
+  if (pend) {
+    const nm = String(pend.name || 'tu rutina'), dia = String(pend.day || '').trim().toLowerCase();
+    pista = 'Te quedó pendiente ' + nm + (dia ? ' (' + dia + ')' : '');
+    opciones.push({ accion: 'recuperar', ico: 'repeat', t: 'Recuperar ' + nm,
+      s: 'Te quedó pendiente' + (dia ? ' del ' + dia : '') + '. Tu plan no cambia.' });
+    opciones.push({ accion: 'mover', ico: 'calendar', t: 'Pasar ' + nm + ' a los ' + _diaPlural(diaHoy),
+      s: ocupa && ocupa.name && dia ? 'Cambia tu plan: ' + ocupa.name + ' pasa a los ' + _diaPlural(dia) + '.'
+                                    : 'Cambia tu plan para las próximas semanas.' });
+  }
+  opciones.push({ accion: 'elegir', ico: 'clipboard', t: 'Elegir otra rutina', s: 'Ves todas tus rutinas y escoges.' });
+  return { titulo: '¿Otra cosa hoy?', sub: hoy ? 'Hoy te toca ' + hoy + '. Si prefieres otra cosa:' : 'Si hoy prefieres otra cosa:',
+    pista, opciones };
+}
+
 // ── Calentamiento + dropset: peso derivado del peso de trabajo ──
 // Calentamiento ≈ 50% del peso de trabajo; dropset ≈ 70% del peso de la última serie.
 // Ambos redondean a discos reales (2.5 kg) con piso de 2.5 kg. null si no hay base.
@@ -15681,7 +15708,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan, wfLoMejorDeHoy, wfProximaSube,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube, otraCosaModelo,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

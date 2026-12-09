@@ -3674,7 +3674,7 @@ const AVI_NEWS=[
   {v:367, icon:'check', t:'Ya entrenaste hoy', d:'Cuando terminas tu entreno del día, "Hoy" se despeja para dejar agua y pasos a la mano — sin scrollear todo el entreno.',
    steps:['Termina tu entrenamiento como siempre','La pantalla "Hoy" se despeja: verás "¡Ya entrenaste hoy!"','¿Quieres más? Toca "Entrenar otra vez" para una segunda sesión']}, // coach:false → para todos
   {v:368, icon:'repeat', t:'¿Se te corrió un día?', d:'Si te faltó una rutina de esta semana, "Hoy" te lo recuerda y te deja recuperarla sin enredos.',
-   steps:['En "Hoy" verás "Te quedó pendiente esta semana" si te saltaste una rutina','Toca "Entrenar hoy" para hacerla ahora — tu plan no se toca','O "Mover a hoy en mi plan" para reacomodar tus días de una vez']}, // coach:false → para todos
+   steps:['En "Hoy" verás "Te quedó pendiente" si te saltaste una rutina (en día de entreno, debajo de "¿Otra cosa hoy?")','Puedes hacerla hoy — tu plan no se toca','O pasarla a hoy en tu plan para reacomodar tus días de una vez']}, // coach:false → para todos
   {v:373, icon:'users', t:'Llegó la Comunidad', d:'Comparte tu constancia con amigos que tú elijas y motívense juntos. Es opcional y muy privado.',
    steps:['Entra a «Progreso» y, al final del Resumen, toca «Comunidad»','Crea tu perfil (apodo + avatar) — nadie ve tu peso, fotos ni salud','Comparte tu código o pega el de un amigo, y véanse la racha con un ❤️']}, // coach:false → para todos
   {v:382, icon:'clipboard', t:'Publica tus rutinas', d:'Ahora puedes compartir una rutina en tu muro de la Comunidad y ver las de la gente que sigues. Solo el nombre y los ejercicios — nunca tus pesos ni tu salud.',

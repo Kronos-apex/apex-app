@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-09 — v780: «¿Otra cosa hoy?»
+- Hallazgo 1 del lote 2. El héroe junta los caminos alternos en un enlace; la hoja `#m-otracosa` reusa las acciones de la tarjeta (`missTrainToday` / `missMoveToday`), no las duplica.
+- 💡 El tope de avisos de Hoy (`_applyTodayCap`) corre DENTRO de `_todayOrder`, ANTES de pintar el héroe: lo que el héroe apaga después hay que recalcularlo, o el tope sigue contando una tarjeta que ya no está y esconde otra.
+- `_verify-missday` asumía la tarjeta en día de entreno: MD1-MD3 pasan al héroe y la hoja; las acciones (MD5-MD8) y el día de descanso siguen probándose sobre la tarjeta.
+
 ## 🔒 2026-12-09 — v779: el cierre dice lo mejor de hoy y qué sube la próxima vez
 - Lote 2 de la auditoría de UX, en el orden que aprobó el dueño («A todas en orden»): #9 cierre → #1 Hoy → #13 instalar → #3 discos (espera kilos o libras).
 - `wfLoMejorDeHoy` y `wfProximaSube` (avi-core, PURAS) arman el texto; `showWorkoutFinish` solo lo pinta. La próxima subida ES `progressionPlan`: lo que dice el cierre es lo que dirá el guiado al volver (el test lo compara).

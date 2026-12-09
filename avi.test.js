@@ -30463,6 +30463,53 @@ test('🔴 v779 · el cierre dice lo mejor de hoy y qué sube la próxima vez (c
   for (const viejo of ['.wf-stat{', '.wf-stat-val{', '.wf-pr{', '.wf-pr-name{']) assert.ok(!css.includes(viejo), '🔴 quedó la regla vieja ' + viejo);
 });
 
+// v780 · «¿OTRA COSA HOY?»: UN solo camino aparte de «Empezar» (auditoría UX del 6-dic, hallazgo 1)
+// ══════════════════════════════════════════════════════
+// Bajo «Empezar» salían 4 caminos: «Hoy prefiero otra rutina» y la tarjeta del día que se corrió con «Entrenar hoy»,
+// «Mover a hoy en mi plan» y «Hoy no». El dueño aprobó el 9-dic, viéndolo dibujado, juntarlos en un enlace que abre las
+// opciones; lo de recuperar el día (idea suya, v368) queda adentro.
+test('🔴 v780 · Hoy: «¿Otra cosa hoy?» junta las opciones y el día que se corrió vive dentro del héroe', () => {
+  // los textos (PUROS)
+  const m = core.otraCosaModelo({ name: 'Espalda y hombros', day: 'Lunes' }, 'Glúteo y pierna', { name: 'Glúteo y pierna' }, 'Miércoles');
+  assert.strictEqual(m.sub, 'Hoy te toca Glúteo y pierna. Si prefieres otra cosa:');
+  assert.strictEqual(m.pista, 'Te quedó pendiente Espalda y hombros (lunes)');
+  assert.deepStrictEqual(m.opciones.map(o => [o.accion, o.t, o.s]), [
+    ['recuperar', 'Recuperar Espalda y hombros', 'Te quedó pendiente del lunes. Tu plan no cambia.'],
+    ['mover', 'Pasar Espalda y hombros a los miércoles', 'Cambia tu plan: Glúteo y pierna pasa a los lunes.'],
+    ['elegir', 'Elegir otra rutina', 'Ves todas tus rutinas y escoges.']]);
+  // sábado y domingo llevan «s» en plural; sin rutina que se corra, no se inventa un nombre
+  const s = core.otraCosaModelo({ name: 'Pierna', day: 'Domingo' }, '', null, 'Sábado');
+  assert.strictEqual(s.opciones[1].t, 'Pasar Pierna a los sábados');
+  assert.strictEqual(s.opciones[1].s, 'Cambia tu plan para las próximas semanas.');
+  assert.strictEqual(s.sub, 'Si hoy prefieres otra cosa:');
+  assert.strictEqual(core.otraCosaModelo({ name: 'Pierna', day: 'Martes' }, 'X', { name: 'Brazo' }, 'Domingo').opciones[1].s, 'Cambia tu plan: Brazo pasa a los martes.');
+  // sin nada pendiente: solo «elegir» (y la pantalla ni abre la hoja: va derecho a Rutinas)
+  assert.deepStrictEqual(core.otraCosaModelo(null, 'X', null, 'Lunes').opciones.map(o => o.accion), ['elegir']);
+  assert.strictEqual(core.otraCosaModelo(null, 'X', null, 'Lunes').pista, '');
+  // la pantalla
+  const fs = require('fs'), path = require('path');
+  const js = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const fn = n => { const i = js.indexOf('function ' + n + '('); assert.ok(i >= 0, 'CONTROL: existe ' + n); let k = js.indexOf('{', i) + 1, d = 1; while (d && k < js.length) { const ch = js[k++]; if (ch === '{') d++; else if (ch === '}') d--; } return js.slice(i, k); };
+  assert.ok(!js.includes('Hoy prefiero otra rutina'), '🔴 volvió el enlace viejo');
+  assert.ok(fn('_todayHeroHTML').includes('${_todayHeroAlt(pend)}'), '🔴 el héroe no pinta «¿Otra cosa hoy?»');
+  assert.ok(/onclick="otraCosaAbrir\(/.test(fn('_todayHeroAlt')) && fn('_todayHeroAlt').includes('¿Otra cosa hoy?'), '🔴 el enlace no abre la hoja');
+  // una sola regla de «qué se corrió» para la tarjeta y el héroe, y el héroe la pide con el override (entreno a mano = no se ofrece)
+  assert.ok(fn('renderMissedDayCard').includes('_missedTop(client, override)'), '🔴 la tarjeta tiene su propia regla');
+  assert.ok(fn('renderTodayHead').includes('_missedTop(client,isOverride)'), '🔴 el héroe no respeta el entreno escogido a mano');
+  assert.ok(js.includes('renderTodayHead(client, _heroOK?todayR:null, isOverride);'), '🔴 no se le pasa el override al héroe');
+  // con héroe la tarjeta se apaga Y el tope de avisos se recalcula (ya la había contado)
+  assert.ok(/if\(_heroOK\)\{ const _md=document\.getElementById\('cn-missday'\); if\(_md&&_md\.innerHTML\)\{ _md\.innerHTML=''; if\(typeof _applyTodayCap==='function'\)_applyTodayCap\(\); \} \}/.test(js),
+    '🔴 con héroe sigue la tarjeta (dos caminos otra vez) o el tope queda contando una tarjeta que no está');
+  // las acciones son LAS MISMAS de la tarjeta (no se duplican)
+  const el = fn('otraCosaElegir');
+  assert.ok(el.includes("accion==='recuperar'&&_ocRid)return missTrainToday(_ocRid)") && el.includes("accion==='mover'&&_ocRid)return missMoveToday(_ocRid)"), '🔴 la hoja no usa las acciones de la tarjeta');
+  assert.ok(/if\(!r\|\|!m\|\|typeof otraCosaModelo!=='function'\)\{ _ocRutinas\(\); return; \}/.test(fn('otraCosaAbrir')), '🔴 sin nada pendiente abre una hoja de UNA opción');
+  // la hoja es una ventana .mdbg: el atrás y el toque afuera la cierran como a las demás
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.ok(html.includes('<div class="mdbg mdbg-sheet" id="m-otracosa">'), '🔴 la hoja no es una ventana .mdbg');
+  for (const id of ['oc-s', 'oc-list']) assert.ok(html.includes('id="' + id + '"'), '🔴 falta #' + id);
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

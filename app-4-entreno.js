@@ -977,7 +977,7 @@ function aviRestPhoto(sex){ return sex==='M' ? 'media/brand/coach-verde.jpg' : '
 // entreno FUNDIDOS en una sola superficie esmeralda. Sin rutina (descanso, ya entrenaste, sin
 // plan, día 1, sesión en curso) vuelve a ser el saludo de siempre: el héroe no se pinta encima
 // de ningún otro estado. Lo decide quien llama, con el mismo dato con el que decide colapsar.
-function renderTodayHead(client, heroRoutine){
+function renderTodayHead(client, heroRoutine, isOverride){
   const el=document.getElementById('cn-today-head'); if(!el||!client)return;
   const h=new Date().getHours();
   const saludo=h<13?'Buenos días':h<20?'Buenas tardes':'Buenas noches';
@@ -1007,7 +1007,8 @@ function renderTodayHead(client, heroRoutine){
     el.innerHTML=greet+chip;
   }else{
     el.classList.add('hero-on');
-    el.innerHTML=_todayHeroHTML(greet,chip,hero);
+    // v780: el día que se corrió viaja DENTRO del héroe («¿Otra cosa hoy?»), con la misma regla que la tarjeta.
+    el.innerHTML=_todayHeroHTML(greet,chip,hero,_missedTop(client,isOverride));
   }
   // Botón de entrenamientos rápidos (HTML estático): el ⚡ emoji pasa a bolt SVG (F2).
   const qe=document.querySelector('#qw-entry .qw-entry-ic');
@@ -1015,7 +1016,7 @@ function renderTodayHead(client, heroRoutine){
 }
 // El héroe, ya con el modelo puro resuelto (avi-core.todayHeroModel). Aquí solo se pinta y se
 // escapa: TODO lo que viene del plan del asesorado pasa por esc().
-function _todayHeroHTML(greet,chip,m){
+function _todayHeroHTML(greet,chip,m,pend){
   const _ic=(n,s,fb)=>(typeof aviIcon==='function'?aviIcon(n,s):fb);
   const days=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   // v533: la coletilla «te toma menos de una hora» SE RETIRÓ — se incumplía en el 48 % de las
@@ -1032,10 +1033,17 @@ function _todayHeroHTML(greet,chip,m){
     <div class="tod-hero-m">${esc(meta)}</div>
     <ol class="tod-hero-list">${filas}</ol>
     <button type="button" class="tod-hero-cta" onclick="expandTodayWorkout()">${_ic('play',18,'▶')} Empezar mi entreno</button>
-    <button type="button" class="tod-hero-alt" onclick="cnTab('cn-routines',document.querySelectorAll('.cntab')[1])">Hoy prefiero otra rutina</button>
+    ${_todayHeroAlt(pend)}
   </div>`;
 }
 
+// v780 · UN solo camino aparte de «Empezar» (auditoría UX 6-dic, hallazgo 1). Con un día corrido, la pista va debajo
+// y el toque abre las opciones; sin nada pendiente va derecho a Rutinas (una hoja de UNA opción sería un toque de más).
+function _todayHeroAlt(pend){
+  const rid=pend&&pend.routine?pend.routine.id:'';
+  const pista=rid&&typeof otraCosaModelo==='function'?otraCosaModelo({name:pend.routine.name,day:pend.routine.day||pend.dayName},'',null,'').pista:'';
+  return `<button type="button" class="tod-hero-alt" onclick="otraCosaAbrir('${esc(rid)}')"><span class="tod-hero-alt-l">¿Otra cosa hoy?</span>${pista?`<span class="tod-hero-alt-s">${esc(pista)}</span>`:''}</button>`;
+}
 // v313 (estudio de interfaz, mejora 1 aprobada por Camilo): en día de ENTRENO el entreno
 // va PRIMERO (arriba del pliegue) y agua/rápidos/recordatorios/upsell después; en descanso
 // o sin rutinas se mantiene el orden clásico. appendChild re-ancla en secuencia (idempotente,
@@ -1526,7 +1534,10 @@ function renderClientToday(client, overrideRoutine){
     // la portada de quien nunca ha entrenado tiene su propia primera pantalla y las dos no
     // pueden ocupar la misma. Sin héroe (rutina sin ejercicios) queda la tarjeta de arranque.
     const _heroOK=!_dia1 && typeof todayHeroModel==='function' && !!todayHeroModel(todayR);
-    renderTodayHead(client, _heroOK?todayR:null);
+    renderTodayHead(client, _heroOK?todayR:null, isOverride);
+    // v780: con héroe, el día que se corrió vive en «¿Otra cosa hoy?». La tarjeta ya se pintó (y el tope de avisos
+    // ya la contó, en _todayOrder): se apaga y el tope se recalcula, para no esconder otro aviso por una que no está.
+    if(_heroOK){ const _md=document.getElementById('cn-missday'); if(_md&&_md.innerHTML){ _md.innerHTML=''; if(typeof _applyTodayCap==='function')_applyTodayCap(); } }
     // v632: con la portada del día 1 pintada, la tarjeta de arranque repetía el mismo entreno y
     // otro «Empezar» justo debajo. La portada YA es el arranque (su botón abre el entreno).
     const _fr=document.getElementById('cn-firstrun');
@@ -1870,11 +1881,11 @@ function renderGraceBand(client){
     +'</div>';
 }
 
-function renderMissedDayCard(client, override){
-  const el=document.getElementById('cn-missday'); if(!el)return;
-  el.innerHTML='';
-  if(typeof weeklyMissed!=='function'||!client)return;                    // guard caché vieja
-  if(override||CUR.trainAgain)return;                                     // ya está en un entreno
+// v780: la regla de «qué rutina se corrió» sale de la tarjeta a una función, porque ahora la usan DOS: la tarjeta (días
+// sin héroe, como el descanso) y el héroe («¿Otra cosa hoy?»). Devuelve la más atrasada ({routine, dayName}) o null.
+function _missedTop(client, override){
+  if(typeof weeklyMissed!=='function'||!client)return null;                // guard caché vieja
+  if(override||CUR.trainAgain)return null;                                // ya está en un entreno
   const hist=(DB.history&&DB.history[client.id])||[];
   // v372 (reserva Fable): NO mostrar si ya entrenó O está entrenando hoy. Antes solo miraba
   // finishedTrainingToday → con un entreno de hoy a MEDIA SESIÓN (parcial ya auto-guardado) la
@@ -1882,15 +1893,19 @@ function renderMissedDayCard(client, override){
   // del bug que v367 mató en la trained-card). Cualquier sesión de hoy (parcial o cerrada) = hoy ya
   // hizo algo → sin nudge. Antes de la 1ª serie aún no hay sesión → puede salir (no hay qué pisar).
   const _td=(typeof localDayStart==='function')?localDayStart(new Date()):null;
-  if(_td!==null && hist.some(s=>s&&localDayStart(s.date)===_td))return;
+  if(_td!==null && hist.some(s=>s&&localDayStart(s.date)===_td))return null;
   let missed=weeklyMissed(client,hist,new Date());
-  if(!missed.length)return;
   // Mute por-rutina-por-semana (LOCAL, NO en SB_KEYS a propósito, como los mutes del coach).
   const mute=_missMuteMap(client.id), wk=(typeof weekStartTs==='function')?weekStartTs(new Date()):0;
-  missed=missed.filter(m=>mute[m.routine.id]!==wk);
-  if(!missed.length)return;
-  const r=missed[0].routine;                                             // top-1: la más atrasada
-  const nm=esc(r.name||'tu rutina'), dn=esc(missed[0].dayName||'');
+  missed=(missed||[]).filter(m=>m&&m.routine&&mute[m.routine.id]!==wk);
+  return missed.length?missed[0]:null;                                   // top-1: la más atrasada
+}
+function renderMissedDayCard(client, override){
+  const el=document.getElementById('cn-missday'); if(!el)return;
+  el.innerHTML='';
+  const top=_missedTop(client, override); if(!top)return;
+  const r=top.routine;
+  const nm=esc(r.name||'tu rutina'), dn=esc(top.dayName||'');
   el.innerHTML=`<div class="card" style="padding:14px 15px;margin-bottom:12px">
     <div style="display:flex;align-items:flex-start;gap:10px">
       <div style="color:var(--g2);flex:0 0 auto;margin-top:1px">${typeof aviIcon==='function'?aviIcon('repeat',20):'🔁'}</div>
@@ -1905,6 +1920,32 @@ function renderMissedDayCard(client, override){
     </div>
     <button class="btn bg bsm" onclick="missMute('${esc(r.id)}')" style="width:100%;min-height:36px;margin-top:8px">Hoy no</button>
   </div>`;
+}
+// ── v780 · LA HOJA «¿OTRA COSA HOY?» (#m-otracosa) ──────────────────────────────────────────────────
+// Las mismas acciones de la tarjeta, sin repetirlas: recuperar = missTrainToday, pasar = missMoveToday. Los textos los
+// arma otraCosaModelo (avi-core). Es un .mdbg: cierran el atrás y el toque afuera, como cualquier ventana.
+let _ocRid='';
+function _ocRutinas(){ if(typeof cnTab==='function')cnTab('cn-routines',document.querySelectorAll('.cntab')[1]); }
+function otraCosaAbrir(rid){
+  const c=(DB.clients||[]).find(x=>x.id===CUR.clientId);
+  const r=c&&rid?(c.routines||[]).find(x=>x&&x.id===rid):null;
+  const m=document.getElementById('m-otracosa');
+  if(!r||!m||typeof otraCosaModelo!=='function'){ _ocRutinas(); return; }     // nada pendiente: derecho a Rutinas
+  const diaHoy=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date().getDay()];
+  const ocupa=(c.routines||[]).find(x=>x&&x.day===diaHoy&&x.id!==r.id)||null;  // la que missMoveToday corre
+  const hoy=(CUR.activeRoutine&&CUR.activeRoutine.name)||'';
+  const mod=otraCosaModelo({name:r.name,day:r.day},hoy,ocupa?{name:ocupa.name}:null,diaHoy);
+  _ocRid=r.id;
+  const _ic=n=>(typeof aviIcon==='function'?aviIcon(n,20):'');
+  document.getElementById('oc-s').textContent=mod.sub;
+  document.getElementById('oc-list').innerHTML=mod.opciones.map(o=>`<button type="button" class="oc-op" onclick="otraCosaElegir('${esc(o.accion)}')"><span class="oc-ic" aria-hidden="true">${_ic(o.ico)}</span><span class="oc-tx"><span class="oc-tt">${esc(o.t)}</span><span class="oc-ts">${esc(o.s)}</span></span><span class="oc-ch" aria-hidden="true">›</span></button>`).join('');
+  om('m-otracosa');
+}
+function otraCosaElegir(accion){
+  cm('m-otracosa');
+  if(accion==='recuperar'&&_ocRid)return missTrainToday(_ocRid);
+  if(accion==='mover'&&_ocRid)return missMoveToday(_ocRid);
+  _ocRutinas();
 }
 // "Entrenar hoy": abre la rutina perdida como override — el plan guardado NO cambia (reusa startRoutineNow).
 function missTrainToday(rid){ if(typeof startRoutineNow==='function')startRoutineNow(rid); }

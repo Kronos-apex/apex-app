@@ -795,6 +795,19 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 /* ── MODAL ── */
 .mdbg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px);padding:20px}
 .mdbg.on{display:flex}
+/* v780 · hoja desde abajo (#m-otracosa). Es un .mdbg: el atrás y el toque afuera la cierran como a cualquier ventana. */
+.mdbg.mdbg-sheet{align-items:flex-end;padding:0}
+.md.md-sheet{border-radius:22px 22px 0 0;padding:10px 20px calc(16px + env(safe-area-inset-bottom));animation:sheetUp .28s var(--ease-out)}
+.md-sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--br2);margin:0 auto 16px}
+.oc-t{font-size:19px;font-weight:800;color:var(--t1);line-height:1.2}
+.oc-s{font-size:13.5px;color:var(--t2);margin:5px 0 8px;line-height:1.4}
+.oc-op{display:flex;align-items:center;gap:13px;width:100%;min-height:64px;padding:12px 0;background:transparent;border:0;border-top:1px solid var(--br);text-align:left;cursor:pointer;color:var(--t1);font-family:inherit}
+.oc-ic{flex:0 0 40px;height:40px;border-radius:12px;background:var(--gl);color:var(--gt);display:flex;align-items:center;justify-content:center}
+.oc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.oc-tt{font-size:15px;font-weight:800;line-height:1.25}
+.oc-ts{font-size:12.5px;color:var(--t2);line-height:1.4}
+.oc-ch{flex:0 0 auto;color:var(--t3);font-size:22px;line-height:1}
+@media (prefers-reduced-motion:reduce){.md.md-sheet{animation:none}}
 .md{background:var(--w);border-radius:18px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--sh2);animation:mIn .2s ease}
 .mdlg{max-width:660px}
 @keyframes mIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
@@ -923,9 +936,12 @@ body:has(#install-banner[style*="flex"]) .main{padding-bottom:64px}
   display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 24px rgba(16,224,160,.28);
   transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
 .tod-hero-cta:active{transform:scale(.975);box-shadow:0 4px 14px rgba(16,224,160,.22)}
-.tod-hero-alt{width:100%;margin-top:10px;min-height:38px;background:transparent;border:0;
+/* v780: «¿Otra cosa hoy?» y, si quedó un día pendiente, la pista debajo. Solo el enlace va subrayado. */
+.tod-hero-alt{width:100%;margin-top:10px;min-height:44px;background:transparent;border:0;padding:4px 0;
   color:rgba(255,255,255,.66);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
-  text-decoration:underline;text-underline-offset:3px}
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tod-hero-alt-l{font-size:13.5px;color:rgba(255,255,255,.86);text-decoration:underline;text-underline-offset:3px}
+.tod-hero-alt-s{font-weight:500;line-height:1.35;text-align:center}
 @media (prefers-reduced-motion:no-preference){
   .tod-hero-list .thl{opacity:0;transform:translateY(6px);animation:heroIn 320ms var(--ease-out) forwards}
   .tod-hero-list .thl:nth-child(1){animation-delay:40ms}
