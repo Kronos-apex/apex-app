@@ -1112,6 +1112,18 @@ function gmLadoCard(ei,si,kg,bar){
   gmLadoPaint(el,kg);
   return el;
 }
+// v784 · marcar una serie en orden NO repinta el guiado (sale el descanso), así que la tarjeta se quedaba diciendo los
+// discos de la serie que ya se hizo (visto en `_verify-discos-lado`: marcada la 1, seguía en «20 + 10» y no en los 100 kg
+// de la 2). Marcar o desmarcar la pasa a la PRÓXIMA serie sin marcar de ese ejercicio, con lo que tenga escrito o su
+// número gris, igual que al pintar. Sin series pendientes se esconde.
+function gmLadoSync(ei){
+  const card=document.getElementById('gm-lado-'+ei); if(!card) return;
+  const st=(GM.steps||[]).find(s=>s.ei===ei&&!isDone(GM.routine.id,ei,s.si));
+  if(!st){ card.dataset.si=''; gmLadoPaint(card,''); return; }
+  card.dataset.si=String(st.si);
+  const k=document.querySelector(`#gm-set-${ei}-${st.si} [data-field="kg"]`);
+  gmLadoPaint(card, k ? (String(k.value).trim()!==''?k.value:k.dataset.sug) : getLog(GM.routine.id,ei,st.si,'kg'));
+}
 function gmLadoPaint(el,kg){
   const t=(typeof discosPorLadoTexto==='function')?discosPorLadoTexto(kg,el.dataset.bar):null;
   el.hidden=!t;
@@ -1709,6 +1721,7 @@ function gmToggleSet(ei, si, stepIdx){
     if(num) num.textContent=si+1;
     if(row) row.querySelectorAll('.gm-sinput[data-field]').forEach(inp=>inp.readOnly=false);
   }
+  gmLadoSync(ei);
   gmUpdateProgress();
   updateClientProgress(GM.routine);
   gmUpdateActionBtn();

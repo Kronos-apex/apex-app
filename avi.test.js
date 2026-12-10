@@ -24855,8 +24855,9 @@ test('🔒 v715 · con letra grande la fila de la serie recorta relleno, no núm
   const chk = css.match(/html\[data-fs="xl"\] \.gm-set-row \.gm-check\{ width:(\d+)px; height:(\d+)px; \}/);
   assert.ok(chk && +chk[1] === 34, '🔴 el chulo volvió a 38 px con «Muy grande»');
   assert.ok(Math.min(+chk[1], +chk[2]) * 1.40 >= 36, 'el chulo tiene que seguir tocándose (≥36 px en pantalla)');
-  assert.ok(/html\[data-fs="lg"\] \.gm-set-row>div:not\(\.gm-set-num\), html\[data-fs="xl"\] \.gm-set-row>div:not\(\.gm-set-num\)\{ align-self:start; \}/.test(css),
-    '🔴 con letra grande las casillas de una fila vuelven a arrancar a distinta altura');
+  // v784 · la regla vale para TODOS los tamaños (con letra normal «REPS POR PIERNA» también se parte en dos líneas).
+  assert.ok(/(^|\n)\.gm-set-row>div:not\(\.gm-set-num\)\{align-self:start\}/.test(css.replace(/\r/g, '')),
+    '🔴 las casillas de una fila vuelven a arrancar a distinta altura');
 });
 
 test('🔒 v716 · con letra grande ninguna cifra se parte ni se corta (rutina, detalle, récords, nutrición, coach)', () => {
@@ -30853,6 +30854,45 @@ test('🔴 v784 · las pantallas dicen cómo se cuenta (guiado, rutina, ficha, c
   assert.strictEqual(core.holdSecsOf(CUR.routineExs[1]), 40, '🔴 con holdSecs en la copia, el coach cambiaba reps y la persona seguía viendo 60');
   rfSetSecs(2, inp('0'));
   assert.strictEqual(CUR.routineExs[2].reps, 1, 'CONTROL: el mínimo de siempre');
+});
+
+test('🔴 v784 · al marcar una serie, la tarjeta «En cada lado» pasa a la siguiente (y al desmarcar, vuelve)', () => {
+  // Visto en pantalla (_verify-discos-lado, 10-dic): marcar en orden no repinta el guiado (sale el descanso) y la
+  // tarjeta se quedaba en la serie ya hecha: «20 + 10» en vez de los 100 kg de la serie 2.
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8').replace(/\r/g, '');
+  const m = /function gmLadoSync\(ei\)\{[\s\S]*?\n\}/.exec(src);
+  assert.ok(m, 'no se encontró gmLadoSync');
+  // gmToggleSet la llama en los dos caminos (marcar y desmarcar), después de cambiar la marca
+  const tog = (/function gmToggleSet\([\s\S]*?\n\}/.exec(src) || [''])[0];
+  assert.ok(/\n  \}\n  gmLadoSync\(ei\);\n  gmUpdateProgress\(\);/.test(tog), '🔴 marcar o desmarcar no mueve la tarjeta');
+  // Ejecutada con un guiado de mentira: hip thrust con 3 series y barra de 15; otro ejercicio después.
+  const hechas = new Set();
+  const casillas = { '0': { value: '60', dataset: { sug: '85' } }, '1': { value: '100', dataset: { sug: '85' } }, '2': { value: ' ', dataset: { sug: '85' } } };
+  const card = { dataset: { si: '0', bar: '15' } };
+  const pintado = [];
+  const doc = {
+    getElementById: id => (id === 'gm-lado-0' ? card : null),
+    querySelector: sel => { const r = /^#gm-set-0-(\d+) \[data-field="kg"\]$/.exec(sel); return r ? casillas[r[1]] : null; },
+  };
+  // el segundo ejercicio tiene UNA serie más: si la tarjeta mirara sus pasos, con el primero ya completo caería en su serie 4
+  const GM = { routine: { id: 'r' }, steps: [0, 1, 2].map(si => ({ ei: 0, si })).concat([0, 1, 2, 3].map(si => ({ ei: 1, si }))) };
+  const isDone = (rid, ei, si) => hechas.has(ei + '-' + si);
+  const getLog = () => '';
+  const gmLadoPaint = (el, kg) => { pintado.push(el.dataset.si + ':' + kg); };
+  const sync = new Function('document', 'GM', 'isDone', 'getLog', 'gmLadoPaint', m[0] + '; return gmLadoSync;')(doc, GM, isDone, getLog, gmLadoPaint);
+  hechas.add('0-0'); sync(0);
+  assert.strictEqual(card.dataset.si, '1', '🔴 marcada la serie 1, la tarjeta se queda en ella');
+  assert.strictEqual(pintado.pop(), '1:100', '🔴 no dice los kilos escritos en la serie 2');
+  hechas.add('0-1'); sync(0);
+  assert.strictEqual(pintado.pop(), '2:85', '🔴 sin nada escrito no vuelve al número gris');
+  hechas.delete('0-0'); sync(0);
+  assert.strictEqual(pintado.pop(), '0:60', '🔴 al desmarcar la serie 1 la tarjeta no vuelve a ella');
+  hechas.add('0-0'); hechas.add('0-2'); sync(0);
+  assert.strictEqual(pintado.pop(), ':', '🔴 con todas las series marcadas la tarjeta no se esconde');
+  // CONTROL: un ejercicio sin tarjeta (curl en polea, sin barra) no pinta nada
+  const n = pintado.length; sync(1);
+  assert.strictEqual(pintado.length, n, 'CONTROL: un ejercicio sin tarjeta pintó algo');
 });
 
 // ══════════════════════════════════════════════════════

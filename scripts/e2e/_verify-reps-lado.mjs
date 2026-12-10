@@ -37,7 +37,7 @@ const CID = 'qa-reps';
 
 // Rutina: zancada búlgara (por pierna, con kilos), russian twist (conteo total), la copia VIEJA de escaladores (sin
 // modalidad, «20» reps, como la tienen 19 personas) y press de banca (CONTROL: «REPS» a secas).
-const MONTAR = (tema) => `(()=>{try{
+const MONTAR = (tema, abrir = true) => `(()=>{try{
   ['avi-loading','apex-loading'].forEach(x=>{const l=document.getElementById(x);if(l)l.style.display='none';});
   document.body.classList.toggle('dark', ${tema === 'oscuro'});
   document.documentElement.setAttribute('data-theme','${tema === 'oscuro' ? 'dark' : 'light'}');
@@ -49,7 +49,10 @@ const MONTAR = (tema) => `(()=>{try{
   const client={id:'${CID}',name:'Prueba Reps',sex:'F',level:'Intermedio',goal:'Recomposición',days:3,weight:65,height:160,age:29,
     createdAt:'2026-06-01T10:00:00.000Z',startDate:'2026-06-01',
     routines:[{id:'rr1',name:'Pierna y core',day:days[new Date().getDay()],restSec:90,reviewed:true,note:'',exercises:exs}],habits:{water:{},steps:{}}};
-  DB.clients=[client]; DB.history={'${CID}':[]}; DB.prs={'${CID}':{}};
+  // Con historial: sin ninguna sesión la app pinta la portada del día 1 y el héroe no sale (firstSessionMode).
+  const hist=[]; for(let i=1;i<=4;i++){ const d=new Date(Date.now()-i*86400000*2).toISOString();
+    hist.push({id:'h'+i,sessionId:'s'+i,routineId:'rr1',routineName:'Pierna y core',date:d,finishedAt:d,doneSets:12,totalSets:12,exercises:[]}); }
+  DB.clients=[client]; DB.history={'${CID}':hist}; DB.prs={'${CID}':{}};
   DB.bodyweight={}; DB.nutrition={}; DB.medidas={}; DB.photos={};
   CUR.clientId='${CID}'; CUR.loggedAs='client'; CUR.trainAgain=false; CUR.todayOverride=null; CUR.todayExpanded=null; CUR.todayWorking=null;
   Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^mood_|^wshow_|^wuopen_|^barra_|^lastre_|^ax_news_seen|^coachmute_/.test(k)).forEach(k=>localStorage.removeItem(k));
@@ -59,7 +62,7 @@ const MONTAR = (tema) => `(()=>{try{
   renderClientToday(client);
   if(typeof ntClose==='function')ntClose(false);
   const dosis=[...document.querySelectorAll('.thl-d')].map(n=>n.textContent.trim());
-  if(typeof expandTodayWorkout==='function')expandTodayWorkout();
+  ${abrir ? "if(typeof expandTodayWorkout==='function')expandTodayWorkout();" : ''}
   return {ok:true,dosis};
 }catch(e){return {ok:false,err:e.message+' | '+((e.stack||'').split('\\n')[1]||'')};}})()`;
 
@@ -78,6 +81,10 @@ const SERIE = ei => `(()=>{
 
 for (const tema of ['claro', 'oscuro']) {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema === 'oscuro' ? 'dark' : 'light' }] });
+  // Primero el héroe de Hoy, cerrado, para la captura; después se monta otra vez y se abre el guiado.
+  await ev(MONTAR(tema, false)); await sleep(900);
+  await ev(`(()=>{ const h=document.getElementById('cn-today-head'); if(h) h.scrollIntoView({block:'start'}); return 1; })()`); await sleep(300);
+  await send('Page.captureScreenshot', { format: 'png' }).then(s => writeFileSync(`${OUT}/heroe-${tema}.png`, Buffer.from(s.data, 'base64')));
   const m = await ev(MONTAR(tema));
   check(`${tema}: CONTROL · se montó la asesorada`, m && m.ok, JSON.stringify(m && (m.err || '')));
   if (!m || !m.ok) break;
@@ -99,7 +106,9 @@ for (const tema of ['claro', 'oscuro']) {
     const kg = s => (s.celdas || []).find(c => c.campo === 'kg') || {};
     // 1) Zancada búlgara: KG + «REPS POR PIERNA», que cabe en su celda sin bajar la casilla de reps
     check(`${tema}/${fs}: la búlgara dice «REPS POR PIERNA» bajo la casilla`, reps(S[0]).rotulo === 'REPS POR PIERNA', JSON.stringify(reps(S[0])));
-    check(`${tema}/${fs}: el rótulo cabe en su celda${fs === 'normal' ? ' en UNA línea' : ''}`, reps(S[0]).cabe && (fs === 'xl' || reps(S[0]).lineas === 1), JSON.stringify(reps(S[0])));
+    // Con letra normal se parte en dos («REPS POR / PIERNA», medido 10-dic); lo que importa es que quepa y que las dos
+    // casillas sigan a la misma altura (el check de abajo), no el número de líneas.
+    check(`${tema}/${fs}: el rótulo cabe en su celda${fs === 'normal' ? ' (máximo 2 líneas)' : ''}`, reps(S[0]).cabe && (fs === 'xl' || reps(S[0]).lineas <= 2), JSON.stringify(reps(S[0])));
     check(`${tema}/${fs}: las casillas de kilos y reps quedan a la misma altura`, Math.abs((kg(S[0]).top || 0) - (reps(S[0]).top || 99)) <= 2, `kg ${kg(S[0]).top} · reps ${reps(S[0]).top}`);
     check(`${tema}/${fs}: la fila cabe a 360 px`, S[0].der <= S[0].ancho, `${S[0].der} / ${S[0].ancho}`);
     // 2) Russian twist: el número es el total

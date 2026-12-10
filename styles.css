@@ -1764,6 +1764,10 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 /* v714 · debajo de KG, el total con la barra («75 kg con barra»); vacío no ocupa lugar. Las dos casillas
    se alinean arriba para que REPS no baje cuando aparece. */
 .gm-set-row>.gm-scell-top{align-self:start}
+/* v784 · las casillas de una misma fila arrancan a la misma altura, en TODOS los tamaños de letra. Antes solo con letra
+   grande («KG · CALENT.» se partía y bajaba REPS); con letra normal «REPS POR PIERNA» se parte en dos líneas y,
+   centrada, la casilla de reps quedaba 6 px más arriba que la de kilos (medido en `_verify-reps-lado`). */
+.gm-set-row>div:not(.gm-set-num){align-self:start}
 .gm-bar-total{font-size:10.5px;font-weight:700;line-height:1.25;color:var(--gt);text-align:center;margin-top:1px;text-wrap:balance;font-variant-numeric:tabular-nums}
 .gm-bar-total:empty{display:none}
 /* v681 · la barra: una línea que dice cuál se suma, y sus opciones (≥36px, tokens en los dos temas) */
@@ -1932,8 +1936,6 @@ html[data-fs="lg"] .gm-set-row, html[data-fs="xl"] .gm-set-row{ grid-template-co
 html[data-fs="xl"] .gm-ex-card{ padding-left:12px; padding-right:12px; }
 html[data-fs="xl"] .gm-sinput{ font-size:15px; }
 html[data-fs="xl"] .gm-set-row .gm-check{ width:34px; height:34px; }
-/* y las casillas de una misma fila arrancan a la misma altura: «KG · CALENT.» se parte en dos líneas y bajaba REPS */
-html[data-fs="lg"] .gm-set-row>div:not(.gm-set-num), html[data-fs="xl"] .gm-set-row>div:not(.gm-set-num){ align-self:start; }
 /* v716 · LO QUE MÁS SE CORTABA CON LETRA GRANDE (recorrido `_audit-letra-recortes`, 19-oct). Mismo principio que
    v715: el zoom agranda lo fijo y la cifra de la derecha se quedaba con el ancho del nombre.
    · La rutina abierta: «4×12 series × reps» medía 77 px y al nombre le quedaban 68 a 360 px con «Muy grande» —una
