@@ -1156,7 +1156,7 @@ function gmAuxRowHTML(ei,ex,tok,kind,num,sug,repsPh){
   return `<div class="gm-set-row gm-${kind}${done?' set-done':''}" id="${rid}">
     <div class="gm-set-num ${kind}">${num}</div>
     <div><input class="gm-sinput" data-field="kg" inputmode="decimal" type="number" step="0.5" min="0" placeholder="${sug?('~'+sug):'kg'}" value="${g('kg')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','kg',this.value)"><div class="gm-sinput-label">${kind==='warm'?'KG · CALENT.':'KG · DROP'}</div></div>
-    <div><input class="gm-sinput" data-field="reps" inputmode="numeric" type="number" min="1" placeholder="${repsPh}" value="${g('reps')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','reps',this.value)"><div class="gm-sinput-label">${(typeof repsUnitOf==='function'?repsUnitOf(ex):'reps').toUpperCase()}</div></div>
+    <div><input class="gm-sinput" data-field="reps" inputmode="numeric" type="number" min="1" placeholder="${repsPh}" value="${g('reps')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','reps',this.value)"><div class="gm-sinput-label">${(typeof repsRotulo==='function'?repsRotulo(ex):'reps').toUpperCase()}</div></div>
     <button class="gm-check ${kind}${done?' checked':''}" id="${cid}" aria-label="Marcar ${kind==='warm'?'calentamiento':'dropset'} como hecho" onclick="gmToggleAux(${ei},'${tok}','${rid}','${cid}')">${done?'✓':'○'}</button>
   </div>`;
 }
@@ -1319,7 +1319,8 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
   const ro=done?'readonly':'';
   // v611: el rótulo de la casilla de repeticiones lo dice el ejercicio, no la modalidad — el
   // granjero cuenta PASOS. Una sola fuente (`repsUnitOf`) para las tres ramas que la pintan.
-  const RL=(typeof repsUnitOf==='function'?repsUnitOf(ex):'reps').toUpperCase();
+  // v784 · y en los de un lado, cómo se cuenta: «REPS POR PIERNA», «REPS EN TOTAL» (`repsRotulo`, la misma fuente).
+  const RL=(typeof repsRotulo==='function'?repsRotulo(ex):(typeof repsUnitOf==='function'?repsUnitOf(ex):'reps')).toUpperCase();
   const g=f=>getLog(GM.routine.id,ei,si,f);
   const RD=(track==='peso_reps'||track==='reps')?gmRepsDefault(ex,ei,si):{valor:ex.reps,meta:ex.reps};
   // v714 · `B` (solo peso con barra ELEGIDA): la casilla del peso lleva debajo el total con la barra y
@@ -3202,14 +3203,15 @@ function _showExSheet(ex, isCoach, editable){
 
   // Stats
   document.getElementById('exd-sets').textContent = ex.sets;
-  document.getElementById('exd-reps').textContent = ex.reps;
+  // v784 · en segundos manda `holdSecsOf`: la ficha de escaladores en la biblioteca vieja trae «20» (reps) y son 30 s.
+  document.getElementById('exd-reps').textContent = (typeof exTrack === 'function' && exTrack(ex) === 'tiempo' && typeof holdSecsOf === 'function') ? holdSecsOf(ex) : ex.reps;
   // v611: la ficha rotulaba «Reps» pasara lo que pasara, así que a un cardio le llamaba «Reps» a
   // sus MINUTOS y a un isométrico a sus SEGUNDOS. El rótulo lo dice la modalidad (y, dentro de las
   // que cuentan repeticiones, el ejercicio: el granjero cuenta pasos).
   const _rl = document.getElementById('exd-reps-lbl');
   if (_rl && typeof repsUnitOf === 'function') {
-    const _u = repsUnitOf(ex);
-    _rl.textContent = _u === 'reps' ? 'Reps' : _u.charAt(0).toUpperCase() + _u.slice(1);
+    const _u = (typeof repsRotulo === 'function') ? repsRotulo(ex, ex.reps) : repsUnitOf(ex);   // v784 · «Reps por pierna»
+    _rl.textContent = _u.charAt(0).toUpperCase() + _u.slice(1);
   }
   document.getElementById('exd-type').textContent = ex.type;
 

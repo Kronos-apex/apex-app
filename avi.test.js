@@ -19244,13 +19244,11 @@ test('🔒 v611 · CABLEADO: las superficies que rotulan la 2ª cifra pasan por 
   const celdas = gm.slice(gm.indexOf('function gmSetCellsHTML'), gm.indexOf('function gmLogRow'));
   assert.ok(celdas.length > 200, 'no se recortó gmSetCellsHTML');
   assert.ok(!/'REPS'/.test(celdas), '🔴 una rama del guiado volvió al rótulo REPS escrito a mano');
-  assert.match(celdas, /repsUnitOf\(ex\)/);
+  assert.match(celdas, /repsUnitOf\(ex\)|repsRotulo\(ex/);
   // La fila auxiliar (calentamiento y dropset) es otra superficie y se olvida con facilidad.
   const aux = gm.slice(gm.indexOf('function gmAuxRowHTML'), gm.indexOf('function gmToggleAux'));
   assert.ok(!/>REPS</.test(aux), '🔴 el calentamiento del granjero sigue pidiendo REPS');
-  // La dosis de la vista de rutina y la celda de la lista.
-  assert.match(ent.slice(ent.indexOf('function exMetaText'), ent.indexOf('function exSetsCellHTML')),
-    /repsUnitOf\(ex\)/);
+  // La celda de la lista. (`exMetaText`, la dosis de la vista de rutina, no la llamaba nadie: se borró en v784.)
   assert.match(ent.slice(ent.indexOf('function exSetsCellHTML'), ent.indexOf('function _progressInfo')),
     /repsUnitOf\(e\)/);
   // Los récords: el detalle «× N reps» sale en CUATRO sitios (perfil, celebración, habitación de
@@ -19272,14 +19270,14 @@ test('🔒 v611 · CABLEADO: las superficies que rotulan la 2ª cifra pasan por 
   // La ficha del ejercicio: su rótulo se escribe desde el código, no está clavado en el HTML.
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.match(html, /id="exd-reps-lbl"/, '🔴 desapareció el rótulo que la ficha reescribe');
-  assert.match(gm, /exd-reps-lbl[\s\S]{0,300}repsUnitOf\(ex\)/,
+  assert.match(gm, /exd-reps-lbl[\s\S]{0,300}(repsUnitOf|repsRotulo)\(ex/,
     '🔴 la ficha del ejercicio volvió a rotular «Reps» pase lo que pase');
   // Y el constructor de rutinas del COACH: él fija el objetivo, así que es donde primero se ve
   // la unidad — si ahí dice «Reps», el coach escribe repeticiones y su asesorado lee pasos.
   const fila = coach.slice(coach.indexOf('function rfExRow'), coach.indexOf('function renderRfExList'));
   assert.ok(fila.length > 200, 'no se recortó rfExRow');
   assert.ok(!/lbl\('Reps'\)/.test(fila), '🔴 el constructor de rutinas volvió a clavar «Reps»');
-  assert.match(fila, /repsUnitOf\(e\)/);
+  assert.match(fila, /repsUnitOf\(e\)|repsRotulo\(e\)/);
 });
 
 // ── v612 · UN PENDIENTE PARA ALGUIEN QUE YA NO EXISTE NO ES «SIN CONEXIÓN» ──────────
@@ -30670,6 +30668,191 @@ test('🔴 v783 · el guiado pinta «En cada lado» bajo la barra elegida y lo s
   assert.ok(/<svg width="\$\{ancho\}" height="38" viewBox="0 0 \$\{ancho\} 38" aria-hidden="true"/.test(gm), '🔴 el dibujo de los discos no va oculto al lector de pantalla');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(/\.gm-lado\[hidden\]\{display:none\}/.test(css), '🔴 la tarjeta oculta se ve (display:flex le gana a [hidden])');
+});
+
+// ── v784 · CÓMO SE CUENTAN LAS REPS (por pierna, por brazo, por lado) Y ESCALADORES EN SEGUNDOS ──────────
+// Pregunta del PO (9-dic): «en zancada, ¿un paso es una rep o dos?» y «escaladores, ¿30 reps o 30 segundos?».
+// Medido en el respaldo del 9-dic: 3 de 15 personas anotan siempre 24 o 30 en zancadas que piden 12, y 44
+// series de escaladores van en 40 cuando la rutina pide 20. Decisión del PO (10-dic): por pierna / por brazo
+// escrito junto al número (como Fitbod), los alternados de core por lado, los giros en total con su mitad por
+// lado, y escaladores a 30 s con el cronómetro.
+test('🔴 v784 · repsLadoOf / repsRotulo: por pierna, por brazo, por lado y en total', () => {
+  const { repsLadoOf, repsRotulo, repsLadoCorto, repsPorLadoTxt, REPS_LADO_EX } = core;
+  assert.strictEqual(repsLadoOf({ id: 'e35', type: 'Compuesto' }), 'pierna');      // Desplantes / Zancada
+  assert.strictEqual(repsLadoOf({ id: 'e52', type: 'Compuesto' }), 'brazo');       // Remo a una mano
+  assert.strictEqual(repsLadoOf({ id: 'e72', type: 'Bodyweight' }), 'lado');       // Dead bug
+  assert.strictEqual(repsLadoOf({ id: 'e134', track: 'reps' }), 'lado');           // Bird dog
+  assert.strictEqual(repsLadoOf({ id: 'e62', type: 'Bodyweight' }), 'total');      // Russian twist
+  assert.strictEqual(repsLadoOf('e40'), 'pierna', 'acepta el id suelto, como repsUnitOf');
+  // CONTROLES: lo de dos lados, lo propio del coach y una clave del prototipo no tienen lado
+  assert.strictEqual(repsLadoOf({ id: 'e1', type: 'Compuesto' }), null);
+  assert.strictEqual(repsLadoOf({ id: 'custom-9', name: 'Zancada del coach' }), null, 'va por id, no por nombre');
+  assert.strictEqual(repsLadoOf({ id: 'toString' }), null);
+  assert.strictEqual(repsLadoOf(null), null);
+  // solo lo que cuenta repeticiones: un isométrico, un cardio o un HIIT no tienen «reps por pierna»
+  assert.strictEqual(repsLadoOf({ id: 'e35', track: 'tiempo' }), null);
+  assert.strictEqual(repsLadoOf({ id: 'e72', type: 'Isométrico' }), null);
+  assert.strictEqual(repsLadoOf({ id: 'e35', type: 'Cardio' }), null);
+  assert.strictEqual(repsLadoOf({ id: 'e35', track: 'hiit' }), null);
+  // el rótulo
+  assert.strictEqual(repsRotulo({ id: 'e35' }), 'reps por pierna');
+  assert.strictEqual(repsRotulo({ id: 'e52' }), 'reps por brazo');
+  assert.strictEqual(repsRotulo({ id: 'e72', type: 'Bodyweight' }), 'reps por lado');
+  assert.strictEqual(repsRotulo({ id: 'e62', type: 'Bodyweight' }, 20), 'reps · 10 por lado');
+  assert.strictEqual(repsRotulo({ id: 'e62', type: 'Bodyweight' }, '20'), 'reps · 10 por lado');
+  assert.strictEqual(repsRotulo({ id: 'e62', type: 'Bodyweight' }, 15), 'reps en total', 'impar: no se inventa media rep');
+  assert.strictEqual(repsRotulo({ id: 'e62', type: 'Bodyweight' }, '16-20'), 'reps en total', 'un rango no se parte');
+  assert.strictEqual(repsRotulo({ id: 'e62', type: 'Bodyweight' }), 'reps en total');
+  assert.strictEqual(repsRotulo({ id: 'e1' }), 'reps', 'CONTROL: sin lado, el rótulo de siempre');
+  assert.strictEqual(repsRotulo({ id: 'e136', type: 'Funcional' }), 'pasos', 'CONTROL: la unidad del granjero sigue');
+  assert.strictEqual(repsLadoCorto({ id: 'e35' }), 'por pierna');
+  assert.strictEqual(repsLadoCorto({ id: 'e62', type: 'Bodyweight' }, 20), '10 por lado');
+  assert.strictEqual(repsLadoCorto({ id: 'e1' }), '');
+  assert.strictEqual(repsPorLadoTxt({ id: 'e35' }), ' por pierna');
+  assert.strictEqual(repsPorLadoTxt({ id: 'e62', type: 'Bodyweight' }), '', 'en los de conteo total el número ya es el total');
+  assert.strictEqual(repsPorLadoTxt({ id: 'e1' }), '');
+  // Cada id del mapa existe en el catálogo real y CUENTA repeticiones: si no, su rótulo nunca saldría.
+  const porId = {}; _LIB_REAL.forEach(e => { porId[e.id] = e; });
+  Object.keys(REPS_LADO_EX).forEach(id => {
+    assert.ok(porId[id], '🔴 ' + id + ' no está en el catálogo');
+    assert.ok(repsLadoOf(porId[id]), '🔴 ' + id + ' (' + porId[id].name + ') no cuenta repeticiones: el rótulo no sale');
+  });
+  // Barrido de CLASE: un ejercicio de un lado que entre al catálogo sin su rótulo vuelve a la pregunta del PO.
+  const deUnLado = /a una mano|a una pierna|unilateral|zancada|desplante|búlgara|step-up/i;
+  const faltan = _LIB_REAL.filter(e => deUnLado.test(e.name) && ['peso_reps', 'reps'].includes(core.exTrack(e)) && !REPS_LADO_EX[e.id]);
+  assert.deepStrictEqual(faltan.map(e => e.id + ' ' + e.name), [], '🔴 ejercicios de un lado sin «por pierna/por brazo»');
+  // ...y su CONTROL: la regla sí encuentra los de un lado (si no encontrara nada, el barrido sería decorativo)
+  assert.ok(_LIB_REAL.filter(e => deUnLado.test(e.name)).length >= 25, 'el barrido de un lado dejó de encontrar ejercicios');
+});
+
+test('🔴 v784 · escaladores: la copia vieja de la rutina se mide en 30 s; el historial no cambia', () => {
+  const { exTrack, holdSecsOf, repsUnitOf, lastreApplies, repsLadoOf, exDoseShort, EX_SEGUNDOS } = core;
+  const vieja = { id: 'e81', name: 'Escaladores (Mountain Climbers)', type: 'Bodyweight', sets: 3, reps: '20' };
+  assert.strictEqual(exTrack(vieja), 'tiempo', '🔴 la copia vieja sigue pidiendo reps');
+  assert.strictEqual(holdSecsOf(vieja), 30, '🔴 sus «20» se leyeron como segundos');
+  assert.strictEqual(repsUnitOf(vieja), 'seg');
+  assert.strictEqual(lastreApplies(vieja), false);
+  assert.strictEqual(repsLadoOf(vieja), null);
+  assert.strictEqual(exDoseShort(vieja), '3 × 30s');
+  assert.strictEqual(exTrack({ id: 'e81', type: 'Funcional', reps: 20 }), 'tiempo', 'el tipo viejo (antes de migrateExTypes) también');
+  assert.strictEqual(holdSecsOf(Object.assign({}, vieja, { holdSecs: 45 })), 45, 'si la copia trae segundos propios, mandan');
+  // El HISTORIAL guardó su modalidad en cada sesión: las sesiones viejas siguen en reps (y las de HIIT, en rondas).
+  assert.strictEqual(exTrack({ id: 'e81', track: 'reps', reps: 20 }), 'reps');
+  assert.strictEqual(exTrack({ id: 'e81', track: 'hiit' }), 'hiit');
+  // El coach decide: una copia con modalidad propia o con otro tipo no se toca.
+  assert.strictEqual(holdSecsOf({ id: 'e81', track: 'tiempo', reps: 40 }), 40, 'los segundos que puso el coach');
+  assert.strictEqual(exTrack({ id: 'e81', type: 'HIIT' }), 'hiit');
+  assert.strictEqual(exTrack({ id: 'e81', type: 'Cardio' }), 'cardio');
+  assert.strictEqual(holdSecsOf({ id: 'e81', type: 'Isométrico', reps: 45 }), 45, 'un isométrico ya cuenta segundos en reps');
+  // CONTROL: otro ejercicio de peso corporal con la misma forma sigue en reps
+  assert.strictEqual(exTrack({ id: 'e72', type: 'Bodyweight', reps: '10' }), 'reps');
+  assert.strictEqual(holdSecsOf({ id: 'e72', type: 'Bodyweight', reps: '10' }), 10);
+  // Una sola verdad: el catálogo dice lo mismo que el mapa
+  const cat = _LIB_REAL.find(e => e.id === 'e81');
+  assert.strictEqual(cat.track, 'tiempo');
+  assert.strictEqual(parseInt(cat.reps), EX_SEGUNDOS.e81);
+  assert.strictEqual(holdSecsOf(cat), 30);
+  assert.ok(!/repetici[oó]n/i.test(cat.descSimple), '🔴 la ficha de escaladores sigue diciendo cómo contar repeticiones');
+  // La rutina rápida de core también va en segundos
+  const fs = require('fs'), path = require('path');
+  const ent = fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8');
+  assert.ok(ent.includes("{id:'e81',sets:3,reps:30,track:'tiempo'}"), '🔴 la rutina rápida sigue con escaladores en reps');
+  assert.ok(!ent.includes("{id:'e81',sets:3,reps:20,track:'reps'}"));
+  // El GENERADOR: lo que se mide en segundos conserva los segundos del catálogo. Antes escaladores (y las caminatas del
+  // oso, el cangrejo y el camarero) recibían el tope de la tabla de reps («chico»: 20) y la app lo leía como 20 s.
+  assert.strictEqual(core.repTierOf(cat), null, '🔴 escaladores entra a la tabla de repeticiones');
+  assert.strictEqual(core.repTierOf(_LIB_REAL.find(e => e.id === 'e194')), null, '🔴 la caminata del oso entra a la tabla de repeticiones');
+  assert.strictEqual(core.repTierOf(_LIB_REAL.find(e => e.id === 'e62')), 'chico', 'CONTROL: el russian twist sí cuenta reps');
+  const porIdG = {}; _LIB_REAL.forEach(e => { porIdG[e.id] = e; });
+  const vistosG = {};
+  ['Ganar músculo', 'Perder grasa', 'Resistencia'].forEach(goal => ['gym', 'casa'].forEach(place => [1, 2, 3].forEach(seed => {
+    const out = core.generarRutinas({ id: 'g', name: 'G', sex: 'F', age: 30, weight: 70, height: 170, goal, level: 'Intermedio', days: 4, place },
+      _LIB_REAL, { seed, now: '2026-12-10T12:00:00Z', idFn: () => 'r' });
+    out.routines.flatMap(r => r.exercises).filter(e => exTrack(e) === 'tiempo').forEach(e => {
+      vistosG[e.id] = (vistosG[e.id] || 0) + 1;
+      assert.strictEqual(holdSecsOf(e), holdSecsOf(porIdG[e.id]), `🔴 ${goal}/${place}: ${e.name} nació con ${holdSecsOf(e)} s y el catálogo dice ${holdSecsOf(porIdG[e.id])}`);
+    });
+  })));
+  assert.ok(vistosG.e81 > 0, 'CONTROL: el barrido tiene que generar escaladores alguna vez: ' + JSON.stringify(vistosG));
+  // La Zancada Caminando ya no dice las dos cosas a la vez
+  const zc = _LIB_REAL.find(e => e.id === 'e125');
+  assert.ok(!/cada paso es una repetici/i.test(zc.desc + zc.descSimple), '🔴 la Zancada Caminando se sigue contradiciendo');
+  assert.ok(/por pierna/i.test(zc.desc));
+});
+
+test('🔴 v784 · al cambiar de unidad, el récord y la gráfica arrancan de nuevo', () => {
+  const { isBetterPR, computeExerciseProgress } = core;
+  assert.strictEqual(isBetterPR(30, 0, 's', { val: 40, unit: 'reps' }), true, '🔴 30 s no puede perder contra 40 reps');
+  // CONTROLES: en la misma unidad se compara como siempre; sin unidad guardada (récords viejos de kg) también
+  assert.strictEqual(isBetterPR(30, 0, 's', { val: 40, unit: 's' }), false);
+  assert.strictEqual(isBetterPR(45, 0, 's', { val: 40, unit: 's' }), true);
+  assert.strictEqual(isBetterPR(50, 5, 'kg', { kg: 60 }), false);
+  // La gráfica: de nuevo a viejo, como se guarda. Dos sesiones en reps y después dos en segundos.
+  const ses = (d, track, set) => ({ date: d, exercises: [{ id: 'e81', name: 'Escaladores', track, sets: [Object.assign({ done: true }, set)] }] });
+  const hist = [ses('2026-12-14T10:00:00Z', 'tiempo', { secs: 35 }), ses('2026-12-12T10:00:00Z', 'tiempo', { secs: 30 }),
+    ses('2026-12-05T10:00:00Z', 'reps', { reps: 40 }), ses('2026-12-03T10:00:00Z', 'reps', { reps: 40 })];
+  const g = computeExerciseProgress(hist).find(e => e.key === 'e81');
+  assert.strictEqual(g.unit, 's');
+  assert.deepStrictEqual(g.points.map(p => p.maxKg), [30, 35], '🔴 la gráfica mezcla las reps viejas con los segundos');
+  // CONTROL: sin cambio de unidad, todos los puntos siguen
+  const g2 = computeExerciseProgress(hist.slice(2)).find(e => e.key === 'e81');
+  assert.deepStrictEqual(g2.points.map(p => p.maxKg), [40, 40]);
+  // La celebración: primer récord en la unidad nueva, sin «antes 40» de otra unidad
+  const fs = require('fs'), path = require('path');
+  const ent = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.match(ent, /const _otraUnidad=!!\(prev&&prev\.unit&&prev\.unit!==unit\);\s*const isNew=!prev\|\|_otraUnidad;/);
+  assert.match(ent, /prev:_otraUnidad\?null:prevVal\}\);/);
+});
+
+test('🔴 v784 · las pantallas dicen cómo se cuenta (guiado, rutina, ficha, coach y progresión)', () => {
+  const { progressionPlan, exDoseShort } = core;
+  // La progresión: el número que se pide es por pierna
+  const bulg = progressionPlan([], { id: 'e40', name: 'Zancada Búlgara', type: 'Compuesto', sets: 3, reps: '8-12' }, { pr: { val: 20, unit: 'kg', reps: 10 } });
+  assert.ok(bulg && /hoy busca 8 reps por pierna$/.test(bulg.texto), '🔴 la progresión no dice «por pierna»: ' + (bulg && bulg.texto));
+  const press = progressionPlan([], { id: 'e1', name: 'Press de Banca', type: 'Compuesto', sets: 3, reps: '8-12' }, { pr: { val: 60, unit: 'kg', reps: 10 } });
+  assert.ok(press && /hoy busca 8 reps$/.test(press.texto), 'CONTROL: el press de banca sigue igual: ' + (press && press.texto));
+  // La dosis del héroe de Hoy
+  assert.strictEqual(exDoseShort({ id: 'e35', type: 'Compuesto', sets: 3, reps: 12 }), '3 × 12 por pierna');
+  assert.strictEqual(exDoseShort({ id: 'e62', type: 'Bodyweight', sets: 3, reps: 20 }), '3 × 20', 'el héroe es compacto: el total va solo');
+  assert.strictEqual(exDoseShort({ id: 'e136', type: 'Funcional', sets: 3, reps: 40 }), '3 × 40 pasos', 'CONTROL');
+  assert.strictEqual(exDoseShort({ id: 'e1', type: 'Compuesto', sets: 4, reps: 10 }), '4 × 10', 'CONTROL');
+  const fs = require('fs'), path = require('path');
+  const lee = f => sinComentarios(fs.readFileSync(path.join(__dirname, f), 'utf8'));
+  const gm = lee('app-6-extra.js'), ent = lee('app-4-entreno.js'), coach = lee('app-3-coach.js');
+  // El guiado: la casilla de reps y la fila de calentamiento/dropset
+  const celdas = gm.slice(gm.indexOf('function gmSetCellsHTML'), gm.indexOf('function gmLogRow'));
+  assert.match(celdas, /const RL=\(typeof repsRotulo==='function'\?repsRotulo\(ex\):/, '🔴 la casilla de reps no dice «POR PIERNA»');
+  const aux = gm.slice(gm.indexOf('function gmAuxRowHTML'), gm.indexOf('function gmToggleAux'));
+  assert.match(aux, /repsRotulo\(ex\)/, '🔴 el calentamiento y el dropset no dicen «POR PIERNA»');
+  // La ficha: rótulo y, en segundos, el número de holdSecsOf
+  assert.match(gm, /_rl[\s\S]{0,200}repsRotulo\(ex, ex\.reps\)/);
+  assert.match(gm, /exd-reps'\)\.textContent = \(typeof exTrack === 'function' && exTrack\(ex\) === 'tiempo' && typeof holdSecsOf === 'function'\) \? holdSecsOf\(ex\) : ex\.reps;/,
+    '🔴 la ficha de escaladores muestra sus «20» como segundos');
+  // La celda de la lista de la rutina: cómo se cuenta en su propia línea
+  const celda = ent.slice(ent.indexOf('function exSetsCellHTML'), ent.indexOf('function _progressInfo'));
+  assert.match(celda, /repsLadoCorto\(e,e\.reps\)/);
+  assert.match(celda, /\$\{_lc\?'<br>'\+esc\(_lc\):''\}/);
+  assert.ok(!/function exMetaText/.test(ent), 'exMetaText no la llamaba nadie y se borró');
+  // El total de la serie
+  assert.match(ent, /Total: \$\{totReps\} \$\{[^`]*repsPorLadoTxt\(ex\)/);
+  // El constructor del coach: el rótulo y los segundos
+  const fila = coach.slice(coach.indexOf('function rfExRow'), coach.indexOf('function renderRfExList'));
+  assert.match(fila, /repsRotulo\(e\)/);
+  assert.match(fila, /value="\$\{typeof holdSecsOf==='function'\?holdSecsOf\(e\):e\.reps\}"[^`]*onchange="rfSetSecs\(\$\{i\},this\)"/,
+    '🔴 el coach ve los «20» de escaladores como segundos, o su cambio no llega a donde se lee');
+  // rfSetSecs, ejecutada: escribe donde lee holdSecsOf
+  const m = /function rfSetSecs\(i,inp\)\{[\s\S]*?\n\}/.exec(coach);
+  assert.ok(m, 'no se encontró rfSetSecs');
+  const CUR = { routineExs: [{ id: 'e81', type: 'Bodyweight', reps: '20' }, { id: 'e17', type: 'Isométrico', reps: 60, holdSecs: 60 }, { id: 'e49', type: 'Isométrico', reps: 30 }] };
+  const rfSetSecs = new Function('CUR', m[0] + '; return rfSetSecs;')(CUR);
+  const inp = v => ({ value: v });
+  rfSetSecs(0, inp('45'));
+  assert.strictEqual(CUR.routineExs[0].track, 'tiempo');
+  assert.strictEqual(core.holdSecsOf(CUR.routineExs[0]), 45, '🔴 el cambio del coach en escaladores no se lee');
+  rfSetSecs(1, inp('40'));
+  assert.strictEqual(core.holdSecsOf(CUR.routineExs[1]), 40, '🔴 con holdSecs en la copia, el coach cambiaba reps y la persona seguía viendo 60');
+  rfSetSecs(2, inp('0'));
+  assert.strictEqual(CUR.routineExs[2].reps, 1, 'CONTROL: el mínimo de siempre');
 });
 
 // ══════════════════════════════════════════════════════

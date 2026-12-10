@@ -537,7 +537,7 @@ function _genDiasPlantilla(pl, lib, st, schemeTpl, minReps8, opt) {
     && (st.fullEquip || !exUncommon(e) || st.preferIds.has(e.id)) && !reservados.has(e.id);
   const ajustar = (c, it) => {
     c.sets = it.series;
-    c.reps = (minReps8 && !_genKeepNatural(c) && it.reps < 8) ? 8 : it.reps;
+    c.reps = (minReps8 && !_genDosisNatural(c) && it.reps < 8) ? 8 : it.reps;
     delete c.repsMin; delete c.repsMinDeTope;   // el número es del coach: el mínimo se deriva (⅔)
     return c;
   };
@@ -2777,7 +2777,7 @@ function repsFloorOf(client, nowTs) {
 // articulaciones. Un ejercicio sin tipo cuenta como compuesto.
 function repTierOf(ex) {
   if (!ex) return null;
-  if (_genKeepNatural(ex) || ex.type === 'Movilidad') return null;
+  if (_genDosisNatural(ex) || ex.type === 'Movilidad') return null;
   const nombre = _norm(ex.name || '');
   if (ex.muscle === 'core') return 'chico';
   if (/pantorrilla/.test(_norm(ex.muscleLabel || '')) || /elevacion(es)? de talones|pantorrilla|gemelo/.test(nombre)) return 'chico';
@@ -2849,6 +2849,8 @@ function progressionPlan(history, ex, opts) {
   if (!exKey) return null;
   const mismo = e => e && (String(e.id || '') === exKey || String(e.name || '') === exKey);
   const unidad = repsUnitOf(ex), uno = unidad.replace(/s$/, '');
+  // v784 · en los de un lado, el número que se pide es POR PIERNA o POR BRAZO: lo dice igual que la casilla.
+  const porLado = repsPorLadoTxt(ex);
   const rangoTxt = rango.min + '-' + rango.max;
   const asistida = _esAsistida(ex);
   const ses = (Array.isArray(history) ? history : []).filter(s => s && s.date && isFinite(new Date(s.date).getTime()))
@@ -2902,7 +2904,7 @@ function progressionPlan(history, ex, opts) {
       if (calc > 0) kg = Math.min(kgPr, calc);
     }
     return { estado: 'repite', kg, reps: rango.min, rango, hechas: [], saltoGrande: false, avisoCoach: '',
-      texto: `${_kgTxt(kg)} kg · rango ${rangoTxt} · hoy busca ${rango.min} ${unidad}` };
+      texto: `${_kgTxt(kg)} kg · rango ${rangoTxt} · hoy busca ${rango.min} ${unidad}${porLado}` };
   }
 
   const D0 = dias[dias.length - 1], D1 = dias.length > 1 ? dias[dias.length - 2] : null;
@@ -2947,7 +2949,7 @@ function progressionPlan(history, ex, opts) {
         return { estado: 'sube', kg: nuevo, reps: rango.min, rango, hechas, saltoGrande: false, avisoCoach: '',
           texto: `${porque} · hoy con ${_kgTxt(W - nuevo)} kg menos de ayuda (${_kgTxt(nuevo)} kg) × ${rango.min}` };
       }
-      return repite(`${_kgTxt(W)} kg de ayuda · rango ${rangoTxt} · ya casi sin ayuda: busca 1 ${uno} más`, Math.min(rango.max, floja0 + 1));
+      return repite(`${_kgTxt(W)} kg de ayuda · rango ${rangoTxt} · ya casi sin ayuda: busca 1 ${uno} más${porLado}`, Math.min(rango.max, floja0 + 1));
     }
     const nuevo = grilla(W + paso);
     const arranque = Math.round(30 * (e1 / nuevo - 1));
@@ -2960,8 +2962,8 @@ function progressionPlan(history, ex, opts) {
     // El aviso al COACH solo sale cuando la persona ya lleva 5 o más reps por encima del tope sin poder subir.
     const meta = Math.min(PROG_HARD_CAP_REPS, floja0 + 1);
     const aviso = floja0 >= rango.max + PROG_AVISO_REPS_SOBRE_TOPE;
-    return repite(floja0 >= PROG_HARD_CAP_REPS ? `${_kgTxt(W)} kg · ya llegas a ${PROG_HARD_CAP_REPS} ${unidad}: mantén ese ritmo`
-      : `${_kgTxt(W)} kg · sigue sumando ${unidad}: hoy busca 1 más en la serie que más te costó`, meta, {
+    return repite(floja0 >= PROG_HARD_CAP_REPS ? `${_kgTxt(W)} kg · ya llegas a ${PROG_HARD_CAP_REPS} ${unidad}${porLado}: mantén ese ritmo`
+      : `${_kgTxt(W)} kg · sigue sumando ${unidad}${porLado}: hoy busca 1 más en la serie que más te costó`, meta, {
       saltoGrande: aviso,
       avisoCoach: aviso ? 'El salto de peso es muy grande para este ejercicio (' + _kgTxt(W) + ' → ' + _kgTxt(nuevo)
         + ' kg dejaría menos de ' + rango.min + ' repeticiones): ya va ' + (floja0 - rango.max) + ' por encima del tope; valora una mancuerna o disco intermedio, polea o unilateral.' : '' });
@@ -3003,7 +3005,7 @@ function progressionPlan(history, ex, opts) {
     return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · repite con todas las series en ${rango.max} y la próxima subes`, rango.max);
   }
   const meta = Math.max(rango.min, floja0 + 1);
-  return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · hoy busca 1 ${uno} más en la serie que más te costó`, meta);
+  return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · hoy busca 1 ${uno} más${porLado} en la serie que más te costó`, meta);
 }
 
 // ── v779 · EL CIERRE DICE CON QUÉ SE VA LA PERSONA (auditoría UX del 6-dic, hallazgo 9: «pico y final») ──
@@ -3216,12 +3218,20 @@ function bodyLoadProfile(client, waistCm, weightKg, bfPct) {
 function _genKeepNatural(ex) {
   return ex.muscle === 'cardio' || /cardio|hiit/i.test(ex.type || '') || ex.type === 'Isométrico';
 }
+// v784 · ¿Su DOSIS es natural (minutos, segundos, rondas)? Además de lo de arriba, todo lo que se mide en segundos aunque
+// su tipo no sea «Isométrico»: escaladores (Bodyweight) y las caminatas del oso, del cangrejo y del camarero (Funcional)
+// recibían el tope de la tabla de repeticiones («chico»: 20) y la app lo leía como 20 SEGUNDOS, no los 30 del catálogo.
+// La pregunta se le hace a `exTrack`, que es quien ya sabe cómo se mide. Solo decide la dosis: el orden del día y la
+// selección siguen con `_genKeepNatural`.
+function _genDosisNatural(ex) {
+  return _genKeepNatural(ex) || exTrack(ex) === 'tiempo';
+}
 
 // Copia enriquecida del ejercicio para la rutina (§2.6 CRÍTICO: id+icon+muscle+type siempre).
 function _genMaterialize(ex, scheme) {
   const c = { ...ex };
   c.icon = ex.icon || '💪';
-  if (_genKeepNatural(ex)) {
+  if (_genDosisNatural(ex)) {
     c.sets = parseInt(ex.sets) || scheme.setsN; // reps natural (minutos/segundos/rondas)
   } else {
     c.sets = scheme.setsN;
@@ -12237,7 +12247,13 @@ function coachPendientesPlan(items, opts) {
 // Viven aquí —y no en app-4, donde nacieron— porque `exDoseShort` los necesita y la regla no
 // puede tener dos fuentes: la dosis del héroe y la del entreno deben decir lo MISMO.
 function hiitCfg(ex) { const c = (ex && ex.hiit) || {}; return { work: parseInt(c.work) || 30, rest: parseInt(c.rest) || 15 }; }
-function holdSecsOf(ex) { ex = ex || {}; return parseInt(ex.holdSecs) || parseInt(ex.reps) || 60; }
+// v784 · la copia vieja de un ejercicio que pasó a segundos (`EX_SEGUNDOS`) trae en `reps` sus REPETICIONES: no
+// se leen como segundos (escaladores «20» no son 20 s; son los 30 que decidió el PO).
+function holdSecsOf(ex) {
+  ex = ex || {};
+  if (_pasoASegundos(ex)) return parseInt(ex.holdSecs) || EX_SEGUNDOS[ex.id];
+  return parseInt(ex.holdSecs) || parseInt(ex.reps) || 60;
+}
 
 // ── Duración PRESCRITA de una sesión que es SOLO HIIT (v545). PURA. ──
 // POR QUÉ: Luisa y Carla hicieron el MISMO HIIT (10 rondas de 30/15), las dos marcaron 10/10, y
@@ -12285,7 +12301,8 @@ function exDoseShort(ex) {
   // «3 × 12 reps» en 373 de 374 ejercicios es ruido; «3 × 40 pasos» es lo único que hace legible
   // la dosis del granjero (antes decía «3 × 40» sin unidad — reporte del PO).
   const u = repsUnitOf(ex);
-  const rs = reps && u !== 'reps' ? reps + ' ' + u : reps;
+  // v784 · y en los de un lado, cómo se cuenta: «3 × 12 por pierna» (en los de conteo total el número ya es el total).
+  const rs = (reps && u !== 'reps' ? reps + ' ' + u : reps) + (reps ? repsPorLadoTxt(ex) : '');
   if (!sets) return rs;
   return rs ? sets + ' × ' + rs : String(sets);
 }
@@ -12606,6 +12623,9 @@ function computeExerciseProgress(history) {
       } else return;
       const k = ident.keyOf(ex);
       if (!map[k]) map[k] = { key: k, name: ident.nameOf(k) || ex.name, icon: ex.icon || '💪', muscle: ex.muscle, unit, points: [] };
+      // v784 · si el ejercicio cambió de modalidad (escaladores: de reps a segundos), la serie arranca de nuevo en
+      // la unidad nueva. Antes seguía la misma línea y el rótulo tomaba la última unidad: «40, 40, 30 s».
+      if (map[k].unit !== unit) map[k].points = [];
       map[k].unit = unit;
       // Un punto por fecha de sesión (si entrenó dos veces el mismo día, toma el máx).
       const existing = map[k].points.find(p => p.dateStr === dateStr);
@@ -13632,9 +13652,26 @@ function weekEditorial(client) {
 // explícito, lo infiere del tipo. prFromSets/isBetterPR son la lógica pura del
 // récord: el valor según la modalidad y si supera al previo. El acceso a estado
 // (getLog/isDone/DB.prs) se queda en index.html (checkAndUpdatePRs).
+//
+// ── EJERCICIOS QUE PASARON A MEDIRSE EN SEGUNDOS (v784) ──
+// Escaladores pedía 20 reps y la gente anotaba 20, 30 y 40 (44 series en 40, respaldo del 9-dic): contar rápido y
+// cansado no funciona, y no había forma de saber si subieron o si contaron doble. Decisión del PO (10-dic): 30
+// segundos con el cronómetro, como la plancha. El catálogo ya lo dice (`track:'tiempo'`), pero las rutinas guardan
+// una COPIA del ejercicio sin modalidad propia (21 copias en 19 personas) y su `reps` son REPETICIONES. Por eso
+// la regla va por ID y aquí, donde la leen todas las pantallas: esa copia se mide en segundos y su meta es la del
+// mapa, no sus «20». El historial no cambia: cada sesión guardó su propia modalidad (`track`) al cerrarse.
+const EX_SEGUNDOS = { e81: 30 };
+// ¿Es la copia VIEJA (sin modalidad propia) de un ejercicio que pasó a segundos? Si el coach le cambió el tipo a
+// HIIT, cardio o isométrico, manda el tipo.
+function _pasoASegundos(ex) {
+  if (!ex || ex.track || !ex.id || !Object.prototype.hasOwnProperty.call(EX_SEGUNDOS, ex.id)) return false;
+  const t = String(ex.type || '').toLowerCase();
+  return !(t.includes('hiit') || t === 'cardio' || t.includes('isom'));
+}
 function exTrack(ex) {
   ex = ex || {};
   if (ex.track) return ex.track;
+  if (_pasoASegundos(ex)) return 'tiempo';
   const t = (ex.type || '').toLowerCase();
   if (t.includes('hiit')) return 'hiit';
   if (t === 'cardio') return 'cardio';
@@ -13684,6 +13721,62 @@ function lastreApplies(ex) {
   return exTrack(ex || {}) === 'reps' && repsUnitOf(ex) === 'reps';
 }
 
+// ── CÓMO SE CUENTAN LAS REPS DE UN EJERCICIO DE UN LADO (v784) ──
+// Pregunta del PO (9-dic): «en zancada, ¿un paso es una rep o dos pasos son una rep?». La app escribía el número
+// solo y cada ficha decía otra cosa: de más de 60 ejercicios de un lado, 11 lo explicaban, y la Zancada Caminando
+// decía las dos cosas a la vez. Medido en el respaldo del 9-dic: de 15 personas con zancadas, 3 anotan siempre 24
+// o 30 cuando la rutina pide 12. Decisión del PO (10-dic), la de Fitbod: en los de un lado el número es POR PIERNA
+// o POR BRAZO, y se escribe AL LADO del número; los alternados de core, POR LADO. Los giros (russian twist, crunch
+// bicicleta, toques de hombro) cuentan cada giro: ahí el número es el TOTAL y se dice cuánto es por lado.
+// 🔒 Va por ID, como `REPS_UNIT_EX` y por la misma razón: la rutina guarda una COPIA con el nombre que le puso el
+// coach. Y solo aplica a lo que cuenta repeticiones: un isométrico o un cardio no tienen «reps por pierna».
+const REPS_LADO_EX = (() => {
+  const m = {};
+  const pon = (lado, ids) => ids.forEach(id => { m[id] = lado; });
+  pon('pierna', ['e35', 'e39', 'e40', 'e41', 'e44', 'e87', 'e88', 'e90', 'e92', 'e94', 'e95', 'e96', 'e106', 'e107',
+    'e108', 'e124', 'e125', 'e130', 'e160', 'e162', 'e163', 'e171', 'e175', 'e199', 'e239', 'e245', 'e246', 'e328',
+    'e331', 'e332', 'e334', 'e336', 'e340', 'e341', 'e343', 'e344', 'e348', 'e351', 'e353', 'e355', 'e356', 'e358']);
+  pon('brazo', ['e25', 'e31', 'e52', 'e117', 'e120', 'e122', 'e138', 'e153', 'e252', 'e253', 'e258', 'e271', 'e274',
+    'e278', 'e283', 'e286', 'e298', 'e302', 'e315', 'e321', 'e323', 'e324', 'e326']);
+  pon('lado', ['e72', 'e129', 'e133', 'e134', 'e149', 'e173', 'e293', 'e360', 'e361', 'e362', 'e371']);
+  pon('total', ['e62', 'e157', 'e188', 'e369']);
+  return m;
+})();
+
+// 'pierna' | 'brazo' | 'lado' | 'total' | null. Acepta el ejercicio o su id, como `repsUnitOf`.
+function repsLadoOf(ex) {
+  if (typeof ex === 'string') ex = { id: ex };
+  ex = ex || {};
+  const t = exTrack(ex);
+  if (t !== 'peso_reps' && t !== 'reps') return null;
+  return (ex.id && Object.prototype.hasOwnProperty.call(REPS_LADO_EX, ex.id)) ? REPS_LADO_EX[ex.id] : null;
+}
+
+// « por pierna» / « por brazo» / « por lado», o '' (también en los de conteo total: ahí el número ya es el total).
+// Para pegarlo detrás de un número que la persona tiene que hacer («hoy busca 10 reps por pierna»).
+function repsPorLadoTxt(ex) {
+  const l = repsLadoOf(ex);
+  return (l && l !== 'total') ? ' por ' + l : '';
+}
+
+// Solo la parte de cómo se cuenta, para ir en su propia línea: «por pierna», «por brazo», «por lado», y en los de
+// conteo total «10 por lado» (con `n`, el número pedido, si es entero y par) o «en total». '' si no aplica.
+function repsLadoCorto(ex, n) {
+  const l = repsLadoOf(ex);
+  if (!l) return '';
+  if (l !== 'total') return 'por ' + l;
+  const s = String(n == null ? '' : n).trim();
+  const k = /^\d+$/.test(s) ? parseInt(s, 10) : 0;
+  return (k > 0 && k % 2 === 0) ? (k / 2) + ' por lado' : 'en total';
+}
+
+// El rótulo COMPLETO de la segunda cifra: «reps», «pasos», «reps por pierna», «reps · 10 por lado», «reps en total».
+function repsRotulo(ex, n) {
+  const u = repsUnitOf(ex), c = repsLadoCorto(ex, n);
+  if (!c) return u;
+  return u + (/^\d/.test(c) ? ' · ' : ' ') + c;
+}
+
 // Valor del récord a partir de las series HECHAS (ya filtradas) según la modalidad:
 // peso_reps → kg máx (+ sus reps); reps → reps máx; tiempo → segundos máx;
 // cardio → minutos sumados; hiit → nº de rondas. Sin valor positivo → null.
@@ -13706,6 +13799,10 @@ function prFromSets(sets, track) {
 // Empate en kg se desempata por más reps (mismo peso a más repes = mejor récord).
 function isBetterPR(val, reps, unit, prev) {
   if (!prev) return true;
+  // v784 · si el ejercicio cambió de modalidad (escaladores: de reps a segundos), el récord ARRANCA en la unidad
+  // nueva. Comparar 30 s contra 40 reps no significa nada: sin esto, el primer récord en segundos llegaba recién
+  // al pasar de 40 «s» y lo celebraba contra «antes 40».
+  if (prev.unit && unit && prev.unit !== unit) return true;
   const prevVal = prev.val != null ? prev.val : prev.kg;
   return val > prevVal || (unit === 'kg' && val === prevVal && reps > (prev.reps || 0));
 }
@@ -16021,6 +16118,12 @@ if (typeof module !== 'undefined' && module.exports) {
     exTrack,
     repsUnitOf,
     REPS_UNIT_EX,
+    REPS_LADO_EX,
+    repsLadoOf,
+    repsPorLadoTxt,
+    repsLadoCorto,
+    repsRotulo,
+    EX_SEGUNDOS,
     lastreApplies,
     prFromSets,
     isBetterPR,

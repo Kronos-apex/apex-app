@@ -4,12 +4,22 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-10 — v784: cómo se cuentan las reps (por pierna) y escaladores en segundos
+- La pregunta abierta de v783, con el «dale» del dueño a la propuesta: por pierna / por brazo escrito junto al número, los alternados de core por lado, los giros en total con su mitad, escaladores a 30 s.
+- 💡 Cambiar la modalidad de un ejercicio que ya está en rutinas no se arregla en el catálogo: las rutinas guardan COPIAS sin `track` y sus `reps` dicen otra cosa (escaladores «20» son repeticiones). La regla va por id en `exTrack`/`holdSecsOf`, donde la leen todas las pantallas; el historial queda intacto porque cada sesión guardó su `track`.
+- 🐞 Dos huecos de clase que destapó el cambio: el récord comparaba valores de unidades distintas (ya había pasado: un récord de escaladores saltó de rondas a reps) y la gráfica mezclaba las dos líneas. Los dos arrancan de nuevo en la unidad nueva.
+- 🐞 El editor del coach escribía los segundos en `reps` y mostraba `reps`, pero la persona lee `holdSecsOf` (que prefiere `holdSecs`). Hoy no hay copias con `holdSecs`, así que estaba latente; `rfSetSecs` escribe en los dos y fija la modalidad.
+- 🐞 Tercer hueco de clase: el generador decidía la dosis «natural» por el TIPO (`_genKeepNatural`: cardio, HIIT, Isométrico) y no por cómo se mide. Escaladores (Bodyweight) y las caminatas del oso, el cangrejo y el camarero (Funcional, en segundos desde antes) recibían el tope de la tabla de reps y nacían con 20 «segundos». `_genDosisNatural` le pregunta a `exTrack`; solo para la dosis, para no mover el orden ni la selección del día. Barrido: 39 escaladores generados, todos a 30 s.
+- 🧹 `exMetaText` (app-4) no la llamaba nadie desde la unificación del guiado; ya la habían marcado como muerta las auditorías del 22-ago y del 28-sep. Se borró en vez de cambiarla.
+- 🔬 Las pruebas corren contra el CATÁLOGO REAL (`_LIB_REAL`): cada id del mapa existe y cuenta repeticiones, y un barrido por nombre («a una mano», «zancada», «búlgara»…) caza un ejercicio de un lado que entre sin rótulo. 27 sabotajes en `scratchpad/sab784.js`, todos cazados.
+- ⏳ Falta verlo en pantalla junto con v783 (mismo bloqueo de permisos). Lo que más importa mirar: «REPS POR PIERNA» bajo la casilla a 360 px y con letra grande, y la lista de la rutina con «por pierna» en su línea.
+
 ## 🔒 2026-12-09 — v783: qué discos poner en cada lado
 - Hallazgo 3 del lote 2, el último. El dueño: discos en KILOS aunque su gym los tenga en libras. El más grande es el de 20 (no el de 25).
 - 💡 La tarjeta es de la PRÓXIMA serie sin marcar y existe siempre (oculta sin número): así el primer kilo que se teclea la hace aparecer sin repintar el guiado, que le quitaría el foco a la casilla.
 - 🔬 Un sabotaje salió verde: quitar «total <= 0» no rompía nada porque el corte de «ni un disco por lado» ya lo cubre. Era código sobrante y se quitó; el sabotaje ahora quita ese corte y cae.
 - ⏳ Falta verlo en pantalla: el harness `_verify-discos-lado.mjs` quedó escrito, pero esta sesión no tuvo permiso para abrir Chrome sin pantalla. Correrlo antes de publicar.
-- 📌 Pregunta abierta del dueño (no es de esta versión): cómo contar las reps de zancadas y escaladores. Medido en el respaldo del 9-dic: de 15 personas con zancadas, 3 anotan siempre 24 o 30 cuando la rutina pide 12; en escaladores, 44 series anotadas en 40 cuando pide 20. Propuesta: «por pierna» escrito junto al número y escaladores a 30 segundos. Espera su «dale».
+- 📌 Pregunta abierta del dueño (no es de esta versión): cómo contar las reps de zancadas y escaladores. Medido en el respaldo del 9-dic: de 15 personas con zancadas, 3 anotan siempre 24 o 30 cuando la rutina pide 12; en escaladores, 44 series anotadas en 40 cuando pide 20. Propuesta: «por pierna» escrito junto al número y escaladores a 30 segundos. → Hecha en v784.
 
 ## 🔒 2026-12-09 — v782: medir si la usan instalada; la guía de iPhone sin emojis
 - Las dos mejoras del radar de v781, aprobadas por el dueño. El dato va en el latido que ya existía (`client.dev.inst`), no en un campo ni una escritura nuevos: misma vía y mismo freno que el permiso de avisos de v575.

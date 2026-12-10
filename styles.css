@@ -1760,7 +1760,7 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .gm-sinput::-webkit-outer-spin-button,.gm-sinput::-webkit-inner-spin-button{-webkit-appearance:none}
 .gm-sinput:focus{outline:none;border-color:var(--g2)}
 .gm-sinput[readonly]{background:transparent;border-color:transparent;color:var(--t2)}
-.gm-sinput-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t3);text-align:center;margin-top:2px}
+.gm-sinput-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t3);text-align:center;margin-top:2px;line-height:1.25;text-wrap:balance}
 /* v714 · debajo de KG, el total con la barra («75 kg con barra»); vacío no ocupa lugar. Las dos casillas
    se alinean arriba para que REPS no baje cuando aparece. */
 .gm-set-row>.gm-scell-top{align-self:start}

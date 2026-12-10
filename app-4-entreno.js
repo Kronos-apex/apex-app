@@ -427,11 +427,14 @@ function checkAndUpdatePRs(routine){
     const prev=DB.prs[clientId][key];
     const prevVal=prev?(prev.val!=null?prev.val:prev.kg):null;
     if(isBetterPR(val,reps,unit,prev)){
-      const isNew=!prev;
+      // v784 · si el ejercicio cambió de unidad (escaladores: de reps a segundos), es su PRIMER récord en la unidad nueva:
+      // no se celebra contra «antes 40» de otra unidad.
+      const _otraUnidad=!!(prev&&prev.unit&&prev.unit!==unit);
+      const isNew=!prev||_otraUnidad;
       DB.prs[clientId][key]={val,unit,reps,kg:unit==='kg'?val:0,date:new Date().toISOString(),name:ex.name,icon:ex.icon||'💪',muscle:ex.muscle};
       // `id` (v611): la celebración y la tarjeta compartible necesitan saber cómo se llama la
       // segunda cifra de ESE ejercicio (pasos en el granjero), y el récord guardado no trae id.
-      newPRs.push({id:ex.id,name:ex.name,val,unit,reps,icon:ex.icon||'💪',isNew,prev:prevVal});
+      newPRs.push({id:ex.id,name:ex.name,val,unit,reps,icon:ex.icon||'💪',isNew,prev:_otraUnidad?null:prevVal});
     }
   });
   if(newPRs.length){sv('ax_pr',DB.prs);}
@@ -2164,7 +2167,7 @@ const QUICK_WORKOUTS=[
    items:[{id:'e382',sets:3,reps:5,track:'reps',restSec:60,soloAdultoNivel:true}]},
   {id:'qw_abs_casa', emoji:'💥', ic:'burst', name:'Abdomen Express', goal:'Core', place:'Casa', dur:'~10 min',
    desc:'Cinco ejercicios para encender el abdomen en casa, sin equipo.',
-   items:[{id:'e18',sets:3,reps:15,track:'reps'},{id:'e72',sets:3,reps:12,track:'reps'},{id:'e81',sets:3,reps:20,track:'reps'},{id:'e49',sets:3,reps:30,track:'tiempo'},{id:'e17',sets:3,reps:40,track:'tiempo'}]},
+   items:[{id:'e18',sets:3,reps:15,track:'reps'},{id:'e72',sets:3,reps:12,track:'reps'},{id:'e81',sets:3,reps:30,track:'tiempo'},{id:'e49',sets:3,reps:30,track:'tiempo'},{id:'e17',sets:3,reps:40,track:'tiempo'}]},
   {id:'qw_movilidad', emoji:'🧘', ic:'leaf', name:'Movilidad & Estiramiento', goal:'Movilidad · Recuperación', place:'Casa', dur:'~10 min',
    desc:'Sesión suave para descanso activo o cuando no puedes entrenar fuerte. Suelta espalda y caderas.',
    items:[{id:'e165',sets:2,reps:30,track:'tiempo'},{id:'e173',sets:2,reps:30,track:'tiempo'},{id:'e170',sets:2,reps:30,track:'tiempo'},{id:'e168',sets:2,reps:30,track:'tiempo'},{id:'e179',sets:2,reps:30,track:'tiempo'},{id:'e167',sets:2,reps:40,track:'tiempo'}]},
@@ -2429,12 +2432,6 @@ function sessionJumpPrev(routine,ex){
   return jumpPrevTop((DB.history&&DB.history[CUR.clientId])||[],ex,{excludeSessionId:currentSessionId(routine.id)});
 }
 
-function exMetaText(ex,sets,track){
-  if(track==='hiit'){const c=hiitCfg(ex);return `${sets} rondas · ${c.work}s/${c.rest}s`;}
-  if(track==='tiempo')return `${sets} series × ${holdSecsOf(ex)}s`;
-  if(track==='cardio')return `${ex.reps} min`;
-  return `${sets} series × ${ex.reps} ${typeof repsUnitOf==='function'?repsUnitOf(ex):'reps'}`;
-}
 // Contenido de la celda ".exsets" (vista de rutina) según MODALIDAD. Antes se pintaba
 // siempre "S×R series × reps" → para un cardio mostraba "1×20 series × reps" en vez de
 // "20 min". Camilo 2026-06-29.
@@ -2443,7 +2440,9 @@ function exSetsCellHTML(e){
   if(t==='cardio')return `${esc(String(e.reps||0))}<small>min de cardio</small>`;
   if(t==='tiempo')return `${esc(String(e.sets||0))}×${esc(String(holdSecsOf(e)))}<small>series × seg</small>`;
   if(t==='hiit'){const c=hiitCfg(e);return `${esc(String(e.sets||0))}<small>rondas · ${c.work}s/${c.rest}s</small>`;}
-  return `${esc(String(e.sets||0))}×${esc(String(e.reps||0))}<small>series × ${esc(typeof repsUnitOf==='function'?repsUnitOf(e):'reps')}</small>`;
+  // v784 · cómo se cuenta va en su propia línea («por pierna»): la celda no se encoge y en una sola línea apretaba el nombre.
+  const _lc=(typeof repsLadoCorto==='function')?repsLadoCorto(e,e.reps):'';
+  return `${esc(String(e.sets||0))}×${esc(String(e.reps||0))}<small>series × ${esc(typeof repsUnitOf==='function'?repsUnitOf(e):'reps')}${_lc?'<br>'+esc(_lc):''}</small>`;
 }
 
 // (setLogHeadHTML — cabecera de la tabla clásica — RETIRADA en F5b 2026-07-06)
@@ -3010,7 +3009,7 @@ function updateVolSummary(routine,ei,sets,ex,el){
   if(!doneSets){el.textContent='';return;}
   let txt;
   if(track==='peso_reps'||(track==='reps'&&totalVol>0))txt=`Volumen: ${fmtMiles(Math.round(totalVol))} kg`;
-  else if(track==='reps')txt=`Total: ${totReps} ${typeof repsUnitOf==='function'?repsUnitOf(ex):'reps'}`;
+  else if(track==='reps')txt=`Total: ${totReps} ${typeof repsUnitOf==='function'?repsUnitOf(ex):'reps'}${typeof repsPorLadoTxt==='function'?repsPorLadoTxt(ex):''}`;
   else if(track==='tiempo')txt=`Tiempo: ${totSecs}s`;
   else if(track==='cardio')txt=`Cardio: ${totMin} min`;
   else if(track==='hiit')txt=`${doneSets} ronda${doneSets!==1?'s':''}`;

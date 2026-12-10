@@ -4332,6 +4332,16 @@ function linkBiset(i){ if(CUR.routineExs[i]){CUR.routineExs[i].ssNext=true;norma
 function unlinkBiset(i){ if(CUR.routineExs[i]){delete CUR.routineExs[i].ssNext;renderRfExList();} }
 
 // Una fila de ejercicio del constructor. abMark: 'A'|'B' si va dentro de una biserie.
+// v784 · los segundos de un ejercicio por tiempo se escriben donde los LEE `holdSecsOf`: si la copia trae `holdSecs`, ahí
+// también (antes el editor solo escribía `reps` y la persona seguía viendo los `holdSecs` viejos), y una copia sin modalidad
+// propia queda con `track:'tiempo'`: si no, los `reps` de escaladores (`EX_SEGUNDOS`) se seguirían leyendo como repeticiones.
+function rfSetSecs(i,inp){
+  const x=CUR.routineExs[i]; if(!x) return;
+  const v=Math.max(1,parseInt(inp.value)||1);
+  if(!x.track) x.track='tiempo';
+  x.reps=v; if(x.holdSecs!=null) x.holdSecs=v;
+  inp.value=v;
+}
 function rfExRow(i,n,abMark){
   const e=CUR.routineExs[i];
   const _lim=_rfWarmLim();
@@ -4363,14 +4373,15 @@ function rfExRow(i,n,abMark){
   } else if(track==='tiempo'){
     // Isométrico: series × SEGUNDOS de aguante (e.reps = segundos).
     ctl = lbl('Series') + setsIn + `<span style="color:var(--t3);font-size:14px;font-weight:700">×</span>` + lbl('Seg')
-      + `<input type="number" inputmode="numeric" style="${inpSt}" value="${e.reps}" min="1" max="999" onchange="CUR.routineExs[${i}].reps=Math.max(1,parseInt(this.value)||1);this.value=CUR.routineExs[${i}].reps" onfocus="this.select()">`
+      + `<input type="number" inputmode="numeric" style="${inpSt}" value="${typeof holdSecsOf==='function'?holdSecsOf(e):e.reps}" min="1" max="999" onchange="rfSetSecs(${i},this)" onfocus="this.select()">`
       + restCtl + delCtl;
   } else {
     // peso/reps/hiit: series × reps + descanso (comportamiento de siempre).
     // v611: el rótulo lo dice el EJERCICIO — el granjero cuenta pasos, así que el coach fija
     // «Pasos», que es lo que su asesorado va a ver al entrenar.
-    const _ru = (typeof repsUnitOf==='function') ? repsUnitOf(e) : 'reps';
-    const _rl = _ru==='reps' ? 'Reps' : _ru.charAt(0).toUpperCase()+_ru.slice(1);
+    // v784 · y en los de un lado, cómo se cuenta («Reps por pierna»): el coach fija lo mismo que su asesorado va a leer.
+    const _ru = (typeof repsRotulo==='function') ? repsRotulo(e) : ((typeof repsUnitOf==='function') ? repsUnitOf(e) : 'reps');
+    const _rl = _ru.charAt(0).toUpperCase()+_ru.slice(1);
     ctl = lbl('Series') + setsIn + `<span style="color:var(--t3);font-size:14px;font-weight:700">×</span>` + lbl(_rl)
       + `<input type="number" inputmode="numeric" style="${inpSt}" value="${e.reps}" min="1" max="999" onchange="CUR.routineExs[${i}].reps=Math.max(1,parseInt(this.value)||1);this.value=CUR.routineExs[${i}].reps" onfocus="this.select()">`
       + restCtl + delCtl;
