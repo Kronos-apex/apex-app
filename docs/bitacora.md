@@ -4,6 +4,13 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-09 — v783: qué discos poner en cada lado
+- Hallazgo 3 del lote 2, el último. El dueño: discos en KILOS aunque su gym los tenga en libras. El más grande es el de 20 (no el de 25).
+- 💡 La tarjeta es de la PRÓXIMA serie sin marcar y existe siempre (oculta sin número): así el primer kilo que se teclea la hace aparecer sin repintar el guiado, que le quitaría el foco a la casilla.
+- 🔬 Un sabotaje salió verde: quitar «total <= 0» no rompía nada porque el corte de «ni un disco por lado» ya lo cubre. Era código sobrante y se quitó; el sabotaje ahora quita ese corte y cae.
+- ⏳ Falta verlo en pantalla: el harness `_verify-discos-lado.mjs` quedó escrito, pero esta sesión no tuvo permiso para abrir Chrome sin pantalla. Correrlo antes de publicar.
+- 📌 Pregunta abierta del dueño (no es de esta versión): cómo contar las reps de zancadas y escaladores. Medido en el respaldo del 9-dic: de 15 personas con zancadas, 3 anotan siempre 24 o 30 cuando la rutina pide 12; en escaladores, 44 series anotadas en 40 cuando pide 20. Propuesta: «por pierna» escrito junto al número y escaladores a 30 segundos. Espera su «dale».
+
 ## 🔒 2026-12-09 — v782: medir si la usan instalada; la guía de iPhone sin emojis
 - Las dos mejoras del radar de v781, aprobadas por el dueño. El dato va en el latido que ya existía (`client.dev.inst`), no en un campo ni una escritura nuevos: misma vía y mismo freno que el permiso de avisos de v575.
 - 💡 El conteo de conjunto va a `scripts/versiones-telefonos.mjs`, no a una tarjeta del Inicio: v592 ya enseñó que una pregunta del que arregla no ocupa la pantalla del que entrena.

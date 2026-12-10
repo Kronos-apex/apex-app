@@ -1780,6 +1780,16 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .gm-bar-opt{flex:1 1 60px;min-height:40px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--br2);background:var(--w);color:var(--t1);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .gm-bar-opt.on{background:var(--gl);border-color:var(--g2);color:var(--gt)}
 .gm-bar-btn:focus-visible,.gm-bar-opt:focus-visible{outline:2px solid var(--g2);outline-offset:2px}
+/* v783 · «En cada lado: 20 + 1,25» bajo la línea de la barra (tokens, los dos temas). Los discos chicos llevan
+   borde: el amarillo solo sobre el verde claro del tema claro casi no se ve. */
+.gm-lado{display:flex;align-items:center;gap:12px;margin:0 0 6px;padding:8px 12px 8px 10px;border-radius:12px;background:var(--gl);border:1px solid var(--br2)}
+.gm-lado[hidden]{display:none}
+.gm-lado svg{flex-shrink:0;display:block}
+.gm-lado .lb{fill:var(--t3)}
+.gm-lado .lp{fill:var(--g2)}
+.gm-lado .lp.ch{fill:var(--yl);stroke:var(--gt);stroke-width:.8}
+.gm-lado-t{font-size:15px;font-weight:800;line-height:1.25;color:var(--gt);font-variant-numeric:tabular-nums;text-wrap:balance}
+.gm-lado-s{font-size:11.5px;font-weight:600;line-height:1.35;color:var(--t2);margin-top:2px;font-variant-numeric:tabular-nums}
 /* v682 · las reps en reserva: bajo la última serie (tokens, los dos temas) y dentro del descanso (siempre oscuro) */
 .gm-rir{display:flex;flex-direction:column;gap:6px;padding:8px 2px 2px}
 .gm-rir-q{font-size:12px;font-weight:700;color:var(--t2)}

@@ -30615,6 +30615,63 @@ test('🔴 v782 · la guía de iPhone usa los íconos de la app, no emojis', () 
   assert.ok(/<symbol id="i-share-ios" viewBox="0 0 24 24">/.test(html), '🔴 el ícono de Compartir no existe en el sprite: el paso 1 saldría en blanco');
 });
 
+test('🔴 v783 · discosPorLado: la mitad de los discos, en kilos, de mayor a menor', () => {
+  const L = v => { const r = core.discosPorLado(v); return r && r.lado; };
+  assert.deepStrictEqual(L(42.5), [20, 1.25], '🔴 42,5 de discos no da 20 + 1,25 por lado');
+  assert.deepStrictEqual(L('42,5'), [20, 1.25], '🔴 no acepta la coma decimal que escribe la persona');
+  assert.deepStrictEqual(L(100), [20, 20, 10]);
+  assert.deepStrictEqual(L(45), [20, 2.5]);
+  assert.deepStrictEqual(L(62.5), [20, 10, 1.25], '🔴 1,25 se pierde en la coma flotante');
+  assert.deepStrictEqual(L(2.5), [1.25], '🔴 el disco más chico no cabe solo');
+  // el más grande es el de 20 (decisión 9-dic: discos en kilos, sin el de 25)
+  assert.deepStrictEqual(L(50), [20, 5], '🔴 usa un disco de 25');
+  assert.deepStrictEqual(core.DISCOS_KG, [20, 15, 10, 5, 2.5, 1.25]);
+  // no cuadra exacto: lo más cerca POR DEBAJO, y lo dice
+  const r43 = core.discosPorLado(43);
+  assert.deepStrictEqual([r43.lado, r43.exacto, r43.total], [[20, 1.25], false, 42.5], '🔴 43 kg no avisa que no cuadra exacto');
+  assert.strictEqual(core.discosPorLado(42.5).exacto, true);
+  // sin número, cero, negativo, basura, absurdo o menos que dos discos de 1,25: no hay tarjeta
+  for (const v of [null, undefined, '', '  ', 0, '0', -5, 'abc', true, NaN, 401, 1]) {
+    assert.strictEqual(core.discosPorLado(v), null, '🔴 inventa discos para ' + JSON.stringify(v));
+  }
+  // 🔴 CONTROL del tope: 400 todavía sale (el corte es POR ENCIMA, no un número que nadie usa)
+  assert.ok(core.discosPorLado(400), 'CONTROL: el tope se comió un peso válido');
+});
+
+test('🔴 v783 · el texto de la tarjeta: «En cada lado», los kilos de discos y el total con la barra', () => {
+  const t = core.discosPorLadoTexto(42.5, 20);
+  assert.strictEqual(t.titulo, 'En cada lado: 20 + 1,25');
+  assert.strictEqual(t.sub, '42,5 kg de discos · 62,5 kg con la barra');
+  // 🔴 el disco lleva sus dos decimales: fmtMiles diría «1,3», un disco que no existe
+  assert.ok(!/1,3\b/.test(core.discosPorLadoTexto(2.5, 20).titulo), '🔴 el disco de 1,25 sale como «1,3»');
+  // sin barra (o «Sin barra» elegido) no se inventa un total con barra
+  assert.strictEqual(core.discosPorLadoTexto(42.5, 0).sub, '42,5 kg de discos');
+  assert.strictEqual(core.discosPorLadoTexto(42.5, null).sub, '42,5 kg de discos');
+  // tres o más del mismo disco se agrupan; dos no
+  assert.strictEqual(core.discosPorLadoTexto(100, 20).titulo, 'En cada lado: 20 + 20 + 10');
+  assert.strictEqual(core.discosPorLadoTexto(130, 20).titulo, 'En cada lado: 3 × 20 + 5');
+  // no cuadra exacto → lo dice antes de los kilos
+  assert.strictEqual(core.discosPorLadoTexto(43, 20).sub, 'Lo más cerca de 43 kg: 42,5 kg de discos · 62,5 kg con la barra');
+  assert.strictEqual(core.discosPorLadoTexto('', 20), null);
+});
+
+test('🔴 v783 · el guiado pinta «En cada lado» bajo la barra elegida y lo sigue al teclear', () => {
+  const fs = require('fs'), path = require('path');
+  const sinCom = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+  const gm = sinCom(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  // solo con la barra ELEGIDA, para la primera serie sin marcar, con lo escrito o el número gris
+  assert.ok(/const _lado=gmBarOk\?steps\.find\(s=>!isDone\(GM\.routine\.id,ei,s\.si\)\):null;/.test(gm), '🔴 la tarjeta sale sin barra elegida, o no mira la próxima serie');
+  assert.ok(/gmLadoCard\(ei,_lado\.si,getLog\(GM\.routine\.id,ei,_lado\.si,'kg'\)\|\|kgSugeridoGris\(ex\.defaultKg,gmSug\),gmBar\)/.test(gm), '🔴 la tarjeta no usa lo escrito o el número gris');
+  // al teclear: la tarjeta sigue a SU serie (y vacía vuelve al gris)
+  assert.ok(/if\(card&&card\.dataset\.si===m\[2\]\) gmLadoPaint\(card,String\(inp\.value\)\.trim\(\)!==''\?inp\.value:inp\.dataset\.sug\);/.test(gm), '🔴 la tarjeta no sigue al número que se escribe');
+  // lo que viene de la persona pasa por esc() antes del innerHTML
+  assert.ok(/el\.innerHTML=t\?_gmLadoSvg\(t\.lado\)\+`<div><div class="gm-lado-t">\$\{esc\(t\.titulo\)\}<\/div><div class="gm-lado-s">\$\{esc\(t\.sub\)\}<\/div><\/div>`:'';/.test(gm), '🔴 el texto de la tarjeta entra sin esc()');
+  // el dibujo es decorativo: el lector de pantalla lee el texto
+  assert.ok(/<svg width="\$\{ancho\}" height="38" viewBox="0 0 \$\{ancho\} 38" aria-hidden="true"/.test(gm), '🔴 el dibujo de los discos no va oculto al lector de pantalla');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.gm-lado\[hidden\]\{display:none\}/.test(css), '🔴 la tarjeta oculta se ve (display:flex le gana a [hidden])');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

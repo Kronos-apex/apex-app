@@ -2346,6 +2346,49 @@ function barTotalLabel(kg, bar) {
   if (!isFinite(n) || n < 0) return '';
   return fmtMiles(n + b) + ' kg con barra';
 }
+// ── v783 · QUÉ DISCOS PONER EN CADA LADO ──
+// Auditoría de UX del 6-dic, hallazgo 3 (ley de Tesler): la app decía «42,5 kg» y la persona sacaba de cabeza, en pleno
+// entreno, qué discos poner. La casilla guarda TODOS los discos (v681), así que cada lado lleva la mitad.
+// Discos en KILOS por decisión del PO (9-dic: «los discos del gym son en libras pero déjalos en kilos»). El más grande
+// es el de 20: el de 25 casi solo se ve en gimnasios de levantamiento, y el de 45 lb (el grande de un gym en libras)
+// pesa 20,4. Se arma de mayor a menor, que es como se carga una barra. Las cuentas van en CENTÉSIMAS de kilo: 1,25 no
+// es exacto en coma flotante y las restas lo ensuciarían. PURA.
+// `null` si no hay número, si pasa de 400 kg (un dedo de más) o si ni el disco más chico cabe por lado (eso incluye el
+// cero y los negativos). Si no cuadra exacto (43 → 21,5 por lado), devuelve lo más cerca POR DEBAJO y `exacto: false`.
+const DISCOS_KG = [20, 15, 10, 5, 2.5, 1.25];
+function discosPorLado(discos) {
+  if (discos == null || typeof discos === 'boolean') return null;
+  const s = String(discos).trim().replace(',', '.');
+  if (!s) return null;
+  const total = Number(s);
+  if (!isFinite(total) || total > 400) return null;   // cero o negativo: no entra ni un disco y cae abajo
+  let resto = Math.round(total * 100 / 2);
+  const lado = [];
+  let puesto = 0;
+  DISCOS_KG.forEach(d => {
+    const c = Math.round(d * 100);
+    while (resto >= c) { lado.push(d); resto -= c; puesto += c; }
+  });
+  if (!lado.length) return null;
+  return { lado: lado, exacto: resto === 0, total: puesto * 2 / 100 };
+}
+// El texto de la tarjeta. «20 + 20 + 5»; un disco que se repite 3 veces o más va como «3 × 20» (cinco «20 +» seguidos
+// no se leen de un vistazo). Los discos llevan sus decimales completos («1,25»: `fmtMiles` redondea a uno y diría
+// «1,3», un disco que no existe). `bar` = la barra elegida (0 o nada: sin la parte «con la barra»). PURA.
+function _kgDisco(n) { return String(n).replace('.', ','); }
+function discosPorLadoTexto(discos, bar) {
+  const r = discosPorLado(discos);
+  if (!r) return null;
+  const grupos = [];
+  r.lado.forEach(d => { const g = grupos[grupos.length - 1]; if (g && g.d === d) g.n++; else grupos.push({ d: d, n: 1 }); });
+  const partes = [];
+  grupos.forEach(g => { if (g.n >= 3) partes.push(g.n + ' × ' + _kgDisco(g.d)); else for (let i = 0; i < g.n; i++) partes.push(_kgDisco(g.d)); });
+  const b = _barNum(bar);
+  const conBarra = (b != null && b > 0) ? ' · ' + fmtMiles(r.total + b) + ' kg con la barra' : '';
+  const pedido = Number(String(discos).trim().replace(',', '.'));
+  const sub = (r.exacto ? '' : 'Lo más cerca de ' + fmtMiles(pedido) + ' kg: ') + fmtMiles(r.total) + ' kg de discos' + conBarra;
+  return { titulo: 'En cada lado: ' + partes.join(' + '), sub: sub, lado: r.lado.slice(), exacto: r.exacto };
+}
 // ¿Qué barra usa ESTA persona en ESTE ejercicio? PURA. La última `bar` que dejó anotada en su
 // historial para ese ejercicio —por IDENTIDAD, no por nombre (v585: un ejercicio renombrado es el
 // mismo)—; si nunca la anotó, la del catálogo. `null` si el ejercicio no lleva barra.
@@ -15703,7 +15746,7 @@ if (typeof module !== 'undefined' && module.exports) {
     BAR_DEFAULTS,
     barDefaultKg,
     barChoices,
-    barTotalLabel,
+    barTotalLabel, discosPorLado, discosPorLadoTexto, DISCOS_KG,
     exerciseBarKg,
     barConfirmed,
     recordBarKg,

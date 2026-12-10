@@ -823,6 +823,11 @@ function gmRender(){
     const gmBarOk=gmBar!=null&&((typeof sessionBarConfirmed==='function')?sessionBarConfirmed(GM.routine,ei,ex,gmBar):true);
     if(gmBar!=null){
       setsEl.appendChild(gmBarLine(ei,ex,gmBar,gmBarOk));
+      // v783 · qué discos van en cada lado, para la PRÓXIMA serie sin marcar: lo escrito en su casilla o, si no
+      // escribió, el número gris (el mismo que se guarda si no teclea, v772). Solo con la barra ya elegida: si no,
+      // la línea de arriba se la está preguntando y la cuenta saldría con una barra que no es.
+      const _lado=gmBarOk?steps.find(s=>!isDone(GM.routine.id,ei,s.si)):null;
+      if(_lado) setsEl.appendChild(gmLadoCard(ei,_lado.si,getLog(GM.routine.id,ei,_lado.si,'kg')||kgSugeridoGris(ex.defaultKg,gmSug),gmBar));
     }
     // 🔥 Sets de calentamiento (aproximación) — solo peso: ENCABEZADO con Mostrar/Ocultar
     // (paridad con la clásica buildWarmupSection) + la fila cuando está visible. Antes el guiado
@@ -1090,6 +1095,37 @@ function gmBarLine(ei,ex,bkIn,okIn){
 function gmBarTotal(inp){
   const sub=inp&&inp.parentElement&&inp.parentElement.querySelector('.gm-bar-total');
   if(sub&&typeof barTotalLabel==='function') sub.textContent=barTotalLabel(inp.value,inp.dataset.bar);
+  // v783 · si es la serie de la tarjeta «En cada lado», la tarjeta sigue al número (vacía = vuelve al gris).
+  const row=inp&&inp.closest&&inp.closest('.gm-set-row');
+  const m=row&&/^gm-set-(\d+)-(\d+)$/.exec(row.id);
+  const card=m&&document.getElementById('gm-lado-'+m[1]);
+  if(card&&card.dataset.si===m[2]) gmLadoPaint(card,String(inp.value).trim()!==''?inp.value:inp.dataset.sug);
+}
+// v783 · LA TARJETA «EN CADA LADO» (auditoría de UX 6-dic, hallazgo 3). Siempre se crea —oculta si no hay número— para
+// que al teclear el primer kilo aparezca sin repintar el guiado (repintar le quitaría el foco a la casilla).
+function gmLadoCard(ei,si,kg,bar){
+  const el=document.createElement('div');
+  el.className='gm-lado';
+  el.id='gm-lado-'+ei;
+  el.dataset.si=String(si);
+  el.dataset.bar=String(bar);
+  gmLadoPaint(el,kg);
+  return el;
+}
+function gmLadoPaint(el,kg){
+  const t=(typeof discosPorLadoTexto==='function')?discosPorLadoTexto(kg,el.dataset.bar):null;
+  el.hidden=!t;
+  el.innerHTML=t?_gmLadoSvg(t.lado)+`<div><div class="gm-lado-t">${esc(t.titulo)}</div><div class="gm-lado-s">${esc(t.sub)}</div></div>`:'';
+}
+// El dibujo: el pedazo de barra y los discos de UN lado, de adentro hacia afuera, alto según el peso. Los de 2,5 y 1,25
+// van en otro color, como en el gimnasio. Más de 8 discos no caben: se dibujan 8 (el texto dice todos). Decorativo.
+function _gmLadoSvg(lado){
+  const ALTO={20:34,15:29,10:24,5:19,2.5:14,1.25:11};
+  const ds=(lado||[]).slice(0,8), w=7, gap=2, x0=12;
+  const ancho=x0+ds.length*(w+gap)+10;
+  let x=x0, p='';
+  ds.forEach(d=>{ const h=ALTO[d]||12; p+=`<rect class="${d<5?'lp ch':'lp'}" x="${x}" y="${(38-h)/2}" width="${w}" height="${h}" rx="1.5"/>`; x+=w+gap; });
+  return `<svg width="${ancho}" height="38" viewBox="0 0 ${ancho} 38" aria-hidden="true" focusable="false"><rect class="lb" x="0" y="16.5" width="${ancho}" height="5" rx="2.5"/><rect class="lb" x="${x0-5}" y="11" width="3" height="16" rx="1"/>${p}</svg>`;
 }
 function gmPickBar(ei,kg){
   const ex=GM.exercises[ei]; if(!ex) return;
