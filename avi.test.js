@@ -30534,6 +30534,87 @@ test('🔴 v781 · instalar se pide UNA vez en el cierre, queda en Ajustes, y la
   assert.ok(!/#ios-install-banner\{display:none/.test(css) && !/ #ios-install-banner[,{]/.test(css), '🔴 una regla esconde la guía de iPhone: en el cierre o en Ajustes, «Instalar» no mostraría nada');
 });
 
+// ═════════════════════════════════════════════════════════════════════════════
+// v782 · EL LATIDO DICE SI LA USAN INSTALADA (y la guía de iPhone sin emojis)
+// ═════════════════════════════════════════════════════════════════════════════
+test('🔴 v782 · el latido anota si la abrieron instalada, y el CAMBIO dispara la escritura', () => {
+  const t0 = Date.parse('2026-12-09T10:00:00Z');
+  assert.strictEqual(core.deviceStamp(null, 782, 'x', t0, 'granted', 'app').inst, 'app', 'no anota que la abrió instalada');
+  assert.strictEqual(core.deviceStamp(null, 782, 'x', t0, 'granted', 'navegador').inst, 'navegador', 'no anota que la abrió en el navegador');
+  // LA ASERCIÓN QUE SOSTIENE LA MEDIDA: latido fresco, misma versión, mismo permiso… pero hoy la
+  // abrió instalada. Si eso no escribe, quien instala hoy figura «en el navegador» hasta el
+  // próximo despliegue y el conteo de instaladas miente justo en la semana que importa.
+  const prev = { b: 782, at: new Date(t0).toISOString(), ua: 'x', push: 'granted', inst: 'navegador' };
+  const s = core.deviceStamp(prev, 782, 'x', t0 + 60000, 'granted', 'app');
+  assert.ok(s && s.inst === 'app', '🔴 instalarla no dispara la escritura: el dato nace congelado');
+  // 🔴 CONTROL: sin cambio de modo, el freno sigue (si escribiera siempre, lo de arriba no probaría nada)
+  assert.strictEqual(core.deviceStamp(prev, 782, 'x', t0 + 60000, 'granted', 'navegador'), null, 'escribe en cada apertura: el latido perdió su freno');
+  // «no me lo dijeron» no es un cambio: ni fuerza una escritura ni guarda un valor inventado
+  assert.strictEqual(core.deviceStamp(Object.assign({}, prev, { inst: 'app' }), 782, 'x', t0 + 60000, 'granted'), null,
+    '🔴 un llamador sin el dato fuerza una escritura en cada apertura');
+  assert.ok(!('inst' in core.deviceStamp(null, 782, 'x', t0, 'granted', 'lo-que-sea')), 'guardó un modo inventado');
+  // y sin versión no se escribe nada (regla de v491, intacta)
+  assert.strictEqual(core.deviceStamp(null, 0, 'x', t0, 'granted', 'app'), null, 'escribió sin versión');
+});
+
+test('🔴 v782 · la ficha del coach dice «instalada» o «desde el navegador», y «no sé» no se pinta', () => {
+  const t0 = Date.parse('2026-12-09T10:00:00Z');
+  const at = new Date(t0).toISOString();
+  assert.strictEqual(core.deviceInfo({ b: 782, at, inst: 'app' }, 782, t0).instTexto, 'instalada');
+  assert.strictEqual(core.deviceInfo({ b: 782, at, inst: 'navegador' }, 782, t0).instTexto, 'desde el navegador');
+  // quien abrió la app antes de v782 no lo trae: eso es desconocido, no «navegador»
+  const viejo = core.deviceInfo({ b: 781, at }, 782, t0);
+  assert.strictEqual(viejo.inst, null, 'a un latido viejo le inventa un modo');
+  assert.strictEqual(viejo.instTexto, '', 'pinta «desde el navegador» sin dato que lo respalde');
+  const fs = require('fs'), path = require('path');
+  const sinCom = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+  const coach = sinCom(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
+  assert.ok(/_stats\.push\('app '\+_dv\.texto\+\(_dv\.instTexto\?' · '\+_dv\.instTexto:''\)/.test(coach), '🔴 la ficha no dice si la usa instalada');
+  // el llamador lee el modo REAL: las dos pruebas de initPWA (navegadores + iPhone) y lo pasa al latido
+  const ent = sinCom(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.ok(/let _inst='navegador';[\s\S]{0,40}try\{ if\(\(window\.matchMedia&&matchMedia\('\(display-mode: standalone\)'\)\.matches\)\|\|navigator\.standalone===true\) _inst='app'; \}/.test(ent),
+    '🔴 el modo no sale del navegador (o falta la prueba de iPhone, que no conoce display-mode)');
+  assert.ok(/deviceStamp\(client\.dev, appBuildFrom\(_urls\), navigator\.userAgent, Date\.now\(\), _perm, _inst\)/.test(ent), '🔴 el latido no recibe el modo');
+});
+
+test('🔴 v782 · coachInstaladas cuenta a quien abrió en el último mes, sin el coach', () => {
+  const t0 = Date.parse('2026-12-09T10:00:00Z');
+  const hace = d => new Date(t0 - d * 86400000).toISOString();
+  const cs = [
+    { id: 'a', name: 'Beto', dev: { b: 782, at: hace(2), inst: 'app' } },
+    { id: 'b', name: 'Ana', dev: { b: 782, at: hace(5), inst: 'app' } },
+    { id: 'c', name: 'Caro', dev: { b: 782, at: hace(1), inst: 'navegador' } },
+    { id: 'd', name: 'Dani', dev: { b: 781, at: hace(3) } },                   // abrió, pero antes de v782
+    { id: 'e', name: 'Eli', dev: { b: 782, at: hace(40), inst: 'app' } },     // no abre hace 40 días
+    { id: 'f', name: 'Fer' },                                                  // nunca latió
+    { id: '_self', name: 'Coach', dev: { b: 782, at: hace(0), inst: 'app' } }, // el coach no cuenta
+  ];
+  const r = core.coachInstaladas(cs, t0, 30);
+  assert.deepStrictEqual(r.app.map(x => x.name), ['Ana', 'Beto'], '🔴 cuenta mal a los que la tienen instalada (o no ordena)');
+  assert.deepStrictEqual(r.navegador.map(x => x.name), ['Caro']);
+  assert.deepStrictEqual(r.sinDato.map(x => x.name), ['Dani'], '🔴 «no sé» se cuenta como navegador o se pierde');
+  // 🔴 CONTROL de la ventana: con 60 días, Eli sí entra (la exclusión de arriba era por la ventana, no por otra cosa)
+  assert.deepStrictEqual(core.coachInstaladas(cs, t0, 60).app.map(x => x.name), ['Ana', 'Beto', 'Eli']);
+  // y el reporte que lo lee saca al coach por su FILA (allí el id es el nombre y isSelfClient no lo ve)
+  const fs = require('fs'), path = require('path');
+  const scr = fs.readFileSync(path.join(__dirname, 'scripts', 'versiones-telefonos.mjs'), 'utf8');
+  assert.ok(/core\.coachInstaladas\(clientes\.filter\(c => !c\.isSelf\), Date\.now\(\), 30\)/.test(scr), '🔴 el reporte no cuenta instaladas, o cuenta al coach');
+});
+
+test('🔴 v782 · la guía de iPhone usa los íconos de la app, no emojis', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const i = html.indexOf('<div id="ios-install-banner"'), j = html.indexOf('<div id="toast">', i);
+  assert.ok(i > 0 && j > i, 'CONTROL: no encontré la guía de iPhone');
+  const guia = html.slice(i, j);
+  assert.ok(/Instala AVI en tu iPhone/.test(guia), 'CONTROL: la guía cambió de texto y esta prueba ya no la mira');
+  assert.ok(!/📲|⬆️/.test(guia), '🔴 la guía de iPhone volvió a los emojis');
+  assert.ok(/<use href="#i-install"\/><\/svg>Instala AVI en tu iPhone/.test(guia), '🔴 el título de la guía no lleva el ícono de instalar');
+  // el paso 1 tiene que mostrar el dibujo del botón Compartir de Safari, que es lo que la persona busca en su pantalla
+  assert.ok(/cajita con flecha <svg[^>]*aria-label="Compartir"[^>]*><use href="#i-share-ios"\/><\/svg>/.test(guia), '🔴 el paso 1 no muestra el botón Compartir');
+  assert.ok(/<symbol id="i-share-ios" viewBox="0 0 24 24">/.test(html), '🔴 el ícono de Compartir no existe en el sprite: el paso 1 saldría en blanco');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

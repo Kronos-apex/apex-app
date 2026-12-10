@@ -161,7 +161,12 @@ function initClientView(client){
       // navegador aquí porque es el único sitio que lo conoce; `deviceStamp` decide si escribe.
       const _perm=(typeof Notification==='undefined'||!('PushManager' in window))
         ? 'sin-soporte' : String(Notification.permission||'default');
-      const _st=deviceStamp(client.dev, appBuildFrom(_urls), navigator.userAgent, Date.now(), _perm);
+      // v782 · Y si la abrió INSTALADA o en una pestaña del navegador: es lo único que dice si
+      // la gente instala la app (v781 quitó la píldora que lo pedía siempre). Mismas dos pruebas
+      // que usa `initPWA`: la de los navegadores y la propia de iPhone (`navigator.standalone`).
+      let _inst='navegador';
+      try{ if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true) _inst='app'; }catch(_e){}
+      const _st=deviceStamp(client.dev, appBuildFrom(_urls), navigator.userAgent, Date.now(), _perm, _inst);
       if(_st){ client.dev=_st; sv('ax_c',DB.clients); }
     }
   }catch(e){ if(typeof warn==='function')warn('AVI: latido de versión:',e&&e.message); }

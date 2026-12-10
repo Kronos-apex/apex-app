@@ -8649,7 +8649,19 @@ const DEV_STAMP_MAX_AGE_MS = 12 * 3600 * 1000;   // 12 h: dos aperturas al día 
 // en julio, aplicada a la otra punta: antes no sabíamos si SALÍA, ahora no sabemos si ENTRA.
 // Va dentro del latido que ya existe: no hace falta tabla nueva ni una escritura más.
 const DEV_PUSH_ESTADOS = ['granted', 'denied', 'default', 'sin-soporte'];
-function deviceStamp(prev, build, ua, now, push) {
+// ── v782 · Y SI LA ABRIÓ INSTALADA O DESDE EL NAVEGADOR ─────────────────────────────────
+// 🔴 POR QUÉ. En v781 la píldora «Instalar app», que estaba SIEMPRE a la vista, se cambió por
+// UNA pregunta en el cierre del entreno y una fila en Ajustes. Es menos ruido, pero también
+// menos insistencia, y nadie podía saber si las instalaciones bajaban: la app no anotaba en
+// ningún lado si cada persona la usa instalada. Instalarla es lo que permite los avisos en
+// iPhone y lo que hace que se abra en un toque, así que es un dato de negocio, no de curiosidad.
+// Va en el mismo latido (misma escritura, misma fila) y con la misma regla que el permiso de
+// avisos: el CAMBIO dispara la escritura, para que quien instala hoy no figure «en el
+// navegador» hasta el próximo despliegue (el defecto de v551 que v575 ya cerró para push).
+// 'app' = se abrió como app instalada (pantalla completa, sin barra del navegador).
+// 'navegador' = se abrió en una pestaña. Cualquier otra cosa = no se sabe y no se guarda.
+const DEV_INST_MODOS = ['app', 'navegador'];
+function deviceStamp(prev, build, ua, now, push, inst) {
   const b = parseInt(build, 10);
   // Sin versión NO se inventa un número ni se deja el anterior: no se escribe (misma regla que
   // `appBuildLabel`, v491 — un rótulo que adivina es peor que no tenerlo).
@@ -8666,17 +8678,25 @@ function deviceStamp(prev, build, ua, now, push) {
   //    seguiría figurando como «denied» hasta el próximo despliegue. Es exactamente el defecto
   //    de v551 (una copia que solo se refresca por otro motivo) y no se repite.
   const cambioPush = est !== prevEst;
+  // v782 · Instalada o navegador. Mismo freno que el permiso: el CAMBIO escribe. Pero «no me lo
+  // dijeron» (null) no cuenta como cambio: un llamador sin el dato no puede borrar ni forzar
+  // una escritura en cada apertura.
+  const modo = DEV_INST_MODOS.indexOf(String(inst)) >= 0 ? String(inst) : null;
+  const prevModo = p && p.inst ? String(p.inst) : null;
+  const cambioInst = modo !== null && modo !== prevModo;
   // Se escribe si: no había nada · cambió la versión (el dato que de verdad importa) · cambió el
-  // permiso de avisos · o el último latido ya envejeció. Un latido viejo no distingue «no ha
-  // abierto la app» de «la abrió y no escribimos», y esa diferencia es justo la pregunta del coach.
+  // permiso de avisos · cambió entre instalada y navegador · o el último latido ya envejeció.
+  // Un latido viejo no distingue «no ha abierto la app» de «la abrió y no escribimos», y esa
+  // diferencia es justo la pregunta del coach.
   const fresco = isFinite(prevAt) && (nowTs - prevAt) < DEV_STAMP_MAX_AGE_MS;
-  if (prevB === b && fresco && !cambioPush) return null;
+  if (prevB === b && fresco && !cambioPush && !cambioInst) return null;
   const out = { b: b, at: new Date(nowTs).toISOString() };
   // El navegador/sistema, RECORTADO: sirve para saber si un fallo es de Android o de iPhone y
   // no hace falta más (y una cadena de 300 caracteres en cada perfil sí se nota).
   const u = String(ua || '').trim();
   if (u) out.ua = u.slice(0, 120);
   if (est) out.push = est;
+  if (modo) out.inst = modo;
   return out;
 }
 // Cómo se lee ese sello en la ficha del coach. `build` = la versión que corre ÉL ahora mismo,
@@ -8696,13 +8716,43 @@ function deviceInfo(dev, build, now) {
   // sabemos todavía, y eso NO es lo mismo que «no los tiene»: quien abrió la app antes de v575
   // no lo trae. Se dice «no sé», no se rellena con una suposición.
   const push = DEV_PUSH_ESTADOS.indexOf(String(d.push)) >= 0 ? String(d.push) : null;
+  // v782 · Cómo la abrió la última vez. Misma regla: quien no la ha abierto desde v782 no lo
+  // trae, y eso es «no sé», no «en el navegador».
+  const inst = DEV_INST_MODOS.indexOf(String(d.inst)) >= 0 ? String(d.inst) : null;
   return { estado, version: db, dias, texto: 'versión ' + db + (cuando ? ' · ' + cuando : ''),
            ua: (d.ua || ''), push,
            pushTexto: push === 'granted' ? 'avisos activados'
              : push === 'denied' ? 'avisos BLOQUEADOS'
              : push === 'default' ? 'no ha activado los avisos'
              : push === 'sin-soporte' ? 'su teléfono no admite avisos'
-             : '' };
+             : '',
+           inst,
+           instTexto: inst === 'app' ? 'instalada' : inst === 'navegador' ? 'desde el navegador' : '' };
+}
+// v782 · Quién la usa instalada, leído del latido de cada persona. Responde la pregunta que
+// dejó abierta v781 («¿bajan las instalaciones sin la píldora?») sin abrir 20 fichas. NO va en
+// una tarjeta del Inicio del coach (la lección de v592: una pregunta del que arregla no ocupa la
+// pantalla del que entrena): la lee `scripts/versiones-telefonos.mjs`.
+// Solo cuenta a quien la abrió en los últimos `diasMax` días: alguien que no entra hace dos
+// meses no dice nada sobre si la app se instala hoy. El coach no cuenta (`isSelfClient`).
+function coachInstaladas(clients, now, diasMax) {
+  const nowTs = (now != null ? new Date(now).getTime() : Date.now());
+  const lim = (diasMax > 0 ? diasMax : 30) * 86400000;
+  const out = { app: [], navegador: [], sinDato: [] };
+  (clients || []).forEach(c => {
+    if (!c || isSelfClient(c)) return;
+    const d = (c.dev && typeof c.dev === 'object') ? c.dev : null;
+    const at = d && d.at ? Date.parse(d.at) : NaN;
+    if (!isFinite(at) || (nowTs - at) > lim) return;     // no la abrió en la ventana
+    const fila = { id: c.id, name: c.name || '' };
+    const m = DEV_INST_MODOS.indexOf(String(d.inst)) >= 0 ? String(d.inst) : null;
+    if (m === 'app') out.app.push(fila);
+    else if (m === 'navegador') out.navegador.push(fila);
+    else out.sinDato.push(fila);
+  });
+  const ord = (x, y) => String(x.name).localeCompare(String(y.name), 'es');
+  out.app.sort(ord); out.navegador.sort(ord); out.sinDato.sort(ord);
+  return out;
 }
 // El resumen que responde «¿llegó el arreglo?» de un vistazo, sin abrir 22 fichas.
 function coachBuildReport(clients, build, now) {
@@ -15338,6 +15388,8 @@ if (typeof module !== 'undefined' && module.exports) {
     deviceStamp,
     deviceInfo,
     coachBuildReport,
+    coachInstaladas,
+    DEV_INST_MODOS,
     fmtMetric,
     fmtDuration,
     fmtMiles,

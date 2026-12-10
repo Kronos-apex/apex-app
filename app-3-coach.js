@@ -2391,7 +2391,9 @@ async function openDetail(id,_silent){
       const _dv=deviceInfo(c.dev, appBuildFrom(_u));
       // «sin datos» solo se dice de quien todavía no ha abierto la app desde este cambio —
       // no se inventa un «al día» para rellenar (la regla de v491 aplicada a otro número).
-      if(_dv.estado!=='sin-dato') _stats.push('app '+_dv.texto+(_dv.estado==='atrasada'?' ⚠️':''));
+      // v782 · y si la usa instalada o desde el navegador, pegado a la versión: es el mismo
+      // latido y responde «¿por qué no le llegan los avisos?» en iPhone sin abrir nada más.
+      if(_dv.estado!=='sin-dato') _stats.push('app '+_dv.texto+(_dv.instTexto?' · '+_dv.instTexto:'')+(_dv.estado==='atrasada'?' ⚠️':''));
       // v575 · Si no puede recibir un recordatorio, el coach tiene que saberlo AQUÍ: es lo que
       // decide si le escribe por WhatsApp o se lo dice en persona. Solo se dice cuando el
       // teléfono lo reportó — «no sé» no se pinta como «no los tiene».

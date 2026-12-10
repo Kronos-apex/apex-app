@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────────────────────
 // versiones-telefonos.mjs — ¿qué versión de AVI trae el teléfono de cada asesorado?
+//                           y (v782) ¿quién la usa instalada y quién desde el navegador?
 //
 // Nace de RETIRAR la tarjeta que hacía esto en el Inicio del coach (v541 → fuera en v592). El
 // PO tenía razón al sacarla: *«es gigante y no sé cuál es su función real»*. Y no la sabía
@@ -49,3 +50,15 @@ rep.atrasados.forEach(x => console.log(`   ${String(x.name).padEnd(24)} v${Strin
 console.log(`\n✅ al día (${rep.alDia.length}) · ❔ sin datos todavía (${rep.sinDato.length})`);
 if (rep.sinDato.length) console.log('   ' + rep.sinDato.map(x => x.name).join(', '));
 console.log('\n(Un teléfono se pone al día solo al cerrar y volver a abrir la app.)');
+
+// v782 · ¿La usan INSTALADA? Desde v781 la app ya no muestra la píldora «Instalar app» todo el
+// tiempo: lo pide una vez, en el cierre del entreno, y queda en Ajustes. Esto dice si eso basta.
+// Solo cuenta a quien abrió la app en los últimos 30 días; «sin dato» = no la ha abierto desde v782.
+// Aquí el `id` es el nombre (no hay uid en `profile`), así que `isSelfClient` no reconoce al coach:
+// se le saca por su fila (`role`), que es lo que de verdad dice quién es.
+const inst = core.coachInstaladas(clientes.filter(c => !c.isSelf), Date.now(), 30);
+const n = inst.app.length + inst.navegador.length + inst.sinDato.length;
+console.log(`\n📲 abrieron la app en los últimos 30 días: ${n}`);
+console.log(`   instalada (${inst.app.length}): ${inst.app.map(x => x.name).join(', ')}`);
+console.log(`   desde el navegador (${inst.navegador.length}): ${inst.navegador.map(x => x.name).join(', ')}`);
+if (inst.sinDato.length) console.log(`   sin dato todavía (${inst.sinDato.length}): ${inst.sinDato.map(x => x.name).join(', ')}`);

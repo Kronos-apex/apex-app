@@ -4,6 +4,13 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-09 — v782: medir si la usan instalada; la guía de iPhone sin emojis
+- Las dos mejoras del radar de v781, aprobadas por el dueño. El dato va en el latido que ya existía (`client.dev.inst`), no en un campo ni una escritura nuevos: misma vía y mismo freno que el permiso de avisos de v575.
+- 💡 El conteo de conjunto va a `scripts/versiones-telefonos.mjs`, no a una tarjeta del Inicio: v592 ya enseñó que una pregunta del que arregla no ocupa la pantalla del que entrena.
+- 🐞 El reporte contaba al coach como asesorado: allí `id` = nombre y `isSelfClient` compara contra `_self`. Se le saca por `role`. (`coachBuildReport` tiene el mismo hueco; no cambia nada que importe y se deja.)
+- 🔬 Chrome sin pantalla no emula `display-mode: standalone` (`Emulation.setEmulatedMedia` devuelve `matches:false`): la rama «instalada» se probó por la de iPhone, `navigator.standalone`.
+- ⏳ Primer número real: una semana después de publicar (`node scripts/versiones-telefonos.mjs`). Hoy: 28 personas abrieron la app en 30 días, ninguna trae el dato todavía.
+
 ## 🔒 2026-12-09 — v781: instalar se pide una vez, en el cierre
 - Hallazgo 13 del lote 2. Fuera la píldora flotante y todo su andamiaje; tarjeta en el cierre (turno F13 'install', entre el hito y el push) y fila en Ajustes.
 - 🐞 Tres cosas que solo mostró la pantalla real: la fila seguía después de instalar (la pestaña del navegador nunca pasa a «standalone»), la fila salía roja (`accion:true` = peligro) y «Ahora no» partía en dos líneas con letra grande.
