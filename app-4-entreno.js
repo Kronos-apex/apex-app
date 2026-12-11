@@ -3304,10 +3304,10 @@ function showWorkoutFinish(routine,stats){
   if(kcal!=null&&kcal>0)chips.push(['Calorías',`${fmtMiles(kcal)} kcal`]);
   chips.push(['Series',`${done}/${total}`]);
   if(vol>0)chips.push(['Volumen',`${fmtMiles(vol)} kg`]);
-  // v779 · las cifras en UNA línea (auditoría UX 6-dic, hallazgo 9). Las fichas de «volumen» y compañía siguen en la imagen
-  // para compartir (`chips` → _wfShareData): ahí sí son el resumen; en la pantalla, lo que se lleva la persona es lo de abajo.
-  const _ser=total>0&&done>=total?`${done} series`:`${done} de ${total} series`;
-  document.getElementById('wf-stats').textContent=[durationSec!=null?fmtDuration(durationSec):'',total>0?_ser:'',kcal!=null&&kcal>0?`${fmtMiles(kcal)} kcal`:''].filter(Boolean).join(' · ');
+  // v785 · las cifras en UNA fila con su nombre debajo, y el VOLUMEN de vuelta: v779 lo había sacado y las asesoradas
+  // preguntaron por él (11-dic). Qué cifras salen y cómo se escriben lo decide `wfCifras` (avi-core, PURA). La imagen
+  // para compartir sigue con sus fichas (`chips` → _wfShareData).
+  document.getElementById('wf-stats').innerHTML=wfCifras(durationSec,done,total,kcal,vol).map(x=>`<div class="wf-cifra wf-cifra-${x.k}"><b>${esc(x.v)}${x.u?`<small> ${esc(x.u)}</small>`:''}</b><span>${esc(x.l)}</span></div>`).join('');
   // v779 · LO MEJOR DE HOY y LA PRÓXIMA VEZ SUBE: el texto lo arman wfLoMejorDeHoy / wfProximaSube (avi-core, PURAS). La
   // próxima subida es la misma doble progresión del entreno guiado, con el historial que ya incluye la sesión de hoy.
   const _hist=(DB.history||{})[CUR.clientId]||[];

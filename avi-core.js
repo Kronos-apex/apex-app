@@ -3117,6 +3117,24 @@ function wfProximaSube(history, exercises, entry, prsMap, piso) {
     detalle: String(p.texto || '').split(' · ')[0] + '.' + (otros.length ? ` También ${otros.length > 1 ? 'suben' : 'sube'} ${lista}.` : '') };
 }
 
+// ── v785 · EL VOLUMEN VUELVE AL CIERRE (pedido de las asesoradas, 11-dic) ─────────────────────────────────────────
+// v779 dejó las cifras del cierre en una línea y sacó el volumen: supuse que «casi nadie lo entiende». El 11-dic las
+// asesoradas le preguntaron al dueño dónde quedó. Vuelve como cuarta cifra, con su nombre debajo, en una fila. PURA:
+// decide qué cifras salen, en qué orden y cómo se escriben; la pantalla solo las pinta.
+// 🔒 Lo que no se guardó no se pinta (la regla de v624): sin duración, calorías o volumen, esa cifra no sale.
+//   → [{ k, v, u, l }]  k = clave · v = el número · u = la unidad chica ('' si no lleva) · l = el rótulo
+function wfCifras(durationSec, done, total, kcal, vol) {
+  const out = [];
+  if (durationSec != null && isFinite(Number(durationSec))) out.push({ k: 'tiempo', v: fmtDuration(Number(durationSec)), u: '', l: 'Tiempo' });
+  const d = Number(done) || 0, t = Number(total) || 0;
+  if (t > 0) out.push({ k: 'series', v: d >= t ? String(d) : `${d} de ${t}`, u: '', l: 'Series' });
+  const vo = Number(vol);
+  if (isFinite(vo) && vo > 0) out.push({ k: 'volumen', v: fmtMiles(Math.round(vo)), u: 'kg', l: 'Volumen' });
+  const kc = Number(kcal);
+  if (kcal != null && isFinite(kc) && kc > 0) out.push({ k: 'kcal', v: fmtMiles(Math.round(kc)), u: '', l: 'Kcal' });
+  return out;
+}
+
 // ── v780 · «¿OTRA COSA HOY?» (auditoría UX del 6-dic, hallazgo 1: carga cognitiva y similitud) ──
 // Bajo «Empezar» salían cuatro caminos (el enlace a otra rutina y la tarjeta del día que se corrió con «Entrenar
 // hoy», «Mover a hoy en mi plan» y «Hoy no»): dos botones de entrenar con rutinas distintas y tres colores. El dueño
@@ -15875,7 +15893,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan, wfLoMejorDeHoy, wfProximaSube, otraCosaModelo,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, otraCosaModelo,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

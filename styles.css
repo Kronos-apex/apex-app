@@ -1561,7 +1561,16 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .wf-sub{font-size:14px;color:rgba(242,245,244,.82);margin-bottom:18px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
 /* v779 · el cierre: las cifras en UNA línea y dos tarjetas (lo mejor de hoy · la próxima vez sube). El cierre es oscuro en
    los dos temas: como todo .wf-*, lleva los tonos del logo escritos (menta #10E0A0, oro #F2C94C) y no los del tema. */
-.wf-statline{font-size:15px;font-weight:600;color:rgba(242,245,244,.78);margin-bottom:14px;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+/* v785 · las cifras del cierre en UNA fila con su nombre debajo (y el volumen de vuelta). Si la fila mide menos de
+   340 px (teléfono de 360 px, o letra grande: zoom 1.40 en .wf-inner) quedan 2 arriba y 2 abajo, no 3 y una sola:
+   `flex-basis` = (340px − ancho) × 999 → negativo (= 0, las cuatro reparten la fila) o enorme (topa en el 50 %).
+   Medido el 11-dic: «1 h 23 min · 12 de 19 · 24.674 kg · 422» no cabe en 308 px. */
+.wf-statline{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;width:100%;padding:11px 4px;margin-bottom:14px;border-top:1px solid rgba(242,245,244,.12);border-bottom:1px solid rgba(242,245,244,.12);text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.wf-cifra{flex-grow:1;flex-basis:calc((340px - 100%) * 999);max-width:calc(50% - 4px);display:flex;flex-direction:column;align-items:center}
+.wf-cifra b{font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;color:#F2F5F4;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wf-cifra small{font-size:12.5px;font-weight:700}
+.wf-cifra span{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(242,245,244,.72);margin-top:3px}
+.wf-cifra-volumen b{color:#10E0A0}
 .wf-prs{width:100%;max-width:420px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
 .wf-best{text-align:left;border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,rgba(4,8,10,.62),rgba(4,8,10,.52));border:1px solid rgba(16,224,160,.4);backdrop-filter:blur(6px)}
 .wf-best-k{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#10E0A0;margin-bottom:5px}

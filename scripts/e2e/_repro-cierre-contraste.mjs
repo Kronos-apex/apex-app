@@ -72,8 +72,10 @@ for (const [nombre, ruta] of FOTOS) {
     const wf=document.getElementById('workout-finish'); if(wf)wf.classList.add('on');
     const pon=(sel,v)=>{const e=document.querySelector(sel); if(e)e.textContent=v;};
     pon('.wf-title','¡Lo lograste, Andres!'); pon('.wf-sub','Hombros + Brazos · lunes, 31 de agosto');
-    // v779: las cifras van en UNA línea y debajo, dos tarjetas (lo mejor de hoy · la próxima vez sube).
-    pon('.wf-statline','1 h 23 min · 32 series · 622 kcal');
+    // v779: dos tarjetas (lo mejor de hoy · la próxima vez sube). v785: las cifras en una fila con su nombre, y el volumen.
+    const st=document.querySelector('.wf-statline');
+    if(st)st.innerHTML=[['1 h 23 min','','Tiempo','tiempo'],['32','','Series','series'],['24.680',' kg','Volumen','volumen'],['622','','Kcal','kcal']]
+      .map(x=>'<div class="wf-cifra wf-cifra-'+x[3]+'"><b>'+x[0]+(x[1]?'<small>'+x[1]+'</small>':'')+'</b><span>'+x[2]+'</span></div>').join('');
     const pr=document.getElementById('wf-prs');
     const tj=(x,k,n,v,d)=>'<div class="wf-best'+x+'"><div class="wf-best-k">'+k+'</div><div class="wf-best-t">'+n+'</div><div class="wf-best-v">'+v+'</div><div class="wf-best-d">'+d+'</div></div>';
     if(pr)pr.innerHTML=tj('','Lo mejor de hoy','Patada de Triceps en Polea','15 kg x 10','Subiste 2,5 kg desde la vez pasada.')
@@ -102,7 +104,7 @@ for (const [nombre, ruta] of FOTOS) {
 
   // Cajas + color efectivo de cada texto (opacity compuesto por la cadena de padres).
   const cajas = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll(
-    '.wf-eyebrow,.wf-title,.wf-sub,.wf-statline,.wf-best-k,.wf-best-t,.wf-best-v,.wf-best-d,.wf-feeling-q,.wf-feeling-lbl,.wf-btn')]
+    '.wf-eyebrow,.wf-title,.wf-sub,.wf-cifra b,.wf-cifra span,.wf-best-k,.wf-best-t,.wf-best-v,.wf-best-d,.wf-feeling-q,.wf-feeling-lbl,.wf-btn')]
     .map(e=>{const r=e.getBoundingClientRect(); if(r.width<2||r.height<2)return null;
       const cs=getComputedStyle(e); let op=1,n=e; while(n&&n!==document.documentElement){op*=parseFloat(getComputedStyle(n).opacity||1);n=n.parentElement;}
       return {t:(e.textContent||'').trim().slice(0,28), c:cs.color, fs:parseFloat(cs.fontSize), fw:cs.fontWeight, op,

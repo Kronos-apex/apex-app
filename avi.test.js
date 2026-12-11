@@ -30895,6 +30895,34 @@ test('🔴 v784 · al marcar una serie, la tarjeta «En cada lado» pasa a la si
   assert.strictEqual(pintado.length, n, 'CONTROL: un ejercicio sin tarjeta pintó algo');
 });
 
+// v785 · EL VOLUMEN VUELVE AL CIERRE (lo pidieron las asesoradas el 11-dic; v779 lo había sacado)
+// ══════════════════════════════════════════════════════
+test('🔴 v785 · el cierre vuelve a decir el volumen, con su nombre, junto al tiempo, las series y las calorías', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const r = core.wfCifras(3300, 19, 19, 280, 9310);
+  assert.deepStrictEqual(r.map(x => x.l), ['Tiempo', 'Series', 'Volumen', 'Kcal'], '🔴 faltan cifras o cambió el orden');
+  assert.deepStrictEqual(r.map(x => x.v + (x.u ? ' ' + x.u : '')), ['55 min', '19', '9.310 kg', '280']);
+  // el volumen más alto de los últimos 60 días (24.680 kg, medido el 11-dic): punto de miles y sin decimales
+  assert.strictEqual(core.wfCifras(3300, 19, 19, 280, 24680.4).find(x => x.k === 'volumen').v, '24.680');
+  // quien cerró temprano: «12 de 19»
+  assert.strictEqual(core.wfCifras(3300, 12, 19, 280, 9310).find(x => x.k === 'series').v, '12 de 19');
+  // lo que no se guardó no se pinta
+  assert.deepStrictEqual(core.wfCifras(null, 19, 19, null, 0).map(x => x.k), ['series'], '🔴 pintó una cifra que no existe');
+  assert.deepStrictEqual(core.wfCifras(3300, 0, 0, 0, 9310).map(x => x.k), ['tiempo', 'volumen']);
+  // y la pantalla pinta ESAS cifras, con esc()
+  const fin = (/function showWorkoutFinish\([\s\S]*?\n\}/.exec(sinComentarios(rd('app-4-entreno.js'))) || [''])[0];
+  assert.ok(fin.length > 1000, 'CONTROL: no se encontró showWorkoutFinish');
+  assert.ok(/getElementById\('wf-stats'\)\.innerHTML=wfCifras\(durationSec,done,total,kcal,vol\)/.test(fin), '🔴 el cierre no pinta las cifras de wfCifras');
+  assert.ok(/esc\(x\.v\)/.test(fin) && /esc\(x\.u\)/.test(fin) && /esc\(x\.l\)/.test(fin), '🔴 las cifras van sin esc()');
+  // CONTROL: la imagen para compartir conserva su ficha de volumen
+  assert.ok(/chips\.push\(\['Volumen'/.test(fin), 'CONTROL: la imagen para compartir perdió el volumen');
+  // con letra grande no caben cuatro en una fila: bajan a dos filas en vez de cortarse
+  const css = sinComentarios(rd('styles.css'));
+  assert.ok(/\.wf-statline\{[^}]*flex-wrap:wrap/.test(css), '🔴 la fila de cifras no baja de línea con letra grande');
+  assert.ok(/\.wf-cifra b\{[^}]*white-space:nowrap/.test(css), '🔴 «24.680 kg» se puede partir en dos renglones');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

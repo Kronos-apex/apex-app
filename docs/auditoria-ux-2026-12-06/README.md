@@ -34,5 +34,9 @@ cuenta regresiva y «Siguiente»; respuestas rápidas en Mensajes.
 - #1 ✅ v780 — «¿Otra cosa hoy?» bajo «Empezar» (con «Te quedó pendiente …» debajo si se corrió un día) abre una hoja con Recuperar · Pasar … a los … · Elegir otra rutina. En día de descanso la tarjeta del día corrido sigue igual.
 - #13 ✅ v781 — la píldora flotante se fue; en el cierre, la primera vez que le toca el turno, «Deja AVI en tu pantalla de inicio» (Instalar AVI · Ahora no), y para después la fila «Instalar AVI en tu celular» en Ajustes. Solo donde se puede instalar de verdad.
 
+**Lote 3** (el dueño lo vio dibujado el 11-dic y dijo «dale a todas»; maquetas en `.impeccable/auditoria-ux-2026-12-06/lote3/`):
+el volumen de vuelta en el cierre (lo pidieron las asesoradas; #9 lo había sacado) → #5 solo el ejercicio en curso abierto → #6 cómo respirar en una línea → #4 botones con palabras → #2 «¿Cómo te sientes?» al tocar Empezar → #7 plancha con un solo botón.
+- Volumen ✅ v785 — `wfCifras`: tiempo · series · volumen · kcal en una fila con su nombre (2 y 2 en teléfonos angostos).
+
 ## De paso
 - `scripts/smoke-run.mjs` falla porque sigue exigiendo `calcMacrosSugeridos`, borrada a propósito en v436. Es el script el que está viejo, no la app.

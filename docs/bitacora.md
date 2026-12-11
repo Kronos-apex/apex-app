@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-11 — v785: el volumen vuelve al cierre del entreno
+- Las asesoradas le preguntaron al dueño por el volumen, que ya no salía al terminar el entreno. Lo quitó v779 (lote 2 de la auditoría de UX) con una suposición mía escrita en la maqueta: «un número que casi nadie entiende». Era falsa. El dueño vio el antes y el después dibujados (lote 3, 11-dic) y dijo «dale a todas».
+- `wfCifras` (avi-core, pura) decide qué cifras salen (tiempo, series, volumen, kcal), su orden y cómo se escriben; lo que no se guardó no se pinta. En la pantalla van en una fila con el nombre debajo y el volumen en verde.
+- Medido en los datos (60 días, 359 sesiones): mediana 4.080 kg, p90 11.340, máximo 24.680. «1 h 23 min · 12 de 19 · 24.674 kg · 422» no cabe en los 308 px de un teléfono de 360: abajo de 340 px de fila quedan 2 arriba y 2 abajo (flex-basis «albatros»), no 3 y una sola. Visto en pantalla a 390, a 360 y a 360 con letra XL.
+- 💡 Por qué se fue sin que nadie lo notara: la imagen para compartir el entreno conservó el volumen, pero el día que sale «Semana completa» o un logro, v779 esconde ese botón y solo queda la imagen de la semana o del logro, que no lo llevan. Queda propuesto (sin hacer) que ese día también se pueda compartir el entreno.
+- QA: 7 sabotajes cazados por el test nuevo (sin volumen, pantalla sin `wfCifras`, sin `esc`, decimales, cifra inventada, fila sin `flex-wrap`, número partido). `_repro-cierre-contraste` actualizado a las cifras nuevas: peor 4,60:1, todos legibles. Sin entrada en AVI_NEWS: vuelve algo que ya estaba.
+- ⏳ PENDIENTE re-verificación (R4.1). NO publicado: espera el «publica» del dueño junto con v786-v790.
+
 ## 🔒 2026-12-10 — v784: cómo se cuentan las reps (por pierna) y escaladores en segundos
 - La pregunta abierta de v783, con el «dale» del dueño a la propuesta: por pierna / por brazo escrito junto al número, los alternados de core por lado, los giros en total con su mitad, escaladores a 30 s.
 - 💡 Cambiar la modalidad de un ejercicio que ya está en rutinas no se arregla en el catálogo: las rutinas guardan COPIAS sin `track` y sus `reps` dicen otra cosa (escaladores «20» son repeticiones). La regla va por id en `exTrack`/`holdSecsOf`, donde la leen todas las pantallas; el historial queda intacto porque cada sesión guardó su `track`.
