@@ -712,6 +712,29 @@ function _gmFilaPlegada(ei,ex,steps,modo){
     +`<span class="gmf-chev" aria-hidden="true">›</span>`;
   return b;
 }
+// v788 · lo que se puede hacer con el ejercicio, con PALABRAS: «Técnica» (guía y video), «Me duele» (el reporte
+// de dolor) y «Más» (la hoja: cambiarlo por otro, hacerlo antes o después; `ejMasOpciones`, avi-core).
+function gmAccionesHTML(ei,ex){
+  return `<div class="gm-ex-acc">`
+    +`<button type="button" class="gm-acc-btn" onclick="openExDetail('${ex.id}')">${_gmIco('help',16,'❓')}<span>Técnica</span></button>`
+    +`<button type="button" class="gm-acc-btn" onclick="gmReportPain(${ei})">${_gmIco('alert',16,'⚠️')}<span>Me duele</span></button>`
+    +`<button type="button" class="gm-acc-btn" aria-haspopup="dialog" onclick="gmEjMas(${ei})">${_gmIco('more',16,'⋯')}<span>Más</span></button>`
+    +`</div>`;
+}
+function gmEjMas(ei){
+  const ex=GM.exercises[ei], m=document.getElementById('m-ejmas'); if(!ex||!m) return;
+  document.getElementById('em-t').textContent=ex.name;
+  document.getElementById('em-list').innerHTML=ejMasOpciones(ei,GM.exercises.length).map(o=>
+    `<button type="button" class="oc-op" onclick="gmEjMasElegir(${ei},'${o.accion}')"><span class="oc-ic" aria-hidden="true">${_gmIco(o.ico,20,'')}</span>`
+    +`<span class="oc-tx"><span class="oc-tt">${esc(o.tt)}</span>${o.ts?`<span class="oc-ts">${esc(o.ts)}</span>`:''}</span></button>`).join('');
+  om('m-ejmas');
+}
+function gmEjMasElegir(ei,accion){
+  cm('m-ejmas');
+  if(accion==='cambiar') return todaySubstitute(ei);
+  if(accion==='antes') return gmMoveEx(ei,-1);
+  if(accion==='despues') return gmMoveEx(ei,1);
+}
 function gmAbrirEj(ei){ if(!GM.abiertos.includes(ei)) GM.abiertos.push(ei); _gmKeepAnchor('gm-ex-'+ei,gmRender); }
 function gmPlegarEj(ei){ GM.abiertos=GM.abiertos.filter(x=>x!==ei); _gmKeepAnchor('gm-ex-'+ei,gmRender); }
 // El paso siguiente. Si cae en OTRO bloque, el ejercicio que se terminó se pliega y el que sigue se abre: se
@@ -786,15 +809,9 @@ function gmRender(){
       <div class="gm-ex-tools">
         ${exAllDone?'<span style="color:var(--gt)">'+_gmIco('check',20,'✅')+'</span>':''}
         ${_v.manual?`<button type="button" class="gm-ex-plegar" onclick="gmPlegarEj(${ei})">Cerrar</button>`:''}
-        <button class="exinfo-btn" aria-label="Ver cómo se hace: guía y video" title="Ver cómo se hace" onclick="openExDetail('${ex.id}')">${_gmIco('help',15,'❓')}</button>
-        <div class="cex-reorder" onclick="event.stopPropagation()">
-          <button onclick="gmMoveEx(${ei},-1)" ${ei===0?'disabled':''} title="Subir" aria-label="Subir ejercicio">↑</button>
-          <button onclick="gmMoveEx(${ei},1)" ${ei===GM.exercises.length-1?'disabled':''} title="Bajar" aria-label="Bajar ejercicio">↓</button>
-          <button onclick="todaySubstitute(${ei})" title="Cambiar este ejercicio" aria-label="Cambiar ejercicio">${_gmIco('repeat',15,'🔄')}</button>
-          <button onclick="gmReportPain(${ei})" title="Reportar dolor con este ejercicio" aria-label="Reportar dolor">${_gmIco('alert',15,'⚠️')}</button>
-        </div>
       </div>`;
     card.appendChild(hdr);
+    card.insertAdjacentHTML('beforeend', gmAccionesHTML(ei,ex)); // v788
     card.insertAdjacentHTML('beforeend', gmRespiraHTML(ei,ex)); // v787
     // Chip de cuidado: este ejercicio tiene un reporte de dolor VIGENTE (14 días)
     const _pw=_painForEx(ex.id,ex);
@@ -2231,7 +2248,7 @@ function gmShowExTip(){
   tip.id = 'ex-first-tip';
   tip.innerHTML = `
     <div class="ex-tooltip-icon">👆</div>
-    <div>Toca el <strong>${_gmIco('help',13,'❓')}</strong> de un ejercicio para ver el <strong>video</strong>. Y debajo del nombre de cada uno va <strong>cómo respirar</strong>.</div>
+    <div>Toca <strong>Técnica</strong> en un ejercicio para ver su <strong>video</strong>. Y debajo del nombre de cada uno va <strong>cómo respirar</strong>.</div>
     <button class="ex-tooltip-close" onclick="dismissExTooltip()">×</button>`;
   body.insertBefore(tip, firstCard);
 }

@@ -2643,6 +2643,8 @@ const AVI_ICONS={
   utensils:'<path d="M7 3v7.5"/><path d="M4.4 3v3.8a2.6 2.6 0 0 0 5.2 0V3"/><path d="M7 13v8"/><path d="M17.5 3c-2 2.2-2.6 5.4-2.6 8.4h2.6"/><path d="M17.5 3v18"/>',
   pie:'<circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/>',
   arrowup:'<path d="M12 19.5V5"/><path d="M5.8 11.2L12 5l6.2 6.2"/>',
+  arrowdown:'<path d="M12 4.5V19"/><path d="M5.8 12.8L12 19l6.2-6.2"/>', // v788 · «Hacerlo después»
+  more:'<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>', // v788 · «Más»
   timer:'<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5v-4"/><path d="M10 2.5h4"/><path d="M12 2.5v2"/>',
   check:'<path d="M4.5 12.8l5 5L19.5 7"/>',
   play:'<path d="M8 5.6v12.8l10-6.4z"/>',

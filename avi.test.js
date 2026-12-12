@@ -30981,7 +30981,9 @@ test('🔴 v787 · cómo respirar va en una línea de la tarjeta, sin ventana al
   assert.ok(!/gmShowStartCard|closeStartCard|gm-start-card/.test(app), '🔴 volvió la ventana de respiración al empezar el ejercicio');
   // La línea va en la tarjeta abierta, justo bajo la cabecera.
   const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
-  assert.ok(/card\.appendChild\(hdr\);\s*card\.insertAdjacentHTML\('beforeend', gmRespiraHTML\(ei,ex\)\);/.test(gr), '🔴 la tarjeta del ejercicio no dice cómo respirar');
+  // (v788 puso «Técnica · Me duele · Más» entre la cabecera y esta línea: se mira el ORDEN, no que vayan pegadas.)
+  const _hdr = gr.indexOf('card.appendChild(hdr);'), _resp = gr.indexOf("card.insertAdjacentHTML('beforeend', gmRespiraHTML(ei,ex));"), _dolor = gr.indexOf('const _pw=_painForEx(');
+  assert.ok(_hdr > 0 && _resp > _hdr && _dolor > _resp, '🔴 la tarjeta del ejercicio no dice cómo respirar (bajo la cabecera, antes del aviso de dolor)');
   const fn = app.slice(app.indexOf('function gmRespiraHTML('), app.indexOf('function gmRespiraMas('));
   assert.ok(/<b>Respira:<\/b> <span class="gm-resp-s">\$\{esc\(bc\.s\)\}<\/span><span class="gm-resp-l">\$\{glossarize\(bc\.l\)\}<\/span>/.test(fn), '🔴 la línea corta o la explicación larga no están');
   assert.ok(/aria-expanded="false" onclick="gmRespiraMas\(\$\{ei\}\)">Más<\/button>/.test(fn), '🔴 falta «Más»');
@@ -30997,6 +30999,42 @@ test('🔴 v787 · cómo respirar va en una línea de la tarjeta, sin ventana al
     '🔴 la explicación larga se ve sin tocar «Más» (o no se ve al tocarlo)');
   // CONTROL: el descanso sigue recordando la respiración corta del siguiente ejercicio.
   assert.ok(/const bc=nextStep&&breathCue\(nextStep\.ex\); breEl\.innerHTML=bc\?\(_gmIco\('wind',12,'💨'\)\+' '\+esc\(bc\.s\)\)/.test(app));
+});
+test('🔴 v788 · los botones del ejercicio dicen qué hacen; mover y cambiar van en «Más»', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const { ejMasOpciones } = core;
+  const ac = (ei, n) => ejMasOpciones(ei, n).map(o => o.accion);
+  assert.deepStrictEqual(ac(0, 6), ['cambiar', 'despues'], '🔴 el primero ofrece «Hacerlo antes»');
+  assert.deepStrictEqual(ac(3, 6), ['cambiar', 'antes', 'despues']);
+  assert.deepStrictEqual(ac(5, 6), ['cambiar', 'antes'], '🔴 el último ofrece «Hacerlo después»');
+  assert.deepStrictEqual(ac(0, 1), ['cambiar'], '🔴 con un solo ejercicio no hay a dónde moverlo');
+  const o = ejMasOpciones(2, 6);
+  assert.deepStrictEqual(o.map(x => x.tt), ['Cambiar por otro ejercicio', 'Hacerlo antes', 'Hacerlo después']);
+  assert.strictEqual(o[0].ts, 'Si la máquina está ocupada o no la hay');
+  const app = sinComentarios(rd('app-6-extra.js'));
+  const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
+  // La tarjeta: tres botones con palabra, en vez de los cinco íconos sueltos.
+  assert.ok(!/cex-reorder|exinfo-btn/.test(gr), '🔴 volvieron los íconos sin texto a la tarjeta del ejercicio');
+  assert.ok(/card\.appendChild\(hdr\);\s*card\.insertAdjacentHTML\('beforeend', gmAccionesHTML\(ei,ex\)\);/.test(gr), '🔴 la tarjeta no trae «Técnica · Me duele · Más»');
+  const acc = app.slice(app.indexOf('function gmAccionesHTML('), app.indexOf('function gmEjMas('));
+  assert.ok(/onclick="openExDetail\('\$\{ex\.id\}'\)">[^`]*<span>Técnica<\/span>/.test(acc), '🔴 «Técnica» no abre la guía del ejercicio');
+  assert.ok(/onclick="gmReportPain\(\$\{ei\}\)">[^`]*<span>Me duele<\/span>/.test(acc), '🔴 «Me duele» no abre el reporte de dolor');
+  assert.ok(/aria-haspopup="dialog" onclick="gmEjMas\(\$\{ei\}\)">[^`]*<span>Más<\/span>/.test(acc), '🔴 falta «Más»');
+  // La hoja: las opciones salen de ejMasOpciones, con esc(), y cada una hace lo que dice.
+  const mas = app.slice(app.indexOf('function gmEjMas('), app.indexOf('function gmAbrirEj('));
+  assert.ok(/ejMasOpciones\(ei,GM\.exercises\.length\)/.test(mas) && /\$\{esc\(o\.tt\)\}/.test(mas) && /\$\{esc\(o\.ts\)\}/.test(mas) && /om\('m-ejmas'\)/.test(mas), '🔴 la hoja «Más» no sale del modelo o va sin esc()');
+  assert.ok(/document\.getElementById\('em-t'\)\.textContent=ex\.name;/.test(mas), '🔴 el nombre del ejercicio entra a la hoja sin textContent');
+  assert.ok(/if\(accion==='cambiar'\) return todaySubstitute\(ei\);/.test(mas) && /if\(accion==='antes'\) return gmMoveEx\(ei,-1\);/.test(mas)
+    && /if\(accion==='despues'\) return gmMoveEx\(ei,1\);/.test(mas), '🔴 una opción de «Más» hace otra cosa');
+  const html = rd('index.html');
+  assert.ok(/<div class="mdbg mdbg-sheet" id="m-ejmas">\s*<div class="md md-sheet" role="dialog" aria-modal="true" aria-labelledby="em-t">/.test(html), '🔴 la hoja «Más» no es una ventana con nombre');
+  const ico = rd('app-1-infra.js');
+  assert.ok(/\n  arrowdown:'/.test(ico) && /\n  more:'/.test(ico), '🔴 faltan los íconos de «Hacerlo después» o «Más»');
+  // El consejo del primer día ya no habla de un ícono sin nombre.
+  assert.ok(/Toca <strong>Técnica<\/strong> en un ejercicio para ver su <strong>video<\/strong>\./.test(app), '🔴 el consejo del primer día habla del ❓');
+  const css = rd('styles.css').replace(/\r/g, '');
+  assert.ok(/\.gm-acc-btn\{[^}]*min-height:40px/.test(css), '🔴 los botones del ejercicio quedaron chicos para el dedo');
 });
 // ══════════════════════════════════════════════════════
 // RESUMEN

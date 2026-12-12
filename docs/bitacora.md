@@ -4,6 +4,16 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-11 — v788: los botones del ejercicio dicen qué hacen; mover y cambiar van en «Más»
+- Lote 3 de la auditoría de UX, #7. La cabecera del ejercicio traía 5 íconos sin texto (❓ ↑ ↓ 🔄 ⚠️) de 26 a 36 px: nadie sabía cuál era cuál y el ↑ quedaba al lado del dedo cuando se buscaba el ⚠️.
+- Ahora, bajo el nombre: **Técnica · Me duele · Más** (`gmAccionesHTML`, botones de 40 px con palabra). «Más» abre una hoja con el nombre del ejercicio (`#m-ejmas`, `gmEjMas`) y solo lo que se puede hacer ahí (`ejMasOpciones`, avi-core, pura): «Cambiar por otro ejercicio» siempre; «Hacerlo antes» si no es el primero; «Hacerlo después» si no es el último. `gmEjMasElegir` cierra la hoja y llama a lo de siempre (`todaySubstitute`, `gmMoveEx`).
+- Íconos nuevos `arrowdown` y `more` en `AVI_ICONS`. El consejo del primer día dice «Toca Técnica…» en vez de hablar del ❓.
+- Borrado el CSS que se quedó sin dueño: `.cex-reorder*` y `.exinfo-btn*` (nadie los pinta). Quedan nombrados en dos scripts viejos de verificación de v261 (`scripts/_verify-timer.mjs`, `scripts/_verify-warm-collapse.html`) que no corre nadie (ni CI ni el hook).
+- El test de v787 miraba que la línea de respirar fuera PEGADA a la cabecera; v788 pone los botones en medio. Se cambió a mirar el ORDEN (cabecera → botones → respirar → aviso de dolor), que es lo que importa; no se aflojó.
+- Visto en oscuro, claro y 360 px con letra XL (los 3 botones bajan uno por línea, nada se sale). Probado en pantalla: «Hacerlo después» mueve el ejercicio; el último no ofrece «Hacerlo después». 9 sabotajes cazados.
+- Harnesses: `_guiado-suite` (S7, S19) y `_repro-saltos-entreno` mueven y cambian por `gmEjMas`.
+- ⏳ PENDIENTE re-verificación (R4.1). NO publicado: espera el «publica» del dueño.
+
 ## 🔒 2026-12-11 — v787: cómo respirar va en una línea, sin ventana al empezar cada ejercicio
 - Lote 3 de la auditoría de UX, #6. Al empezar cada ejercicio salía una ventana encima de todo con cómo respirar y había que tocar «Empezar» para seguir: un toque más por ejercicio, y tapaba la serie.
 - Ahora va en la tarjeta, bajo la cabecera: «Respira: {cue corto}. Más» (`gmRespiraHTML`); «Más» despliega ahí mismo la explicación completa con su glosario y cambia a «Menos» (`gmRespiraMas`, `aria-expanded`). Los textos son los mismos de `breathCue` (corto y largo).

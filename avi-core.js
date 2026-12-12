@@ -3188,6 +3188,18 @@ function guiadoLineaTexto(ex, modo, hechas, total) {
   return txt + ' · ' + mejor.r + ' ' + repsUnitOf(ex) + repsPorLadoTxt(ex);
 }
 
+// ── v788 · LA HOJA «MÁS» DE UN EJERCICIO DEL GUIADO ─────────────────────────────────────────────────────
+// Lo que se puede hacer con el ejercicio además de ver la técnica y decir que duele, que van con palabras en la
+// tarjeta. Antes eran cinco íconos sin texto (❓ ↑ ↓ 🔄 ⚠️) y un aviso para explicarlos (lote 3 de la auditoría
+// de UX, 11-dic). «Hacerlo antes» no va en el primero ni «Hacerlo después» en el último (eran flechas apagadas).
+function ejMasOpciones(ei, n) {
+  const i = parseInt(ei, 10), t = parseInt(n, 10) || 0;
+  const ops = [{ accion: 'cambiar', ico: 'repeat', tt: 'Cambiar por otro ejercicio', ts: 'Si la máquina está ocupada o no la hay' }];
+  if (i > 0) ops.push({ accion: 'antes', ico: 'arrowup', tt: 'Hacerlo antes', ts: '' });
+  if (i >= 0 && i < t - 1) ops.push({ accion: 'despues', ico: 'arrowdown', tt: 'Hacerlo después', ts: '' });
+  return ops;
+}
+
 // ── v780 · «¿OTRA COSA HOY?» (auditoría UX del 6-dic, hallazgo 1: carga cognitiva y similitud) ──
 // Bajo «Empezar» salían cuatro caminos (el enlace a otra rutina y la tarjeta del día que se corrió con «Entrenar
 // hoy», «Mover a hoy en mi plan» y «Hoy no»): dos botones de entrenar con rutinas distintas y tres colores. El dueño
@@ -15946,7 +15958,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, otraCosaModelo,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, ejMasOpciones, otraCosaModelo,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

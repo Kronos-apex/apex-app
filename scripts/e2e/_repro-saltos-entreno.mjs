@@ -204,7 +204,7 @@ try {
   const nombres0 = await ev(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name,#gm-body .gmf-nm')].map(e=>e.textContent))`);
   await ev(`window.__gmRenders=0`);
   const t1 = Date.now();
-  await ev(`(()=>{const c=document.getElementById('gm-ex-2');const bs=c.querySelectorAll('.cex-reorder button');if(bs[1])bs[1].click();return !!bs[1]})()`);
+  await ev(`(()=>{gmEjMas(2);const b=[...document.querySelectorAll('#em-list .oc-op')].find(x=>/después/.test(x.textContent));if(b)b.click();return !!b})()`); // v788 · «Más» → «Hacerlo después»
   await waitFor(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name,#gm-body .gmf-nm')].map(e=>e.textContent))!==${JSON.stringify(nombres0)}`, 5000);
   report.mover.latenciaMs = Date.now() - t1;
   const bTop1 = await anchorTop('gm-ex-2'), bSt1 = await scrollTop();
@@ -233,7 +233,7 @@ try {
   await ev(`window.__gmRenders=0`);
   const t2 = Date.now();
   // Los dos pasos que da la persona: 🔄 abre el selector, y elegir uno aplica el cambio.
-  await ev(`(()=>{const c=document.getElementById('gm-ex-1');const bs=c.querySelectorAll('.cex-reorder button');if(bs[2])bs[2].click();})()`);
+  await ev(`(()=>{gmEjMas(1);const b=[...document.querySelectorAll('#em-list .oc-op')].find(x=>/Cambiar/.test(x.textContent));if(b)b.click();})()`); // v788 · «Más» → «Cambiar»
   await sleep(400);
   await ev(`(()=>{const otro=DB.exercises.find(e=>exTrack(e)==='peso_reps'&&e.name!==${JSON.stringify(nom0)});if(otro)_applySubstitute(JSON.parse(JSON.stringify(otro)));})()`);
   await waitFor(`(()=>{const e=document.querySelector('#gm-ex-1 .gm-ex-name,#gm-ex-1 .gmf-nm');return e&&e.textContent!==${JSON.stringify(nom0)}})()`, 5000);

@@ -209,8 +209,8 @@ try {
   log('\n=== S7: reordenar ↑/↓ con serie hecha + dropset + log (P3) ===');
   await setR('Reorden Test', `({lib,byTrack})=>{const h=lib('e189');h.sets=2;h.hiit={work:2,rest:1};const p=lib('e17');p.sets=2;const c=byTrack('cardio')||lib('e17');return [h,p,c];}`);
   await sleep(600);
-  s = JSON.parse(await ev(`JSON.stringify({tools:document.querySelectorAll('#gm-body .cex-reorder').length})`));
-  check('S7 P3: botones reordenar/sustituir presentes en las tarjetas', s.tools >= 3, JSON.stringify(s));
+  s = JSON.parse(await ev(`JSON.stringify({tools:document.querySelectorAll('#gm-body .gm-ex-acc').length})`));
+  check('S7 P3: la tarjeta abierta trae «Técnica · Me duele · Más» (v788: mover y cambiar van en «Más»)', s.tools >= 1, JSON.stringify(s));
   await ev(`(()=>{setDone('rTest',1,0,true);localStorage.setItem('drop_rTest_1_0','1');localStorage.setItem('log_rTest_1_0_secs','45');gmMoveEx(1,1);})()`);
   await sleep(500);
   s = JSON.parse(await ev(`JSON.stringify({exAt2:(GM.exercises[2]||{}).name,d2:isDone('rTest',2,0),drop2:localStorage.getItem('drop_rTest_2_0'),secs2:localStorage.getItem('log_rTest_2_0_secs'),d1:isDone('rTest',1,0),steps:GM.steps.length,embedded:_gmIsEmbedded(),startCard:!!document.getElementById('gm-start-card')})`));
@@ -390,14 +390,14 @@ try {
   // (el chooser de ánimo convive con las tarjetas — NO se elige: pickMood ADAPTARÍA la rutina)
   s = JSON.parse(await ev(`JSON.stringify((()=>{
     const fs=document.documentElement.getAttribute('data-fs');
-    const btns=[...document.querySelectorAll('#gm-body .gm-ex-card .cex-reorder button')];
+    const btns=[...document.querySelectorAll('#gm-body .gm-ex-card .gm-acc-btn')];
     const vw=window.innerWidth;
     let worstRight=0, minLeft=1e9, offscreen=0, n=btns.length;
     btns.forEach(b=>{const r=b.getBoundingClientRect(); if(r.width>0){ worstRight=Math.max(worstRight,r.right); minLeft=Math.min(minLeft,r.left); if(r.right>vw+0.5||r.left<-0.5)offscreen++; }});
     return {fs,vw:Math.round(vw),n,worstRight:Math.round(worstRight),minLeft:Math.round(minLeft),offscreen};
   })())`));
   log('    medición xl -> ' + JSON.stringify(s));
-  check('S19: con letra xl los botones ↑↓🔄 están DENTRO de la pantalla', s.fs === 'xl' && s.n >= 6 && s.offscreen === 0 && s.worstRight <= s.vw + 1 && s.minLeft >= -1, JSON.stringify(s));
+  check('S19: con letra xl «Técnica · Me duele · Más» están DENTRO de la pantalla', s.fs === 'xl' && s.n >= 3 && s.offscreen === 0 && s.worstRight <= s.vw + 1 && s.minLeft >= -1, JSON.stringify(s));
   await ev(`setTextSize('normal')`);
   await clean();
 

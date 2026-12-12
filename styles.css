@@ -808,6 +808,13 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .oc-ts{font-size:12.5px;color:var(--t2);line-height:1.4}
 .oc-ch{flex:0 0 auto;color:var(--t3);font-size:22px;line-height:1}
 @media (prefers-reduced-motion:reduce){.md.md-sheet{animation:none}}
+/* v788 · la hoja «Más» de un ejercicio (#m-ejmas): el nombre arriba, en verde, y las opciones de .oc-op */
+.em-t{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gt);margin:0 0 6px}
+/* v788 · las acciones del ejercicio con palabras (antes cinco íconos sin texto) */
+.gm-ex-acc{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.gm-acc-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--br2);background:transparent;color:var(--t1);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gm-acc-btn .avic{color:var(--t2);flex-shrink:0}
+.gm-acc-btn:active{background:var(--bg)}
 .md{background:var(--w);border-radius:18px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--sh2);animation:mIn .2s ease}
 .mdlg{max-width:660px}
 @keyframes mIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
@@ -1318,13 +1325,6 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .cex-thumb{position:relative;width:50px;height:50px;border-radius:12px;overflow:hidden;flex-shrink:0;border:1px solid var(--br2);background:#000}
 .cex-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .cex-thumb-badge{position:absolute;left:3px;top:3px;min-width:17px;height:17px;padding:0 4px;border-radius:6px;background:rgba(6,18,11,.78);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
-.cex-reorder{display:flex;align-items:center;gap:3px;flex-shrink:0}
-.cex-reorder button{position:relative;width:26px;height:26px;border-radius:7px;border:1px solid var(--br2);background:var(--bg);color:var(--t1);cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;transition:border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out)}
-/* Área táctil ~44px de alto sin agrandar el botón ni descuadrar la fila (letra grande, v261).
-   Solo se expande en vertical: el gap entre ↑↓🔄 es horizontal, así no se solapan las zonas. */
-.cex-reorder button::after{content:'';position:absolute;inset:-9px 0}
-.cex-reorder button:hover:not(:disabled){border-color:var(--g2);color:var(--gt)}
-.cex-reorder button:disabled{opacity:.28;cursor:default}
 
 /* Set rows inside block */
 .set-log-head{display:grid;grid-template-columns:28px 1fr 1fr 32px;gap:8px;padding:7px 14px 4px;align-items:center}
@@ -1428,8 +1428,6 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .wlog-delta{font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;background:var(--surface);color:var(--t2);box-shadow:inset 0 0 0 1px var(--br)}
 .wlog-add{display:flex;gap:8px;padding:10px 0 4px}
 
-.exinfo-btn{background:none;border:1.5px solid var(--br2);border-radius:50%;width:36px;height:36px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;line-height:1;transition:border-color .15s,background .15s}
-.exinfo-btn:hover{background:var(--g);border-color:var(--g);color:white}
 /* ── Exercise Detail Bottom Sheet ── */
 .exdetail-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:none;align-items:flex-end;backdrop-filter:blur(3px)}
 .exdetail-bg.on{display:flex}
