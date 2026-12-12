@@ -1919,6 +1919,12 @@ const EX_IMG_IDS=new Set(Object.values(EX_IMG_NAME));
 // lleva la de INICIO, la única que hizo el bot y la que él aprobó. e234 y e238 vuelven rehechas (v764 las sacó: muñecas y máquina);
 // e236 y e345 son las de la tanda del 5-dic («prensa horizontal y vertical buenas»). Las 8 reciben su primera foto.
 ['e234','e238','e239','e236','e345','e232','e352','e355'].forEach(id=>EX_IMG_IDS.add(id));
+// v797 · 7 ejercicios con foto (12-dic, el dueño revisó la tanda hecha con ElevenLabs + OpenAI sobre referencias de internet:
+// «la única buena es elevaciones laterales» en la prueba y, en la tanda, «imagen 1 … todas buenas … 2 y 3 buenas 1 y 4 malas»).
+// La del FINAL, 720×720. e321 vuelve (v764 la sacó: otro ejercicio); e287, e344 y e346 se rehicieron tras el no del 5-dic.
+// Fuera por su veredicto: e271 (agarra con las dos manos), e279 (patada de tríceps) y e297, el jalón supino, otra vez
+// («no tiene lógica esa imagen»: la máquina no se arma como una de verdad). Lleva 5 intentos fallidos.
+['e321','e287','e344','e346','e288','e356','e343'].forEach(id=>EX_IMG_IDS.add(id));
 // Nota del coach: cue profesional corto por ejercicio (lo ve el asesorado en el detalle).
 // Se resuelve por id al renderizar (como las imágenes) — sin tocar los datos guardados.
 // Lote 1 (2026-06-07): ejercicios con foto nueva + compuestos base. Rollout al resto pendiente.

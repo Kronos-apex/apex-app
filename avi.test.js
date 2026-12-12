@@ -29365,8 +29365,8 @@ test('🔴 v764 · las fotos que el dueño aprobó del LOTE-13 están registrada
     assert.deepStrictEqual(medida(path.join(__dirname, 'media', 'exercises', id + '.jpg')), [720, 720], '🔴 ' + id + '.jpg no es 720×720');
   });
   // Rechazadas por el dueño el 29-nov: ni registradas ni con archivo (un archivo sin registrar es la puerta a que alguien la suba sin mirar).
-  // v775: e234 y e238 volvieron REHECHAS y el dueño las aprobó el 5-dic; las otras dos siguen fuera.
-  ['e321', 'e297'].forEach(id => {
+  // v775: e234 y e238 volvieron REHECHAS y el dueño las aprobó el 5-dic. v797: e321 también (12-dic); e297 sigue fuera.
+  ['e297'].forEach(id => {
     assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra');
     assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' que el dueño rechazó');
   });
@@ -30198,8 +30198,8 @@ test('🔴 v775 · las 8 fotos aprobadas del LOTE-13 están registradas en EX_IM
     while (o < b.length - 9) { if (b[o] !== 0xFF) { o++; continue; } const m = b[o + 1]; if (m >= 0xC0 && m <= 0xC3) { h = b.readUInt16BE(o + 5); w = b.readUInt16BE(o + 7); break; } o += 2 + b.readUInt16BE(o + 2); }
     assert.deepStrictEqual([w, h], [720, 720], '🔴 ' + id + '.jpg no es 720×720 (una foto de 2048 se bajaría entera)');
   });
-  // Las que él rechazó el 5 y el 6-dic NO entran.
-  ['e321', 'e297', 'e260', 'e252', 'e344', 'e348', 'e346', 'e287'].forEach(id => assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra'));
+  // Las que él rechazó el 5 y el 6-dic NO entran. v797: e321, e344, e346 y e287 volvieron rehechas y aprobadas (12-dic).
+  ['e297', 'e260', 'e252', 'e348'].forEach(id => assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra'));
 });
 
 
@@ -31300,6 +31300,33 @@ test('v796 · sin centrados a mano en los botones: lo hace `.btn` (los 14 que so
     .filter(m => /justify-content:center/.test(m[2]) && /(\.btn|\.bfull|\.pr-foto-btn)\b/.test(m[1]) && !/^\s*\.btn\s*$/.test(m[1].split('\n').pop()))
     .map(m => m[1].trim().split('\n').pop());
   assert.deepStrictEqual(reglas, [], '🔴 una regla de botón repite el centrado que ya pone `.btn`');
+});
+
+// ══════════════════════════════════════════════════════
+// v797 · 7 FOTOS DE EJERCICIO APROBADAS POR EL DUEÑO (TANDA ELEVENLABS + OPENAI)
+// ══════════════════════════════════════════════════════
+// El dueño, 12-dic-2026: «la única buena es elevaciones laterales» (prueba) y, de la tanda de 8, «imagen 1 … todas
+// buenas … 2 y 3 buenas 1 y 4 malas». Entran 7 (la del FINAL, 720×720, liviana); las 2 malas y el jalón supino
+// («JALÓN HORRIBLE, no tiene lógica esa imagen»), no.
+test('🔴 v797 · las 7 fotos aprobadas el 12-dic están registradas y son JPEG 720×720 livianos; las rechazadas no entran', () => {
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
+  const registrados = new Set();
+  src.split(/\r?\n/).filter(l => /^\['e\d+'/.test(l) && /EX_IMG_IDS\.add/.test(l)).forEach(l => (l.match(/e\d+/g) || []).forEach(id => registrados.add(id)));
+  const aprobadas = ['e321', 'e287', 'e344', 'e346', 'e288', 'e356', 'e343'];
+  aprobadas.forEach(id => {
+    assert.ok(registrados.has(id), '🔴 ' + id + ' tiene foto aprobada pero no está en EX_IMG_IDS: la app no la muestra');
+    const b = fs.readFileSync(path.join(__dirname, 'media', 'exercises', id + '.jpg'));
+    assert.ok(b.length > 10000 && b.length < 120000 && b[0] === 0xFF && b[1] === 0xD8, '🔴 ' + id + '.jpg no es un JPEG con cuerpo y liviano');
+    let o = 2, w = 0, h = 0;
+    while (o < b.length - 9) { if (b[o] !== 0xFF) { o++; continue; } const m = b[o + 1]; if (m >= 0xC0 && m <= 0xC3) { h = b.readUInt16BE(o + 5); w = b.readUInt16BE(o + 7); break; } o += 2 + b.readUInt16BE(o + 2); }
+    assert.deepStrictEqual([w, h], [720, 720], '🔴 ' + id + '.jpg no es 720×720');
+  });
+  // Rechazadas el 12-dic: e271 (agarra con las dos manos), e279 y e297 (el jalón supino): ni registradas ni con archivo.
+  ['e271', 'e279', 'e297'].forEach(id => {
+    assert.ok(!registrados.has(id), '🔴 ' + id + ' no está aprobada por el dueño: no entra');
+    assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' sin aprobar');
+  });
 });
 // ══════════════════════════════════════════════════════
 // RESUMEN

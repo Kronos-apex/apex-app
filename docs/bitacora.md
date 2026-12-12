@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v797: 7 fotos de ejercicio hechas con ElevenLabs
+- Pedido del PO («necesito que uses los bots, estoy pagando Gemini y ElevenLabs y no los estamos usando»). Los créditos de ElevenLabs se reinician el 24-dic; estaban casi sin usar. Las 20 candidatas de Gemini: «la mayoría están mal» → descartadas.
+- Prueba de 8 fotos (Gemini Pro contra gpt-image-2.5 de OpenAI, ambos en ElevenLabs): eligió OpenAI. La receta: referencia de internet con inicio y final del mismo ángulo (mejor si es ilustración limpia) + la foto del modelo «AVI», cuadrada 1:1. Para una máquina, una TERCERA referencia con la máquina real ayudó al aspecto pero no a la lógica: el jalón supino salió con una máquina que no se arma como una de verdad (5.º intento fallido de e297).
+- Tanda de 8 ejercicios: 6 aprobados + la elevación de la prueba = 7 en la app. Rechazados: e271, e279, e297. Mis dudas sobre e287 y e288 (manijas, anclaje de la banda) no coincidieron con su veredicto: él las aprobó.
+- Créditos: ≈13.900 en el día (26.428 de 154.414 usados); la promo del 50 % rinde menos de lo que calculé.
+
 ## 🔒 2026-12-12 — v796: fuera los centrados a mano que sobraban
 - Pedido del PO («quita los centrados a mano que quedaron sobrando»). 14 declaraciones `justify-content:center` sobre botones `.btn` repetían lo que `.btn` hace desde v795: 9 en línea y 5 reglas de la hoja. Se quitó SOLO esa declaración (el `display:inline-flex;align-items:center` en línea de app-3 se queda: ya sobraba antes y no se pidió).
 - Diferencia real: donde estaba a mano, ahora rige `safe center` (si el texto no cabe, al inicio). Ninguno de esos botones se desborda (íconos de 36 px, «+» de 48 px, «Pedir», «+ Venta»): medido, desvío 0 px.
