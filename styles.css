@@ -524,7 +524,8 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 #s-coach .ptitle{font-size:21px;letter-spacing:-.4px}
 
 /* ── BUTTONS ── */
-.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;min-width:36px;padding:8px 14px;border-radius:var(--rsm);font-family:inherit;font-size:var(--fs-base);font-weight:600;cursor:pointer;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out);border:1.5px solid transparent;white-space:nowrap}
+/* v795 · centrado por defecto: con width:100% el texto se iba a la izquierda (37 botones; 12 ya lo centraban a mano). «safe»: si no cabe, se alinea al inicio como antes, sin cortarse por los dos lados. */
+.btn{display:inline-flex;align-items:center;justify-content:center;justify-content:safe center;gap:6px;min-height:36px;min-width:36px;padding:8px 14px;border-radius:var(--rsm);font-family:inherit;font-size:var(--fs-base);font-weight:600;cursor:pointer;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),transform var(--dur-fast) var(--ease-out);border:1.5px solid transparent;white-space:nowrap}
 .btn:active{transform:scale(.97)}
 .bp{background:var(--g);color:white;border-color:var(--g)}.bp:hover{background:var(--g2)}
 .bg{background:transparent;color:var(--t2);border-color:var(--br2)}.bg:hover{background:var(--bg);color:var(--t1)}

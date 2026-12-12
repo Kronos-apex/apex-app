@@ -31257,6 +31257,33 @@ test('🔴 v794 · la tilde de «3 DÍAS» ya no toca «SEMANA COMPLETA» y «¡
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
   assert.ok(/\.bfull\{[^}]*justify-content:center/.test(css), '🔴 .bfull dejó de centrar');
 });
+
+test('🔴 v795 · todo botón a lo ancho centra su texto (eran 37 pegados a la izquierda; 12 se centraban a mano)', () => {
+  const fs = require('fs'), path = require('path');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  const btn = (css.match(/\n\.btn\{([^}]*)\}/) || [])[1] || '';
+  assert.ok(btn, 'no se encontró la regla .btn');
+  // El orden importa: primero `center` (para el navegador que no conoce `safe`, que descarta esa línea) y
+  // después `safe center` (si el texto no cabe, se alinea al inicio en vez de cortarse por los dos lados).
+  const i = btn.indexOf('justify-content:center;'), j = btn.indexOf('justify-content:safe center');
+  assert.ok(i >= 0, '🔴 .btn ya no centra: «Agrandar texto», «Entendido», «Compartir este entreno»… vuelven a la izquierda');
+  assert.ok(j > i, '🔴 falta «safe center» o va antes del respaldo: un texto largo se cortaría por los dos lados');
+  // Ninguna regla de UNA clase anterior a .btn que ponga su propio justify-content y comparta botón con .btn
+  // (con la misma especificidad, .btn la pisaría ahora). Hoy no hay ninguna: si alguien la agrega, que se entere aquí.
+  const antes = css.slice(0, css.indexOf('\n.btn{'));
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const js = ['app-1-infra.js', 'app-2-login.js', 'app-3-coach.js', 'app-4-entreno.js', 'app-5-salud.js', 'app-6-extra.js', 'app-7-community.js']
+    .map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+  const co = new Set();
+  for (const m of (html + js).matchAll(/class=\\?["']([^"']*)["']/g)) { const cl = m[1].split(/\s+/); if (cl.includes('btn')) cl.forEach(c => /^[\w-]+$/.test(c) && c !== 'btn' && co.add(c)); }
+  const pisadas = [...co].filter(c => new RegExp('(^|[\\n,}])\\s*\\.' + c + '(:[\\w-]+)?\\s*\\{[^}]*justify-content').test(antes));
+  assert.deepStrictEqual(pisadas, [], `🔴 .btn pisaría la alineación propia de: ${pisadas.join(', ')}`);
+  // Los tres de index.html que el PO pidió, sin un estilo propio que les devuelva la izquierda.
+  for (const on of ['fsIntroApply()', 'fsIntroDismiss()', "cm('m-nutri-info')"]) {
+    const b = (html.match(new RegExp('<button class="btn[^"]*"[^>]*' + on.replace(/[()']/g, '\\$&') + '[^>]*>')) || [''])[0];
+    assert.ok(b && !/justify-content:(flex-)?start|text-align:left/.test(b), `🔴 el botón de ${on} no está o se alinea a la izquierda`);
+  }
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

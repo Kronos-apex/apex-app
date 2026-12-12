@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v795: todo botón a lo ancho centra su texto
+- Pedido del PO («arregla también los otros 3 botones»). Al buscar, no eran 3 sino 37 (index.html y el HTML que arma el JS) y 12 más ya lo arreglaban a mano con `justify-content:center` en línea o en una regla propia: la causa es `.btn` (inline-flex sin `justify-content`), así que el arreglo va ahí y cubre la clase entera.
+- `justify-content:center;justify-content:safe center`: el navegador viejo descarta la segunda y centra; el nuevo, si el texto no cabe (`.btn` es `nowrap`), lo deja al inicio como hasta hoy en vez de cortarlo por los dos lados (medido: un botón de 120 px con texto largo queda igual que antes).
+- Riesgo revisado: una regla de una sola clase ANTES de `.btn` que fije su propio `justify-content` quedaría pisada. Hoy no hay ninguna (solo `.bfull` y `.pr-foto-btn`, las dos después); el test lo afirma con las clases que de verdad acompañan a `btn`.
+- Los centrados a mano quedan como están (no estorban; quitarlos es otra limpieza).
+
 ## 🔒 2026-12-12 — v794: la tilde de «3 DÍAS» ya no toca «SEMANA COMPLETA» y «¡Listo, entendido!» va centrado
 - Pedido del PO («arregla esos dos detalles»), los dos del radar de v793. Venían de antes.
 - Imagen: el hueco entre el rótulo y el titular estaba medido para mayúsculas lisas; la tilde de la fuente display sube ~36 px y se montaba sobre «COMPLETA» (7 px sin foto, 1 px con foto). `_gxAcento(x,t)` = `actualBoundingBoxAscent` del titular menos el de «H» (0 si el navegador no lo mide). Sin foto bajan titular y subtítulo (hay sitio hasta la raya en 1600); con foto sube el rótulo, porque abajo el pie ya va al límite de lo que WhatsApp muestra. Los `+_gy` siguen siendo 5 (candado v660).
