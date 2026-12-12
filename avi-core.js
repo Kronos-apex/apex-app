@@ -3135,6 +3135,59 @@ function wfCifras(durationSec, done, total, kcal, vol) {
   return out;
 }
 
+// ── v786 · EL GUIADO DEJA ABIERTO SOLO EL EJERCICIO EN EL QUE VAS ─────────────────────────────────────
+// Lote 3 de la auditoría de UX (el dueño lo vio dibujado el 11-dic: «dale a todas»). Con todo abierto el
+// entreno medía 7,2 pantallas de alto (tarjetas de 762/664/473/582/480/480 px) y los ejercicios hechos
+// ocupaban lo mismo que el que se está haciendo. Queda abierto el del paso en curso, y su pareja si es
+// biserie (se hacen intercalados); los demás van en una línea que se abre al tocarla. Mide 4 pantallas.
+// series: [{hechas, total}] por ejercicio, en el orden de la rutina. actual: el ejercicio del paso en curso
+// (-1 si no queda ninguno). pareja: su pareja de biserie (-1 si no tiene). abiertos: los que la persona abrió
+// tocándolos. Devuelve, por ejercicio, {modo: 'abierto' | 'hecho' | 'sigue', enCurso, manual, rotulo}.
+// `rotulo` marca la primera línea de «Lo que sigue» DESPUÉS del ejercicio en curso; las series que se
+// quedaron sin marcar más arriba van como «2 de 4 series», sin rótulo.
+function guiadoPlegado(series, actual, pareja, abiertos) {
+  const lista = Array.isArray(series) ? series : [];
+  const a = Number.isInteger(actual) ? actual : -1;
+  const p = (a >= 0 && Number.isInteger(pareja)) ? pareja : -1;
+  const man = new Set((abiertos || []).map(Number));
+  const tope = Math.max(a, p);
+  let rotulo = false;
+  return lista.map((s, ei) => {
+    const t = Math.max(0, parseInt(s && s.total, 10) || 0);
+    const h = Math.min(t, Math.max(0, parseInt(s && s.hechas, 10) || 0));
+    const enCurso = a >= 0 && (ei === a || ei === p);
+    const manual = !enCurso && man.has(ei);
+    const modo = (enCurso || manual) ? 'abierto' : ((t > 0 && h >= t) ? 'hecho' : 'sigue');
+    const r = !rotulo && a >= 0 && ei > tope && modo === 'sigue';
+    if (r) rotulo = true;
+    return { modo, enCurso, manual, rotulo: r };
+  });
+}
+
+// Lo que dice la línea de un ejercicio plegado. Hecho: «4 series · 42,5 kg × 8» (la serie más pesada de hoy,
+// y a igual peso la de más reps; el número es el de la casilla, como lo escribió). A medias: «2 de 4 series».
+// Sin empezar: la dosis de la rutina, la misma del héroe (`exDoseShort`: «3 × 12 por pierna», «20 min»).
+// hechas: las series marcadas hoy, [{kg, reps, secs, min}] tal como se anotaron.
+function guiadoLineaTexto(ex, modo, hechas, total) {
+  const hs = Array.isArray(hechas) ? hechas : [];
+  const n = hs.length, t = Math.max(0, parseInt(total, 10) || 0);
+  if (modo !== 'hecho') return (n > 0 && t > 0) ? `${n} de ${t} series` : exDoseShort(ex);
+  const tr = exTrack(ex || {});
+  const num = v => parseFloat(String(v == null ? '' : v).replace(',', '.')) || 0;
+  if (tr === 'cardio') { const m = Math.max(0, ...hs.map(x => num(x && x.min))); return m > 0 ? _kgTxt(m) + ' min' : 'Hecho'; }
+  if (tr === 'hiit') return n + (n === 1 ? ' ronda' : ' rondas');
+  const txt = n + (n === 1 ? ' serie' : ' series');
+  if (tr === 'tiempo') { const s = Math.max(0, ...hs.map(x => Math.round(num(x && x.secs)))); return s > 0 ? txt + ' · ' + s + ' s' : txt; }
+  let mejor = null;
+  for (const x of hs) {
+    const kg = tr === 'peso_reps' ? num(x && x.kg) : 0, r = Math.round(num(x && x.reps));
+    if (!mejor || kg > mejor.kg || (kg === mejor.kg && r > mejor.r)) mejor = { kg, r };
+  }
+  if (!mejor || (!mejor.kg && !mejor.r)) return txt;
+  if (mejor.kg > 0) return txt + ' · ' + _kgTxt(mejor.kg) + ' kg' + (mejor.r ? ' × ' + mejor.r : '');
+  return txt + ' · ' + mejor.r + ' ' + repsUnitOf(ex) + repsPorLadoTxt(ex);
+}
+
 // ── v780 · «¿OTRA COSA HOY?» (auditoría UX del 6-dic, hallazgo 1: carga cognitiva y similitud) ──
 // Bajo «Empezar» salían cuatro caminos (el enlace a otra rutina y la tarjeta del día que se corrió con «Entrenar
 // hoy», «Mover a hoy en mi plan» y «Hoy no»): dos botones de entrenar con rutinas distintas y tres colores. El dueño
@@ -15893,7 +15946,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, otraCosaModelo,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, otraCosaModelo,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

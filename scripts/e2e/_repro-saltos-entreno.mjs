@@ -78,7 +78,7 @@ async function setR() {
     const g=document.getElementById('guided-mode');
     return JSON.stringify({today, n:peso.length, nombres:peso.map(e=>e.name),
       embedded:g.classList.contains('gm-embedded')&&!g.classList.contains('hidden'),
-      cards:document.querySelectorAll('#gm-body .gm-ex-card').length});
+      cards:document.querySelectorAll('#gm-body .gm-ex-card,#gm-body .gm-ex-fila').length});
   }catch(e){return JSON.stringify({err:String(e&&e.stack||e)});}})()`);
 }
 
@@ -201,11 +201,11 @@ try {
   await ev(`(()=>{const b=document.querySelector('#s-client .cnbody');const c=document.getElementById('gm-ex-2');if(b&&c){b.style.scrollBehavior='auto';b.scrollTop=b.scrollTop+c.getBoundingClientRect().top-120;}})()`);
   await sleep(400);
   const bSt0 = await scrollTop(), bTop0 = await anchorTop('gm-ex-2');
-  const nombres0 = await ev(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name')].map(e=>e.textContent))`);
+  const nombres0 = await ev(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name,#gm-body .gmf-nm')].map(e=>e.textContent))`);
   await ev(`window.__gmRenders=0`);
   const t1 = Date.now();
   await ev(`(()=>{const c=document.getElementById('gm-ex-2');const bs=c.querySelectorAll('.cex-reorder button');if(bs[1])bs[1].click();return !!bs[1]})()`);
-  await waitFor(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name')].map(e=>e.textContent))!==${JSON.stringify(nombres0)}`, 5000);
+  await waitFor(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name,#gm-body .gmf-nm')].map(e=>e.textContent))!==${JSON.stringify(nombres0)}`, 5000);
   report.mover.latenciaMs = Date.now() - t1;
   const bTop1 = await anchorTop('gm-ex-2'), bSt1 = await scrollTop();
   report.mover.renders = await ev(`window.__gmRenders`);
@@ -215,7 +215,7 @@ try {
   report.mover.anclaTop = [bTop0, bTop1, bTop2];
   report.mover.saltoPx = (bTop1 == null || bTop0 == null) ? null : Math.abs(bTop1 - bTop0);
   report.mover.saltoPxDiferido = (bTop2 == null || bTop0 == null) ? null : Math.abs(bTop2 - bTop0);
-  report.mover.ordenCambio = (await ev(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name')].map(e=>e.textContent))`)) !== nombres0;
+  report.mover.ordenCambio = (await ev(`JSON.stringify([...document.querySelectorAll('#gm-body .gm-ex-name,#gm-body .gmf-nm')].map(e=>e.textContent))`)) !== nombres0;
   log(`  ancla(top): ${bTop0} -> ${bTop1} -> ${bTop2}   scrollTop: ${bSt0} -> ${bSt1} -> ${bSt2}`);
   check('B · el orden cambio de verdad', report.mover.ordenCambio);
   check('B · la lista NO salta al bajar un ejercicio (<=8px)', report.mover.saltoPx != null && report.mover.saltoPx <= 8, `salto ${report.mover.saltoPx}px`);
@@ -229,14 +229,14 @@ try {
   await ev(`(()=>{const b=document.querySelector('#s-client .cnbody');const c=document.getElementById('gm-ex-1');if(b&&c){b.style.scrollBehavior='auto';b.scrollTop=b.scrollTop+c.getBoundingClientRect().top-120;}})()`);
   await sleep(400);
   const cTop0b = await anchorTop('gm-ex-1');
-  const nom0 = await ev(`(()=>{const e=document.querySelector('#gm-ex-1 .gm-ex-name');return e?e.textContent:null})()`);
+  const nom0 = await ev(`(()=>{const e=document.querySelector('#gm-ex-1 .gm-ex-name,#gm-ex-1 .gmf-nm');return e?e.textContent:null})()`);
   await ev(`window.__gmRenders=0`);
   const t2 = Date.now();
   // Los dos pasos que da la persona: 🔄 abre el selector, y elegir uno aplica el cambio.
   await ev(`(()=>{const c=document.getElementById('gm-ex-1');const bs=c.querySelectorAll('.cex-reorder button');if(bs[2])bs[2].click();})()`);
   await sleep(400);
   await ev(`(()=>{const otro=DB.exercises.find(e=>exTrack(e)==='peso_reps'&&e.name!==${JSON.stringify(nom0)});if(otro)_applySubstitute(JSON.parse(JSON.stringify(otro)));})()`);
-  await waitFor(`(()=>{const e=document.querySelector('#gm-ex-1 .gm-ex-name');return e&&e.textContent!==${JSON.stringify(nom0)}})()`, 5000);
+  await waitFor(`(()=>{const e=document.querySelector('#gm-ex-1 .gm-ex-name,#gm-ex-1 .gmf-nm');return e&&e.textContent!==${JSON.stringify(nom0)}})()`, 5000);
   const latC = Date.now() - t2;
   const cTop1b = await anchorTop('gm-ex-1');
   const rendC = await ev(`window.__gmRenders`);

@@ -4,6 +4,15 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-11 — v786: el guiado deja abierto solo el ejercicio en el que vas
+- Lote 3 de la auditoría de UX, #5 (el dueño lo vio dibujado: «dale a todas»). Con todo abierto, el entreno medía 7,2 pantallas (tarjetas de 762/664/473/582/480/480 px) y los ejercicios hechos ocupaban lo mismo que el que se está haciendo.
+- `guiadoPlegado` (avi-core, pura) decide qué va abierto: el del paso en curso y su pareja de biserie (se hacen intercalados); lo demás va en una línea de 60 px. Hecho: ✓ y «4 series · 42,5 kg × 8» (la serie más pesada, el número de la casilla; `guiadoLineaTexto`). A medias: «2 de 4 series». Sin empezar: la dosis de la rutina (`exDoseShort`). «Lo que sigue» rotula las líneas después del que vas.
+- Tocar una línea la abre (`gmAbrirEj`, anclada: no se mueve la pantalla) y trae «Cerrar». Lo abierto a mano se cierra solo al cambiar de bloque, y al mover ejercicios (los índices cambian).
+- 💡 La serie que termina un ejercicio solo movía marcas en el DOM (`active-set`) y el siguiente quedaba plegado: los dos caminos de «serie hecha» (`gmActionBtn`, `gmToggleSet`) pasan por `_gmPasoSiguiente`, que repinta cuando cambia el bloque.
+- Medido en pantalla con la rutina de Mariana: 2,3 pantallas con el primer ejercicio hecho (antes 7,2 con todo abierto). Visto en oscuro, claro y 360 px con letra XL (nada se sale). 12 sabotajes cazados por el test nuevo.
+- Harnesses: `_repro-saltos-entreno` y `_guiado-suite` cuentan y leen nombres también en las líneas plegadas (`.gm-ex-fila`, `.gmf-nm`).
+- ⏳ PENDIENTE re-verificación (R4.1). NO publicado: espera el «publica» del dueño.
+
 ## 🔒 2026-12-11 — v785: el volumen vuelve al cierre del entreno
 - Las asesoradas le preguntaron al dueño por el volumen, que ya no salía al terminar el entreno. Lo quitó v779 (lote 2 de la auditoría de UX) con una suposición mía escrita en la maqueta: «un número que casi nadie entiende». Era falsa. El dueño vio el antes y el después dibujados (lote 3, 11-dic) y dijo «dale a todas».
 - `wfCifras` (avi-core, pura) decide qué cifras salen (tiempo, series, volumen, kcal), su orden y cómo se escriben; lo que no se guardó no se pinta. En la pantalla van en una fila con el nombre debajo y el volumen en verde.

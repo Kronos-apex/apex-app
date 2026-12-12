@@ -30923,6 +30923,56 @@ test('🔴 v785 · el cierre vuelve a decir el volumen, con su nombre, junto al 
   assert.ok(/\.wf-cifra b\{[^}]*white-space:nowrap/.test(css), '🔴 «24.680 kg» se puede partir en dos renglones');
 });
 
+test('🔴 v786 · el guiado deja abierto solo el ejercicio en el que vas', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const { guiadoPlegado, guiadoLineaTexto, exDoseShort } = core;
+  const S = (...p) => p.map(([h, t]) => ({ hechas: h, total: t }));
+  // Seis ejercicios: el primero hecho, vas en el segundo.
+  let v = guiadoPlegado(S([4, 4], [1, 4], [0, 3], [0, 3], [0, 3], [0, 3]), 1, -1, []);
+  assert.deepStrictEqual(v.map(x => x.modo), ['hecho', 'abierto', 'sigue', 'sigue', 'sigue', 'sigue'], '🔴 no quedó abierto SOLO el que vas');
+  assert.deepStrictEqual(v.map(x => x.rotulo), [false, false, true, false, false, false], '🔴 «Lo que sigue» no va justo después del que vas');
+  assert.ok(v[1].enCurso && !v[1].manual);
+  // Biserie: vas en el 3 y su pareja es el 4 → los dos abiertos; el rótulo, después de la pareja.
+  v = guiadoPlegado(S([4, 4], [4, 4], [1, 3], [1, 3], [0, 3], [0, 3]), 2, 3, []);
+  assert.deepStrictEqual(v.map(x => x.modo), ['hecho', 'hecho', 'abierto', 'abierto', 'sigue', 'sigue'], '🔴 la pareja de la biserie quedó plegada');
+  assert.strictEqual(v.findIndex(x => x.rotulo), 4);
+  // Lo que se abrió a mano queda abierto y lleva «Cerrar» (manual).
+  v = guiadoPlegado(S([4, 4], [1, 4], [0, 3], [0, 3], [0, 3], [0, 3]), 1, -1, [4, 0]);
+  assert.deepStrictEqual(v.map(x => x.modo), ['abierto', 'abierto', 'sigue', 'sigue', 'abierto', 'sigue']);
+  assert.ok(v[0].manual && v[4].manual && !v[1].manual, '🔴 lo abierto a mano no se distingue del que vas');
+  // Una serie sin marcar MÁS ARRIBA va plegada como «sigue», sin rótulo; terminado todo, todo plegado.
+  v = guiadoPlegado(S([3, 4], [0, 3], [0, 3]), 1, -1, []);
+  assert.deepStrictEqual(v.map(x => [x.modo, x.rotulo]), [['sigue', false], ['abierto', false], ['sigue', true]]);
+  v = guiadoPlegado(S([4, 4], [3, 3]), -1, -1, []);
+  assert.deepStrictEqual(v.map(x => [x.modo, x.rotulo]), [['hecho', false], ['hecho', false]], '🔴 terminado, algo quedó abierto');
+  // Las líneas.
+  const sent = { id: 'e13', name: 'Sentadilla', type: 'Compuesto', sets: 4, reps: '8' };
+  assert.strictEqual(guiadoLineaTexto(sent, 'hecho', [{ kg: '40', reps: '10' }, { kg: '42.5', reps: '8' }, { kg: '42,5', reps: '9' }, { kg: '', reps: '12' }], 4),
+    '4 series · 42,5 kg × 9', '🔴 la línea del hecho no dice la serie más pesada');
+  assert.strictEqual(guiadoLineaTexto(sent, 'hecho', [{ kg: '60', reps: '5' }], 4), '1 serie · 60 kg × 5');
+  assert.strictEqual(guiadoLineaTexto(sent, 'sigue', [{ kg: '40', reps: '8' }, { kg: '40', reps: '8' }], 4), '2 de 4 series', '🔴 a medias no dice cuántas lleva');
+  assert.strictEqual(guiadoLineaTexto(sent, 'sigue', [], 4), exDoseShort(sent), '🔴 sin empezar no dice la dosis de la rutina');
+  const plancha = { id: 'e90', name: 'Plancha', type: 'Isométrico', track: 'tiempo', sets: 3, reps: '30', holdSecs: 30 };
+  assert.strictEqual(guiadoLineaTexto(plancha, 'hecho', [{ secs: '30' }, { secs: '45' }, { secs: '40' }], 3), '3 series · 45 s');
+  const bici = { id: 'ex-c', name: 'Bicicleta', type: 'Cardio', track: 'cardio', sets: 1, reps: '20' };
+  assert.strictEqual(guiadoLineaTexto(bici, 'hecho', [{ min: '25' }], 1), '25 min');
+  // CONTROL: con un peso más alto en la última, cambia (no es la primera ni la última por casualidad).
+  assert.strictEqual(guiadoLineaTexto(sent, 'hecho', [{ kg: '40', reps: '10' }, { kg: '45', reps: '6' }], 2), '2 series · 45 kg × 6');
+  // La pantalla: el guiado usa la vista pura, la línea va con esc() y el paso siguiente repinta al cambiar de bloque.
+  const app = sinComentarios(rd('app-6-extra.js'));
+  const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
+  assert.ok(/const _vista=_gmVista\(exGroups\);/.test(gr) && /if\(_v\.modo!=='abierto'\)\{ body\.appendChild\(_gmFilaPlegada\(ei,ex,steps,_v\.modo\)\); return; \}/.test(gr),
+    '🔴 el guiado volvió a pintar todos los ejercicios abiertos');
+  assert.ok(/return guiadoPlegado\(series,a,p,GM\.abiertos\);/.test(app), '🔴 la vista no sale de guiadoPlegado');
+  assert.ok(/\$\{esc\(ex\.name\)\}<\/span><span class="gmf-meta">\$\{esc\(guiadoLineaTexto\(/.test(app), '🔴 la línea plegada va sin esc()');
+  assert.strictEqual((app.match(/_gmPasoSiguiente\(nextStep\)/g) || []).length, 2, '🔴 un camino de «serie hecha» no pasa por _gmPasoSiguiente');
+  assert.ok(/if\(!nr\|\|_gmBloque\(st\.ei\)!==GM\.abiertosDe\) gmRender\(\);/.test(app), '🔴 al pasar a otro ejercicio no se repinta (el siguiente se queda plegado)');
+  assert.ok(/function gmMoveEx\(ei,dir\)\{\s*GM\.abiertos=\[\];/.test(app), '🔴 mover ejercicios deja abiertos índices viejos');
+  assert.ok(/if\(GM\.abiertosDe!==bloque\)\{ GM\.abiertos=\[\]; GM\.abiertosDe=bloque; \}/.test(app), '🔴 lo abierto a mano no se cierra al cambiar de ejercicio');
+  const css = rd('styles.css').replace(/\r/g, '');
+  assert.ok(/\.gm-ex-fila\{[^}]*min-height:60px/.test(css) && /\.gm-ex-plegar\{min-height:36px/.test(css), '🔴 la línea o «Cerrar» quedaron por debajo del tamaño táctil');
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

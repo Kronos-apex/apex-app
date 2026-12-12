@@ -218,6 +218,8 @@ const GM = {
   restTimer: null,
   restTotal: 60,
   hiit: null,
+  abiertos: [],     // v786 · los ejercicios que la persona abrió tocando su línea
+  abiertosDe: null, // v786 · el bloque en curso cuando se abrieron (al cambiar, se cierran)
 };
 
 // ══════════ GUIADO EMBEBIDO como pantalla de "Hoy" (unificación F2 sub-2) ══════════
@@ -316,6 +318,7 @@ function gmRebuild(){
 // Ahora: un solo repintado, el scroll diferido cancelado, y el par que se intercambia queda
 // anclado en el mismo punto de la pantalla.
 function gmMoveEx(ei,dir){
+  GM.abiertos=[]; // v786 · los índices cambian: lo abierto a mano ya no apunta al mismo ejercicio
   _gmKeepAnchor('gm-ex-'+Math.min(ei,ei+dir),function(){
     // 🔒 Con un timer VIVO (descanso/HIIT/isométrico) `renderClientToday` se abstiene a propósito
     // (F2 sub-3: el poll no puede cortar una serie en curso) → ahí el repintado tiene que hacerlo
@@ -680,6 +683,47 @@ function gmRoutineHeaderHTML(){
   </div>`;
 }
 
+// ── v786 · abierto solo el ejercicio en el que vas ──
+// El bloque es el ejercicio en curso, o el primero de su biserie (A y B se hacen intercalados: el paso salta
+// de uno a otro y los dos quedan abiertos). Lo que la persona abrió a mano se cierra solo al cambiar de
+// bloque: si no, la lista volvería a crecer ejercicio tras ejercicio.
+function _gmBloque(ei){
+  if(ei==null||ei<0) return -1;
+  const bi=bisetInfo(GM.exercises,ei);
+  return (bi&&bi.biset)?Math.min(ei,bi.partner):ei;
+}
+function _gmVista(exGroups){
+  const rid=GM.routine.id, cur=GM.steps[GM.currentStep];
+  const a=cur?cur.ei:-1, bi=a>=0?bisetInfo(GM.exercises,a):null, p=(bi&&bi.biset)?bi.partner:-1;
+  const bloque=_gmBloque(a);
+  if(GM.abiertosDe!==bloque){ GM.abiertos=[]; GM.abiertosDe=bloque; }
+  const series=GM.exercises.map((_,ei)=>{ const st=exGroups[ei]||[]; return {total:st.length,hechas:st.filter(s=>isDone(rid,ei,s.si)).length}; });
+  return guiadoPlegado(series,a,p,GM.abiertos);
+}
+// La línea de un ejercicio plegado: ✓ (hecho) o su número, el nombre, cómo le fue o qué le toca, y ›.
+// Conserva el id `gm-ex-N`: el ancla, el scroll al ejercicio y las marcas lo siguen encontrando.
+function _gmFilaPlegada(ei,ex,steps,modo){
+  const rid=GM.routine.id;
+  const hechas=steps.filter(s=>isDone(rid,ei,s.si)).map(s=>({kg:getLog(rid,ei,s.si,'kg'),reps:getLog(rid,ei,s.si,'reps'),secs:getLog(rid,ei,s.si,'secs'),min:getLog(rid,ei,s.si,'min')}));
+  const b=document.createElement('button');
+  b.type='button'; b.id=`gm-ex-${ei}`; b.className=`gm-ex-fila${modo==='hecho'?' done':''}`;
+  b.onclick=()=>gmAbrirEj(ei);
+  b.innerHTML=`<span class="gmf-n">${modo==='hecho'?_gmIco('check',16,'✓'):String(ei+1).padStart(2,'0')}</span>`
+    +`<span class="gmf-tx"><span class="gmf-nm">${esc(ex.name)}</span><span class="gmf-meta">${esc(guiadoLineaTexto(ex,modo,hechas,steps.length))}</span></span>`
+    +`<span class="gmf-chev" aria-hidden="true">›</span>`;
+  return b;
+}
+function gmAbrirEj(ei){ if(!GM.abiertos.includes(ei)) GM.abiertos.push(ei); _gmKeepAnchor('gm-ex-'+ei,gmRender); }
+function gmPlegarEj(ei){ GM.abiertos=GM.abiertos.filter(x=>x!==ei); _gmKeepAnchor('gm-ex-'+ei,gmRender); }
+// El paso siguiente. Si cae en OTRO bloque, el ejercicio que se terminó se pliega y el que sigue se abre: se
+// repinta. Dentro del mismo bloque basta mover las marcas, como siempre.
+function _gmPasoSiguiente(st){
+  const nr=document.getElementById(`gm-set-${st.ei}-${st.si}`);
+  if(!nr||_gmBloque(st.ei)!==GM.abiertosDe) gmRender();
+  else { nr.classList.add('active-set'); const nc=document.getElementById(`gm-ex-${st.ei}`); if(nc) nc.classList.add('active'); }
+  gmScrollToCurrent(); gmUpdateActionBtn();
+}
+
 function gmRender(){
   const body = document.getElementById('gm-body');
   body.innerHTML = '';
@@ -716,12 +760,16 @@ function gmRender(){
     if(!exGroups[step.ei]) exGroups[step.ei] = [];
     exGroups[step.ei].push({...step, stepIdx: idx});
   });
+  const _vista=_gmVista(exGroups);
   Object.entries(exGroups).forEach(([eiStr, steps]) => {
     const ei = parseInt(eiStr);
     const ex = GM.exercises[ei];
     const color = MC[ex.muscle]||'#888';
     const exAllDone = steps.every(({si}) => isDone(GM.routine.id, ei, si));
     const isActiveEx = steps.some(s => s.stepIdx === GM.currentStep);
+    const _v = _vista[ei] || {modo:'abierto'};
+    if(_v.rotulo) body.insertAdjacentHTML('beforeend','<div class="gm-sigue-h">Lo que sigue</div>');
+    if(_v.modo!=='abierto'){ body.appendChild(_gmFilaPlegada(ei,ex,steps,_v.modo)); return; }
     const card = document.createElement('div');
     card.className = `gm-ex-card${exAllDone?' done':''}${isActiveEx?' active':''}`;
     card.id = `gm-ex-${ei}`;
@@ -738,6 +786,7 @@ function gmRender(){
       </div>
       <div class="gm-ex-tools">
         ${exAllDone?'<span style="color:var(--gt)">'+_gmIco('check',20,'✅')+'</span>':''}
+        ${_v.manual?`<button type="button" class="gm-ex-plegar" onclick="gmPlegarEj(${ei})">Cerrar</button>`:''}
         <button class="exinfo-btn" aria-label="Ver cómo se hace: guía y video" title="Ver cómo se hace" onclick="openExDetail('${ex.id}')">${_gmIco('help',15,'❓')}</button>
         <div class="cex-reorder" onclick="event.stopPropagation()">
           <button onclick="gmMoveEx(${ei},-1)" ${ei===0?'disabled':''} title="Subir" aria-label="Subir ejercicio">↑</button>
@@ -1664,14 +1713,7 @@ function gmActionBtn(){
   }
   const nextStep = GM.steps[GM.currentStep];
   gmRest(ei, si, nextStep);
-  setTimeout(() => {
-    const nr = document.getElementById(`gm-set-${nextStep.ei}-${nextStep.si}`);
-    const nc = document.getElementById(`gm-ex-${nextStep.ei}`);
-    if(nr) nr.classList.add('active-set');
-    if(nc) nc.classList.add('active');
-    gmScrollToCurrent();
-    gmUpdateActionBtn();
-  }, 100);
+  setTimeout(() => _gmPasoSiguiente(nextStep), 100);
 }
 
 function gmToggleSet(ei, si, stepIdx){
@@ -1706,13 +1748,7 @@ function gmToggleSet(ei, si, stepIdx){
       }
       const nextStep=GM.steps[GM.currentStep];
       gmRest(ei, si, nextStep);
-      setTimeout(()=>{
-        const nr=document.getElementById(`gm-set-${nextStep.ei}-${nextStep.si}`);
-        const nc=document.getElementById(`gm-ex-${nextStep.ei}`);
-        if(nr)nr.classList.add('active-set');
-        if(nc)nc.classList.add('active');
-        gmScrollToCurrent();gmUpdateActionBtn();
-      },100);
+      setTimeout(()=>_gmPasoSiguiente(nextStep),100);
     }
   } else {
     setDone(GM.routine.id,ei,si,false);
@@ -2196,7 +2232,7 @@ function gmShowExTip(){
   const cid=_exTipClientId();
   if(!cid || localStorage.getItem('apex_tip_done_' + cid)) return;
   const body = document.getElementById('gm-body'); if(!body) return;
-  const firstCard = body.querySelector('.gm-ex-card'); if(!firstCard) return;
+  const firstCard = body.querySelector('.gm-ex-card,.gm-ex-fila'); if(!firstCard) return; // v786 · el primero puede ir plegado
   if(document.getElementById('ex-first-tip')) return; // ya está puesto
   const tip = document.createElement('div');
   tip.className = 'ex-tooltip';

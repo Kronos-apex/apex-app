@@ -275,7 +275,7 @@ try {
   log('\n=== S13: marcar y completar en el embebido ===');
   await setR('Embebido Test', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`, `note:'Nota E',`);
   await sleep(500);
-  s = JSON.parse(await ev(`JSON.stringify((()=>{const g=document.getElementById('guided-mode');const con=document.getElementById('cn-today-body');return {inTab:!!(con&&con.contains(g)),embedded:g.classList.contains('gm-embedded'),hidden:g.classList.contains('hidden'),body:!!document.getElementById('gm-body'),cards:document.querySelectorAll('#gm-body .gm-ex-card').length};})())`));
+  s = JSON.parse(await ev(`JSON.stringify((()=>{const g=document.getElementById('guided-mode');const con=document.getElementById('cn-today-body');return {inTab:!!(con&&con.contains(g)),embedded:g.classList.contains('gm-embedded'),hidden:g.classList.contains('hidden'),body:!!document.getElementById('gm-body'),cards:document.querySelectorAll('#gm-body .gm-ex-card,#gm-body .gm-ex-fila').length};})())`));
   check('S13: "Hoy" muestra el guiado embebido (dentro del tab, con tarjetas)', s.inTab && s.embedded && !s.hidden && s.body && s.cards >= 1, JSON.stringify(s));
   await ev(`(()=>{const chk=document.getElementById('gm-chk-0-0');if(chk)chk.click();})()`);
   await sleep(300);
@@ -446,7 +446,7 @@ try {
   await setR('Null Hole Test', `({byTrack})=>{const mk=()=>{const e=JSON.parse(JSON.stringify(byTrack('reps')));e.sets=2;return e;};return [mk(),null,mk()];}`);
   await sleep(400);
   // (el chooser de ánimo convive con las tarjetas — NO se elige: pickMood ADAPTARÍA la rutina)
-  s = JSON.parse(await ev(`JSON.stringify({embedded:_gmIsEmbedded(),cards:document.querySelectorAll('#gm-body .gm-ex-card').length,notBlank:((document.getElementById('cn-today-body')||{}).innerHTML||'').length>0})`));
+  s = JSON.parse(await ev(`JSON.stringify({embedded:_gmIsEmbedded(),cards:document.querySelectorAll('#gm-body .gm-ex-card,#gm-body .gm-ex-fila').length,notBlank:((document.getElementById('cn-today-body')||{}).innerHTML||'').length>0})`));
   check('S20a: hueco null en exercises → filtrado; el guiado embebe los 2 reales sin blanco', s.embedded && s.cards === 2 && s.notBlank, JSON.stringify(s));
   await ev(`(()=>{const b=document.getElementById('gm-body');if(b)b.id='gm-body-HIDDEN';const c=DB.clients.find(x=>x.id===CUR.clientId);CUR.todayRenderedDay=null;renderClientToday(c);})()`);
   await sleep(400);

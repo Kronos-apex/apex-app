@@ -37,6 +37,7 @@ cuenta regresiva y «Siguiente»; respuestas rápidas en Mensajes.
 **Lote 3** (el dueño lo vio dibujado el 11-dic y dijo «dale a todas»; maquetas en `.impeccable/auditoria-ux-2026-12-06/lote3/`):
 el volumen de vuelta en el cierre (lo pidieron las asesoradas; #9 lo había sacado) → #5 solo el ejercicio en curso abierto → #6 cómo respirar en una línea → #4 botones con palabras → #2 «¿Cómo te sientes?» al tocar Empezar → #7 plancha con un solo botón.
 - Volumen ✅ v785 — `wfCifras`: tiempo · series · volumen · kcal en una fila con su nombre (2 y 2 en teléfonos angostos).
+- #5 ✅ v786 — abierto solo el ejercicio en el que vas (y su pareja de biserie); los demás en una línea que se abre al tocarla. 2,3 pantallas en vez de 7,2.
 
 ## De paso
 - `scripts/smoke-run.mjs` falla porque sigue exigiendo `calcMacrosSugeridos`, borrada a propósito en v436. Es el script el que está viejo, no la app.

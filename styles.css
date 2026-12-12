@@ -1751,6 +1751,19 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .gm-ex-card.done{border-color:var(--g2)}
 .gm-ex-card.done>:not(.gm-sets),.gm-ex-card.done .gm-sets>:not(.gm-rir):not(.gm-salto){opacity:.6}
 .gm-ex-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+/* v786 · los ejercicios que no son el que vas: una línea que se abre al tocarla (la tarjeta abierta mide hasta
+   762 px; la línea, 60). Hecho: ✓ en verde y cómo le fue. Lo que sigue: su número y la dosis. */
+.gm-ex-fila{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;background:var(--w);border:1.5px solid var(--br);border-radius:16px;font-family:inherit;text-align:left;color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--dur-fast) var(--ease-out)}
+.gm-ex-fila:active{transform:scale(.985)}
+.gm-ex-fila+.gm-ex-fila{margin-top:-6px}
+.gmf-n{width:34px;height:34px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--br2);font-size:12.5px;font-weight:800;color:var(--t2);font-variant-numeric:tabular-nums}
+.gm-ex-fila.done .gmf-n{background:var(--g);border-color:var(--g);color:#fff}
+.gmf-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gmf-nm{font-size:15px;font-weight:800;line-height:1.25}
+.gmf-meta{font-size:12.5px;font-weight:600;color:var(--t2);font-variant-numeric:tabular-nums}
+.gmf-chev{font-size:24px;line-height:1;color:var(--t3);flex-shrink:0}
+.gm-sigue-h{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gt);margin:6px 2px -4px}
+.gm-ex-plegar{min-height:36px;padding:0 13px;border-radius:99px;border:1.5px solid var(--br2);background:transparent;color:var(--t2);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .gm-ex-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
 /* Nombre con ancho mínimo legible (no se encoge hasta desaparecer) → cuando la letra está grande
    el grupo de herramientas se va a una 2ª línea en vez de salirse de la pantalla. Camilo 2026-07-03. */
