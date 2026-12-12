@@ -161,7 +161,7 @@ try {
   log('\n=== S4: HIIT (2s/1s × 2) · ▶ Iniciar ===');
   await ev(`(()=>{for(let si=0;si<2;si++)setDone('rTest',0,si,false);gmRender();})()`);
   await sleep(400);
-  await ev(`document.getElementById('gm-hiit-btn-0').click()`);
+  await ev(`(()=>{gmAbrirEj(0);document.getElementById('gm-hiit-btn-0').click();})()`); // v786 · desmarcar con setDone no mueve el paso: el HIIT queda plegado y se abre como lo haría la persona
   await sleep(400);
   s = JSON.parse(await ev(`JSON.stringify({d0:isDone('rTest',0,0),d1:isDone('rTest',0,1),phase:(document.getElementById('gm-hiit-phase-0')||{}).textContent})`));
   check('S4 durante: rondas NO marcadas de una', !s.d0 && !s.d1, JSON.stringify(s));
@@ -336,7 +336,7 @@ try {
   await ev(`gmSkipRest()`);
   await sleep(300);
   // Plancha (hold) en curso → atrás CANCELA el crono (acción explícita v245), no minimiza
-  await ev(`(()=>{const row=document.getElementById('gm-set-1-0');row.querySelector('.gm-sinput[data-field="secs"]').value='30';row.querySelector('.gm-timer-go').click();})()`);
+  await ev(`(()=>{gmAbrirEj(1);const row=document.getElementById('gm-set-1-0');row.querySelector('.gm-sinput[data-field="secs"]').value='30';row.querySelector('.gm-timer-go').click();})()`); // v786 · la plancha no es el paso en curso: va plegada y se abre
   await sleep(800);
   s = JSON.parse(await ev(`JSON.stringify({closed:_aviCloseTopOverlay(),done:isDone('rTest',1,0),overlay:!document.getElementById('gm-rest-overlay').classList.contains('hidden'),holding:!!GM.holding,mini:!!document.getElementById('gm-rest-mini')})`));
   log('    hold + back -> ' + JSON.stringify(s));
@@ -413,8 +413,8 @@ try {
   await setR('Tip Guiado Test', `({byTrack})=>{const mk=()=>{const e=JSON.parse(JSON.stringify(byTrack('reps')));e.sets=2;return e;};return [mk(),mk()];}`);
   await sleep(400);
   await sleep(900); // showExTooltip corre con 600ms de retardo tras el render
-  s = JSON.parse(await ev(`JSON.stringify((()=>{const t=document.getElementById('ex-first-tip');const body=document.getElementById('gm-body');const inBody=!!(t&&body&&body.contains(t));const html=t?t.innerHTML:'';const beforeCard=!!(t&&t.nextElementSibling&&t.nextElementSibling.classList.contains('gm-ex-card'));return{present:!!t,inBody,video:/svg/.test(html)&&/video/i.test(html),breath:(html.match(/<svg/g)||[]).length>=2&&/respirar/i.test(html),beforeCard};})())`));
-  check('S21: el tooltip aparece en #gm-body, sobre la 1ª tarjeta, con ❓ video + 💨 respiración', s.present && s.inBody && s.video && s.breath && s.beforeCard, JSON.stringify(s));
+  s = JSON.parse(await ev(`JSON.stringify((()=>{const t=document.getElementById('ex-first-tip');const body=document.getElementById('gm-body');const inBody=!!(t&&body&&body.contains(t));const html=t?t.innerHTML:'';const beforeCard=!!(t&&t.nextElementSibling&&t.nextElementSibling.classList.contains('gm-ex-card'));return{present:!!t,inBody,video:/Técnica/.test(html)&&/video/i.test(html),breath:/respirar/i.test(html),beforeCard};})())`));
+  check('S21 (v788): el tooltip aparece en #gm-body, sobre la 1ª tarjeta, y nombra «Técnica» (video) y cómo respirar', s.present && s.inBody && s.video && s.breath && s.beforeCard, JSON.stringify(s));
   await ev(`dismissExTooltip()`);
   await ev(`gmRender()`);
   await sleep(200);

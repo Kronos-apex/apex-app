@@ -248,7 +248,7 @@ try {
   // 🔒 Se pulsa EL BOTÓN REAL del guiado, no la función: el defecto era un cableado que faltaba,
   //    y llamar a la función por dentro lo daría por bueno sin probar que alguien la llame.
   const _btnFin = `document.querySelector('#gm-session-actions button[onclick="gmFinishEarly()"]')`;
-  const wfTexto = () => ev(`JSON.stringify({title:(document.getElementById('wf-title')||{}).textContent||'',stats:(document.getElementById('wf-stats')||{}).textContent||''})`).then(JSON.parse);
+  const wfTexto = () => ev(`JSON.stringify({title:(document.getElementById('wf-title')||{}).textContent||'',stats:(document.getElementById('wf-stats')||{}).textContent||'',series:(document.querySelector('#wf-stats .wf-cifra-series b')||{}).textContent||''})`).then(JSON.parse);
   // El `confirm()` de finishSessionEarly bloquearía el hilo en headless: se estuba para poder
   // probar los DOS lados de la decisión (aceptar y cancelar), que es lo que interesa.
   const confirmDice = v => ev(`(()=>{if(!window._realConfirm)window._realConfirm=window.confirm;window.confirm=()=>${v?'true':'false'};})()`);
@@ -267,8 +267,8 @@ try {
   const t10 = await wfTexto();
   check('W10b terminar temprano ABRE la pantalla de cierre (antes: solo un toast)', s.on === true, JSON.stringify(s));
   // Lo que el PO pidió que reciba: las mismas cifras que quien llega al 100%.
-  check('W10c trae DURACIÓN y CALORÍAS, no solo el conteo', /Duración/.test(t10.stats) && /Calorías/.test(t10.stats), t10.stats.slice(0, 90));
-  check('W10d las series dicen la verdad (1/3), no un 3/3 inventado', /1\/3/.test(t10.stats), t10.stats.slice(0, 90));
+  check('W10c trae TIEMPO y KCAL, no solo el conteo (cifras de v779/v785)', /Tiempo/.test(t10.stats) && /Kcal/.test(t10.stats), t10.stats.slice(0, 90));
+  check('W10d las series dicen la verdad («1 de 3»), no un 3 inventado', t10.series === '1 de 3', t10.series);
   // El titular tiene que cuadrar con esas cifras: «¡Lo lograste!» sobre 1 de 3 es la mentira
   // de v437 con otra cara (el número cambia y el rótulo se queda).
   check('W10e el titular NO felicita por lo que no se hizo', /Bien hecho/.test(t10.title) && !/Lo lograste/.test(t10.title), t10.title);
@@ -289,7 +289,7 @@ try {
   await sleep(1200);
   s = await wf();
   const t11 = await wfTexto();
-  check('W11 al 100% sigue diciendo «¡Lo lograste!» y 2/2', s.on === true && /Lo lograste/.test(t11.title) && /2\/2/.test(t11.stats), JSON.stringify({ on: s.on, title: t11.title }));
+  check('W11 al 100% sigue diciendo «¡Lo lograste!» y las 2 series', s.on === true && /Lo lograste/.test(t11.title) && t11.series === '2', JSON.stringify({ on: s.on, title: t11.title, series: t11.series }));
   await resetWf();
 
   log('\n=== W12: CANCELAR el aviso NO celebra ni guarda nada ===');
