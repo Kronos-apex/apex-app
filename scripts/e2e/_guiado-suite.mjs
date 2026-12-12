@@ -197,12 +197,16 @@ try {
   log('\n=== S6: check-in de ánimo (P1) ===');
   await setR('Animo Simple Test', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
   await sleep(500);
-  s = JSON.parse(await ev(`JSON.stringify({chooser:!!document.querySelector('#gm-body .checkin-card'),btns:document.querySelectorAll('#gm-body .mood-btn').length})`));
-  check('S6 P1: chooser de ánimo visible dentro del guiado', s.chooser && s.btns > 0, JSON.stringify(s));
-  await ev(`(()=>{document.querySelector('#gm-body .mood-btn').click();})()`);
+  s = JSON.parse(await ev(`JSON.stringify({preg:!!document.querySelector('#gm-body .gm-animo-preg'),grande:!!document.querySelector('#gm-body .checkin-card')})`));
+  check('S6 P1 (v789): sin ánimo, el guiado lo pregunta en UNA línea (no el selector entero)', s.preg && !s.grande, JSON.stringify(s));
+  await ev(`(()=>{document.querySelector('#gm-body .gm-animo-preg .gm-animo-btn').click();})()`);
+  await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({hoja:document.getElementById('m-animo').classList.contains('on'),btns:document.querySelectorAll('#m-animo .mood-btn').length,abajo:(document.getElementById('an-saltar')||{}).textContent})`));
+  check('S6 P1b: «Elegir» abre la hoja con los ánimos y «Ahora no»', s.hoja && s.btns > 0 && s.abajo === 'Ahora no', JSON.stringify(s));
+  await ev(`(()=>{document.querySelector('#m-animo .mood-btn').click();})()`);
   await sleep(700);
-  s = JSON.parse(await ev(`JSON.stringify({mood:getTodayMood(CUR.clientId),chooser:!!document.querySelector('#gm-body .checkin-card'),embedded:_gmIsEmbedded(),steps:GM.steps.length})`));
-  check('S6 P1: al elegir se guarda el ánimo, el chooser se va y el guiado se reconstruye', !!s.mood && !s.chooser && s.embedded && s.steps > 0, JSON.stringify(s));
+  s = JSON.parse(await ev(`JSON.stringify({mood:getTodayMood(CUR.clientId),hoja:document.getElementById('m-animo').classList.contains('on'),linea:!!document.querySelector('#gm-body .gm-animo:not(.gm-animo-preg)'),embedded:_gmIsEmbedded(),steps:GM.steps.length})`));
+  check('S6 P1c: al elegir se guarda, la hoja se cierra y queda la línea del ánimo', !!s.mood && !s.hoja && s.linea && s.embedded && s.steps > 0, JSON.stringify(s));
   await clean();
 
   // ── S7: P3 reordenar (las claves de sesión viajan con el ejercicio) ──
@@ -349,18 +353,20 @@ try {
   log('\n=== S17: check-in de ánimo embebido (chooser → banner → cambiar) ===');
   await setR('Animo Test', `({byTrack})=>{const base=byTrack('reps');return Array.from({length:4},()=>{const e=JSON.parse(JSON.stringify(base));e.sets=3;return e;});}`);
   await sleep(500);
-  s = JSON.parse(await ev(`JSON.stringify({embedded:_gmIsEmbedded(),chooser:!!document.querySelector('#gm-body .checkin-card'),btns:document.querySelectorAll('#gm-body .mood-btn').length,banner:!!document.querySelector('#gm-body button[onclick*="gmChangeMood"]')})`));
-  check('S17 P1: el embebido muestra el chooser antes de elegir', s.embedded && s.chooser && s.btns > 0 && !s.banner, JSON.stringify(s));
+  const _linea = `{mood:getTodayMood(CUR.clientId),preg:!!document.querySelector('#gm-body .gm-animo-preg'),linea:(document.querySelector('#gm-body .gm-animo:not(.gm-animo-preg) .gm-animo-tx')||{}).textContent||'',hoja:document.getElementById('m-animo').classList.contains('on'),embedded:_gmIsEmbedded(),sc:(document.querySelector('#s-client .cnbody')||{}).scrollTop}`;
+  s = JSON.parse(await ev(`JSON.stringify(${_linea})`));
+  check('S17 P1 (v789): el embebido sin ánimo muestra la pregunta en una línea', s.embedded && s.preg && !s.linea, JSON.stringify(s));
   await ev(`(()=>{const b=document.querySelector('#s-client .cnbody');if(b)b.scrollTop=9999;})()`);
-  await ev(`(()=>{document.querySelector('#gm-body .mood-btn').click();})()`);
+  await ev(`(()=>{document.querySelector('#gm-body .gm-animo-preg .gm-animo-btn').click();document.querySelectorAll('#m-animo .mood-btn')[0].click();})()`);
   await sleep(500);
-  s = JSON.parse(await ev(`JSON.stringify({mood:getTodayMood(CUR.clientId),chooser:!!document.querySelector('#gm-body .checkin-card'),banner:!!document.querySelector('#gm-body button[onclick*="gmChangeMood"]'),embedded:_gmIsEmbedded(),sc:(document.querySelector('#s-client .cnbody')||{}).scrollTop})`));
-  check('S17 P2: al elegir se guarda el ánimo, aparece el banner y la pantalla SUBE al tope', !!s.mood && !s.chooser && s.banner && s.embedded && s.sc === 0, JSON.stringify(s));
+  s = JSON.parse(await ev(`JSON.stringify(${_linea})`));
+  check('S17 P2: al elegir se guarda, queda la línea del ánimo y la pantalla SUBE al tope', !!s.mood && !s.preg && !!s.linea && !s.hoja && s.embedded && s.sc === 0, JSON.stringify(s));
+  const _m1 = s.mood;
   await ev(`(()=>{const b=document.querySelector('#s-client .cnbody');if(b)b.scrollTop=9999;})()`);
-  await ev(`(()=>{document.querySelector('#gm-body button[onclick*="gmChangeMood"]').click();})()`);
+  await ev(`(()=>{document.querySelector('#gm-body .gm-animo:not(.gm-animo-preg) .gm-animo-btn').click();document.querySelectorAll('#m-animo .mood-btn')[2].click();})()`);
   await sleep(500);
-  s = JSON.parse(await ev(`JSON.stringify({mood:getTodayMood(CUR.clientId),chooser:!!document.querySelector('#gm-body .checkin-card'),banner:!!document.querySelector('#gm-body button[onclick*="gmChangeMood"]'),embedded:_gmIsEmbedded(),sc:(document.querySelector('#s-client .cnbody')||{}).scrollTop})`));
-  check('S17 P3: "Cambiar cómo me siento" limpia el ánimo, devuelve el chooser y sube al tope', !s.mood && s.chooser && !s.banner && s.embedded && s.sc === 0, JSON.stringify(s));
+  s = JSON.parse(await ev(`JSON.stringify(${_linea})`));
+  check('S17 P3: «Cambiar» abre la hoja, el otro ánimo reemplaza al primero y sube al tope', !!s.mood && s.mood !== _m1 && !!s.linea && !s.hoja && s.embedded && s.sc === 0, JSON.stringify(s));
   await clean();
 
   // ── S18: PÉRDIDA DE DATOS · un 2º entreno de la misma rutina el mismo día NO borra el 1º ──

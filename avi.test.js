@@ -22197,7 +22197,7 @@ test('🔒 v666 · «¿Cómo te sientes hoy?» lleva los íconos de la MARCA en 
   assert.ok(/\.mood-emoji\.mood-ic\{background:var\(--ms\);color:var\(--mood-ink\)/.test(css), '🔴 el círculo dejó de pintarse con el color del ánimo');
   // CABLEADO: el selector pinta el ícono de la marca; sin el módulo de íconos, el emoji (nunca vacío).
   const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
-  const f = a4.slice(a4.indexOf('function moodChooserHtml('), a4.indexOf('\nfunction moodBannerHtml('));
+  const f = a4.slice(a4.indexOf('function moodChooserHtml('), a4.indexOf('\nfunction pickMood('));
   assert.ok(/aviIcon\(m\.icon,26\)/.test(f) && /--ms:var\(--mood-\$\{m\.id\}\)/.test(f), '🔴 el selector no pinta el ícono de la marca con su color');
   assert.ok(/\$\{ic\|\|m\.emoji\}/.test(f) && /mood-emoji\$\{ic\?' mood-ic':''\}/.test(f), '🔴 sin el módulo de íconos el círculo quedaría vacío');
 });
@@ -31035,6 +31035,62 @@ test('🔴 v788 · los botones del ejercicio dicen qué hacen; mover y cambiar v
   assert.ok(/Toca <strong>Técnica<\/strong> en un ejercicio para ver su <strong>video<\/strong>\./.test(app), '🔴 el consejo del primer día habla del ❓');
   const css = rd('styles.css').replace(/\r/g, '');
   assert.ok(/\.gm-acc-btn\{[^}]*min-height:40px/.test(css), '🔴 los botones del ejercicio quedaron chicos para el dedo');
+});
+test('🔴 v789 · «¿Cómo te sientes hoy?» sale al tocar Empezar, no arriba del guiado', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const { animoAlEmpezar, animoLinea } = core;
+  // Cuándo se pregunta: sin ánimo hoy, sin haberlo saltado, y nunca el día 1.
+  assert.strictEqual(animoAlEmpezar('', false, false), true, '🔴 sin ánimo elegido no se pregunta al empezar');
+  assert.strictEqual(animoAlEmpezar(null, false, false), true);
+  assert.strictEqual(animoAlEmpezar('   ', false, false), true);
+  assert.strictEqual(animoAlEmpezar('cansado', false, false), false, '🔴 se vuelve a preguntar con el ánimo ya elegido');
+  assert.strictEqual(animoAlEmpezar('', true, false), false, '🔴 «Saltar y empezar» no se respeta: vuelve a preguntar');
+  assert.strictEqual(animoAlEmpezar('', false, true), false, '🔴 el día 1 aterriza en «¿cómo te sientes?»');
+  // La línea de arriba: lo que cambió, o «rutina completa»; los consejos solo con dolor.
+  const cans = animoLinea({ tone: 'b', changes: ['−1 serie por ejercicio', '+15s de descanso'], care: ['Duerme'] }, 'Cansado');
+  assert.deepStrictEqual(cans, { titulo: 'Cansado', resumen: '−1 serie por ejercicio · +15s de descanso', cuidado: [] }, '🔴 la línea no dice lo que cambió (o trae consejos sin dolor)');
+  assert.strictEqual(animoLinea({ tone: 'g', changes: [] }, 'Bien').resumen, 'rutina completa', '🔴 sin cambios la línea queda vacía');
+  assert.strictEqual(animoLinea({ tone: 'g', changes: ['', '  '] }, 'Bien').resumen, 'rutina completa');
+  assert.deepStrictEqual(animoLinea({ tone: 'r', changes: ['2 ejercicios sin carga'], care: ['Si algo duele de verdad, para', ''] }, 'Con dolor').cuidado,
+    ['Si algo duele de verdad, para'], '🔴 con dolor se esconde el consejo de parar');
+  assert.deepStrictEqual(animoLinea(null, null), { titulo: '', resumen: 'rutina completa', cuidado: [] }, '🔴 sin adaptación la línea revienta');
+  // CONTROL: con los datos reales de applyMood, «Cansado» cambia la rutina y «Bien» no.
+  const r = { id: 'r1', restSec: 90, exercises: [{ id: 'e1', name: 'Sentadilla', sets: 4, reps: '10', type: 'compound' }] };
+  assert.notStrictEqual(animoLinea(core.applyMood(r, 'cansado', { sex: 'F' }).adapt, 'Cansado').resumen, 'rutina completa');
+  assert.strictEqual(animoLinea(core.applyMood(r, 'bien', { sex: 'F' }).adapt, 'Bien').resumen, 'rutina completa');
+
+  const ent = sinComentarios(rd('app-4-entreno.js'));
+  const exp = ent.slice(ent.indexOf('function expandTodayWorkout(){'), ent.indexOf('function _expandirEntreno('));
+  assert.ok(/animoAlEmpezar\(getTodayMood\(c\.id\),animoSaltadoHoy\(c\.id\),_dia1\)&&animoAbrir\(false\)\) return;/.test(exp)
+    && /firstSessionMode\(/.test(exp) && exp.indexOf('animoAbrir(false)') < exp.indexOf('_expandirEntreno(c)'), '🔴 «Empezar» abre el entreno sin preguntar cómo te sientes');
+  const ab = ent.slice(ent.indexOf('function animoAbrir('), ent.indexOf('function renderClientToday('));
+  assert.ok(/innerHTML=moodChooserHtml\(c,'animoElegir'\)/.test(ab) && /om\('m-animo'\)/.test(ab), '🔴 la hoja no trae el selector de siempre');
+  assert.ok(/textContent=enCurso\?'Ahora no':'Saltar y empezar'/.test(ab), '🔴 ya entrenando, el botón invita a «empezar»');
+  const sal = ab.slice(ab.indexOf('function animoSaltar('));
+  assert.ok(/localStorage\.setItem\(moodSkipKey\(c\.id\),'1'\)/.test(sal) && /_expandirEntreno\(c\)/.test(sal), '🔴 «Saltar y empezar» no anota el salto o no abre el entreno');
+  assert.ok(/function clearTodayMood\(cid\)\{localStorage\.removeItem\(moodKey\(cid\)\);localStorage\.removeItem\(moodSkipKey\(cid\)\);\}/.test(ent), '🔴 borrar el ánimo de hoy deja el salto anotado');
+  assert.ok(/fnName==='gmPickMood'\|\|fnName==='animoElegir'/.test(ent), '🔴 el selector de la hoja no llama a animoElegir');
+  // Lo viejo se fue de raíz.
+  for (const f of ['moodBannerHtml', 'changeMood', 'gmChangeMood']) {
+    assert.ok(!new RegExp('function ' + f + '\\(').test(ent + sinComentarios(rd('app-6-extra.js'))), '🔴 volvió ' + f);
+  }
+  const app = sinComentarios(rd('app-6-extra.js'));
+  const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
+  assert.ok(!/moodChooserHtml/.test(gr), '🔴 el selector entero volvió arriba del guiado');
+  assert.ok(/!_mood \? gmAnimoPreguntaHTML\(\) : \(\(GM\.routine && GM\.routine\.adapt\) \? gmAnimoLineaHTML\(GM\.routine\.adapt,_mood\) : ''\)/.test(gr), '🔴 arriba del guiado no va la línea del ánimo');
+  const li = app.slice(app.indexOf('function gmAnimoPreguntaHTML('), app.indexOf('function gmFinishEarly('));
+  assert.ok(/onclick="animoAbrir\(true\)">Elegir</.test(li) && /onclick="animoAbrir\(true\)">Cambiar</.test(li), '🔴 «Elegir» o «Cambiar» no abren la hoja');
+  assert.ok(/\$\{esc\(l\.titulo\)\}/.test(li) && /\$\{esc\(l\.resumen\)\}/.test(li) && /\$\{esc\(x\)\}/.test(li), '🔴 la línea del ánimo va sin esc()');
+  const hd = app.slice(app.indexOf('function gmRoutineHeaderHTML('), app.indexOf('function gmRoutineHeaderHTML(') + 3000);
+  assert.ok(!/wohero/.test(hd) && /<div class="gm-rh-t">\$\{esc\(r\.name\|\|'Tu entrenamiento'\)\}<\/div>/.test(hd), '🔴 volvió la foto grande o el nombre de la rutina va sin esc()');
+  const html = rd('index.html');
+  assert.ok(/<div class="mdbg mdbg-sheet" id="m-animo">\s*<div class="md md-sheet" role="dialog" aria-modal="true" aria-label="¿Cómo te sientes hoy\?">/.test(html)
+    && /id="an-saltar" onclick="animoSaltar\(\)"/.test(html), '🔴 la hoja del ánimo no es una ventana con nombre o le falta «Saltar»');
+  const css = rd('styles.css').replace(/\r/g, '').replace(/\/\*[\s\S]*?\*\//g, '');   // CSS sin sus comentarios
+  assert.ok(/#cn-firstrun:not\(:empty\)~#cn-today-body \.gm-animo-preg\{display:none\}/.test(css), '🔴 el día 1 se ve la pregunta del ánimo');
+  assert.ok(/\.an-saltar\{[^}]*min-height:44px/.test(css) && /\.gm-animo-btn\{[^}]*min-height:36px/.test(css), '🔴 «Saltar», «Elegir» o «Cambiar» quedaron chicos para el dedo');
+  assert.ok(!/\.wohero/.test(css), '🔴 quedó CSS de la foto grande sin dueño');
 });
 // ══════════════════════════════════════════════════════
 // RESUMEN

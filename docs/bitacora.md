@@ -4,6 +4,16 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-11 — v789: «¿Cómo te sientes hoy?» sale al tocar Empezar, no arriba del guiado
+- Lote 3 de la auditoría de UX, #4. El selector de ánimo iba arriba del guiado y la app baja directo al primer ejercicio: se pasaba de largo. Dato: el 6-dic, 125 de 249 entrenos sin ánimo elegido. Y la foto grande de la cabecera (`.wohero`, 395 px) empujaba el primer ejercicio fuera de la pantalla.
+- Ahora «Empezar» abre una hoja (`#m-animo`) con el selector de siempre y «Saltar y empezar». Se pregunta solo si hoy no eligió ni saltó, y nunca el día 1 (`animoAlEmpezar`, avi-core, pura; la regla de la variante C: la portada de quien nunca ha entrenado no aterriza en «¿cómo te sientes?»). Saltar se anota por día (`moodSkipKey`); `clearTodayMood` borra las dos claves.
+- Arriba del guiado queda UNA línea (`animoLinea`, pura): sin elegir, «¿Cómo te sientes hoy? · Elegir»; elegido, «Cansado: −1 serie por ejercicio · +15s de descanso · Cambiar» o «Bien: rutina completa». Los consejos para cuidarse se quedan SOLO con dolor (ahí el consejo es parar y no puede esconderse). «Elegir» y «Cambiar» abren la misma hoja; ya entrenando, el botón de abajo dice «Ahora no».
+- Cabecera compacta (`.gm-rh`: día, nombre, «5 ejercicios · 12 series · 105 s de descanso») en vez de la foto grande. `ob-1.jpg` se queda: la usa la bienvenida.
+- Borrado de raíz: `moodBannerHtml`, `changeMood`, `gmChangeMood` y el CSS `.wohero/.wo*`. Dos comentarios que hablaban de ellos, corregidos.
+- Visto en pantalla: Empezar → hoja → «Cansado» → entreno abierto con la línea; «Cambiar» → «Ahora no» → «Bien» re-adapta (3 → 4 series); «Saltar y empezar» anota y no vuelve a preguntar al tocar Empezar otra vez; «Con dolor» muestra los 3 consejos; día 1 sin hoja y con la pregunta oculta. Oscuro, claro y 360 px XL: con letra XL «Cambiar» baja a su renglón (`flex-wrap`) para que el texto no quede en 7 líneas.
+- Test nuevo (con CONTROL sobre `applyMood` real); 13 sabotajes cazados. Harnesses: `_repro-wf-carla` W7, `_fable-repro-midsession` REPRO A, `_guiado-suite` S6/S17 pasan por la hoja.
+- ⏳ PENDIENTE re-verificación (R4.1). NO publicado: espera el «publica» del dueño.
+
 ## 🔒 2026-12-11 — v788: los botones del ejercicio dicen qué hacen; mover y cambiar van en «Más»
 - Lote 3 de la auditoría de UX, #7. La cabecera del ejercicio traía 5 íconos sin texto (❓ ↑ ↓ 🔄 ⚠️) de 26 a 36 px: nadie sabía cuál era cuál y el ↑ quedaba al lado del dedo cuando se buscaba el ⚠️.
 - Ahora, bajo el nombre: **Técnica · Me duele · Más** (`gmAccionesHTML`, botones de 40 px con palabra). «Más» abre una hoja con el nombre del ejercicio (`#m-ejmas`, `gmEjMas`) y solo lo que se puede hacer ahí (`ejMasOpciones`, avi-core, pura): «Cambiar por otro ejercicio» siempre; «Hacerlo antes» si no es el primero; «Hacerlo después» si no es el último. `gmEjMasElegir` cierra la hoja y llama a lo de siempre (`todaySubstitute`, `gmMoveEx`).

@@ -3200,6 +3200,27 @@ function ejMasOpciones(ei, n) {
   return ops;
 }
 
+// ── v789 · «¿CÓMO TE SIENTES HOY?» AL TOCAR EMPEZAR ────────────────────────────────────────────────────
+// Lote 3 de la auditoría de UX (11-dic). La pregunta iba arriba del guiado y la app baja directo al primer
+// ejercicio: se pasaba de largo (el 6-dic, 125 de 249 entrenos sin ánimo). Ahora sale al tocar «Empezar», en
+// una hoja con «Saltar y empezar». Se pregunta si hoy no lo eligió ni lo saltó, y nunca el día 1: la portada
+// de quien nunca ha entrenado no puede aterrizar en «¿cómo te sientes?» (decisión de la variante C).
+function animoAlEmpezar(mood, saltado, dia1) {
+  return !String(mood == null ? '' : mood).trim() && !saltado && !dia1;
+}
+// La línea del ánimo ya elegido, arriba del guiado: «Cansado: −1 serie por ejercicio · +15s de descanso». Sin
+// cambios a la rutina, «rutina completa». Los consejos para cuidarse quedan solo con dolor (tono 'r'): ahí el
+// consejo es PARAR y no puede esconderse; en los demás ánimos la línea basta.
+function animoLinea(adapt, label) {
+  const a = adapt || {};
+  const ch = Array.isArray(a.changes) ? a.changes.filter(c => String(c || '').trim()) : [];
+  return {
+    titulo: String(label == null ? '' : label),
+    resumen: ch.length ? ch.join(' · ') : 'rutina completa',
+    cuidado: (a.tone === 'r' && Array.isArray(a.care)) ? a.care.filter(c => String(c || '').trim()) : [],
+  };
+}
+
 // ── v780 · «¿OTRA COSA HOY?» (auditoría UX del 6-dic, hallazgo 1: carga cognitiva y similitud) ──
 // Bajo «Empezar» salían cuatro caminos (el enlace a otra rutina y la tarjeta del día que se corrió con «Entrenar
 // hoy», «Mover a hoy en mi plan» y «Hoy no»): dos botones de entrenar con rutinas distintas y tres colores. El dueño
@@ -15958,7 +15979,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, ejMasOpciones, otraCosaModelo,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, ejMasOpciones, animoAlEmpezar, animoLinea, otraCosaModelo,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

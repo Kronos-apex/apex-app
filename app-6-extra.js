@@ -666,17 +666,16 @@ function gmRoutineHeaderHTML(){
   const r=GM.routine; if(!r) return '';
   const nEx=(r.exercises||[]).length;
   const nSets=(r.exercises||[]).reduce((s,e)=>s+(parseInt(e.sets)||0),0);
-  // Hero con foto (Camilo 2026-07-05): la misma tarjeta .wohero de la clásica — foto libre
-  // arriba, día + nombre + pills anclados abajo. Un solo CSS para las dos vistas.
   const _today=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date().getDay()];
-  const dayLabel=CUR.todayOverride?'📋 RUTINA SELECCIONADA':'⚡ ENTRENAMIENTO DE HOY · '+_today.toUpperCase();
-  const pills=`<span class="wopill">${nEx} ejercicios</span><span class="wopill">${nSets} series</span>${r.restSec?`<span class="wopill">⏱ ${r.restSec}s descanso</span>`:''}`;
+  const dayLabel=CUR.todayOverride?'Rutina seleccionada':'Entrenamiento de hoy · '+_today;
+  // v789 · cabecera compacta: sin la foto grande (medía 395 px y empujaba el primer ejercicio fuera de la pantalla).
+  const meta=[nEx+' ejercicio'+(nEx!==1?'s':''),nSets+' serie'+(nSets!==1?'s':'')].concat(r.restSec?[r.restSec+' s de descanso']:[]).join(' · ');
   const override=CUR.todayOverride?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bll);border:1px solid var(--bl);border-radius:var(--rsm);padding:8px 12px;margin-bottom:8px;font-size:12px;color:var(--blt)"><span>📋 Elegiste esta rutina manualmente</span></div>`:'';
   const note=r.note?`<div style="background:rgba(242,201,76,.10);border:1px solid rgba(242,201,76,.35);border-radius:var(--rsm);padding:9px 12px;font-size:12.5px;color:var(--t1);margin-bottom:8px;line-height:1.5">💡 <strong style="color:#E9C46A">Nota:</strong> ${esc(r.note)}</div>`:'';
   const why=r.why?`<div style="background:var(--gl);border-left:3px solid var(--g2);border-radius:var(--rsm);padding:9px 12px;margin-bottom:8px;font-size:12.5px;color:var(--gt);line-height:1.55"><div style="font-size:10px;font-weight:700;letter-spacing:.5px;margin-bottom:3px;opacity:.7">POR QUÉ ESTA RUTINA</div>${esc(r.why)}</div>`:'';
   return `<div class="gm-routine-head" style="margin:0 0 10px">
     ${override}
-    <div class="wohero"><div class="woday">${dayLabel}</div><div class="woname">${esc(r.name||'Tu entrenamiento')}</div><div class="wopills">${pills}</div></div>
+    <div class="gm-rh"><div class="gm-rh-k">${esc(dayLabel)}</div><div class="gm-rh-t">${esc(r.name||'Tu entrenamiento')}</div><div class="gm-rh-m">${esc(meta)}</div></div>
     ${gmPainBannerHTML()}
     ${note}${why}
   </div>`;
@@ -750,21 +749,15 @@ function gmRender(){
   const body = document.getElementById('gm-body');
   body.innerHTML = '';
   gmUpdateProgress();
-  // Check-in de ánimo (plan unificación P1) — paridad COMPLETA con la clásica: si aún no eligió
-  // cómo se siente → chooser; si YA eligió → banner con la adaptación + "Cambiar cómo me siento"
-  // (antes solo mostraba el chooser y al elegir DESAPARECÍA todo → parecía que la feature no
-  // estaba; reporte de Camilo 2026-07-03). GM.routine.adapt lo trae applyMood (la rutina activa
-  // ya viene adaptada desde renderClientToday). No bloquea el entreno.
+  // Ánimo del día. v789: en UNA línea arriba del guiado — elegido → «Cansado: −1 serie… · Cambiar»; sin elegir →
+  // «¿Cómo te sientes hoy? · Elegir». Las dos abren la hoja de «Empezar» (#m-animo), que es donde se pregunta.
+  // Antes iba el selector entero aquí arriba y se pasaba de largo: la app baja directo al ejercicio.
+  // GM.routine.adapt lo trae applyMood (la rutina activa ya viene adaptada desde renderClientToday).
   const _cli = DB.clients.find(x=>x.id===CUR.clientId);
   if(_cli && typeof applyMood==='function' && typeof MOOD_STATES!=='undefined'){
     const _mood = getTodayMood(_cli.id);
-    const mc=document.createElement('div');
-    if(!_mood){
-      mc.innerHTML=moodChooserHtml(_cli,'gmPickMood');
-    } else if(GM.routine && GM.routine.adapt && typeof moodBannerHtml==='function'){
-      mc.innerHTML=moodBannerHtml(GM.routine.adapt,'gmChangeMood');
-    }
-    if(mc.firstElementChild) body.appendChild(mc.firstElementChild);
+    const _h = !_mood ? gmAnimoPreguntaHTML() : ((GM.routine && GM.routine.adapt) ? gmAnimoLineaHTML(GM.routine.adapt,_mood) : '');
+    if(_h) body.insertAdjacentHTML('beforeend', _h);
   }
   // Cabecera de rutina (plan unificación P12): nombre + pills + nota + por-qué + banner de
   // override. Hoy es contexto dentro del overlay; en F2 (guiado embebido como pantalla
@@ -984,15 +977,21 @@ function gmPickMood(mood){
   gmRebuild(); // sin re-lanzar la tarjeta de inicio (anotación de Lucas QA en v247)
   gmScrollTop(); // el ánimo va ARRIBA del guiado → subir al banner, NO saltar al ejercicio actual
 }
-// "Cambiar cómo me siento" desde el guiado: limpia el ánimo del día. Embebido → renderClientToday
-// re-adapta (applyMood sin ánimo → rutina base) y re-embebe. Overlay → gmRebuild con la copia
-// actual y muestra el chooser; al re-elegir, gmPickMood→pickMood re-adapta la rutina.
-function gmChangeMood(){
-  const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
-  clearTodayMood(c.id);
-  if(_gmIsEmbedded()){ renderClientToday(c,CUR.todayOverride); gmScrollTop(); return; }
-  gmRebuild();
-  gmScrollTop();
+// v789 · la línea del ánimo arriba del guiado. Sin elegir: la pregunta y «Elegir». Elegido: su ícono, el ánimo y lo
+// que cambió en la rutina (`animoLinea`, avi-core) y «Cambiar»; con dolor, debajo, los consejos para cuidarse.
+// «Cambiar» abre la hoja y elegir otro re-adapta la rutina (gmPickMood); ya no se borra el ánimo para volver a
+// mostrar el selector arriba.
+function gmAnimoPreguntaHTML(){
+  return `<div class="gm-animo gm-animo-preg"><span class="gm-animo-tx">¿Cómo te sientes hoy?</span><button type="button" class="gm-animo-btn" aria-haspopup="dialog" onclick="animoAbrir(true)">Elegir</button></div>`;
+}
+function gmAnimoLineaHTML(adapt,mood){
+  const st=MOOD_STATES.find(m=>m.id===mood)||{};
+  const l=animoLinea(adapt,st.label||adapt.title||'');
+  const ic=(typeof aviIcon==='function'&&typeof AVI_ICONS!=='undefined'&&st.icon&&AVI_ICONS[st.icon])?aviIcon(st.icon,18):'';
+  const mc=((typeof MOOD_COLORS!=='undefined'&&MOOD_COLORS[mood])||['var(--g2)'])[0];
+  return `<div class="gm-animo-wrap"><div class="gm-animo" style="--mc:${mc}">${ic?`<span class="gm-animo-ic" aria-hidden="true">${ic}</span>`:''}`
+    +`<span class="gm-animo-tx"><b>${esc(l.titulo)}:</b> ${esc(l.resumen)}.</span><button type="button" class="gm-animo-btn" aria-haspopup="dialog" onclick="animoAbrir(true)">Cambiar</button></div>`
+    +(l.cuidado.length?`<ul class="gm-animo-cuida">${l.cuidado.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+`</div>`;
 }
 
 // ── Finalizar/Reiniciar desde el guiado (plan unificación P2) ──

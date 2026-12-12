@@ -189,7 +189,7 @@ try {
   log('\n=== W7: completar con ánimo elegido (rutina adaptada) ===');
   await setR('WF Animo', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
   await sleep(500); await resetWf();
-  await ev(`(()=>{const b=document.querySelector('#gm-body .mood-btn');if(b)b.click();})()`);
+  await ev(`(()=>{animoAbrir(true);const b=document.querySelector('#m-animo .mood-btn');if(b)b.click();})()`); // v789 · el ánimo se elige en la hoja
   await sleep(900);
   const plan = JSON.parse(await ev(`JSON.stringify({steps:GM.steps.length,exs:GM.exercises.length})`));
   log('    plan adaptado -> ' + JSON.stringify(plan));

@@ -71,10 +71,10 @@ const marked = await ev(`(()=>{
 console.log('PASO 1 — 1ª serie marcada (parcial guardado):', marked);
 check('PASO 1: parcial de hoy SIN finishedAt y finishedTrainingToday=false', /"histToday":true/.test(marked) && /"finishedAt":false/.test(marked) && /"finishedTrainingToday":false/.test(marked), marked);
 
-// REPRO A: "Cambiar cómo me siento" desde el guiado embebido, sin timer vivo.
-await ev(`gmChangeMood()`); await sleep(300);
+// REPRO A: cambiar el ánimo desde el guiado embebido, sin timer vivo (v789: «Cambiar» abre la hoja y se elige otro).
+await ev(`(()=>{animoAbrir(true);animoElegir('cansado');})()`); await sleep(300);
 let cA = await cardNow(); let wA = await ev(`/Sentadilla/.test(document.getElementById('cn-today-body').textContent)`);
-check('REPRO A: gmChangeMood a media sesión NO muestra la tarjeta (sigue el entreno)', cA === false && wA === true, 'card=' + cA + ' workout=' + wA);
+check('REPRO A: cambiar el ánimo a media sesión NO muestra la tarjeta (sigue el entreno)', cA === false && wA === true, 'card=' + cA + ' workout=' + wA);
 
 // reset para repro B (re-render limpio manteniendo el parcial)
 await ev(`(()=>{CUR.trainAgain=true;renderClientToday(DB.clients[0]);CUR.trainAgain=false;})()`); await sleep(300);

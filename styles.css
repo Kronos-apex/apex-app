@@ -869,12 +869,10 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 /* Today hero — foto libre ARRIBA y texto ABAJO (Camilo 2026-07-05: "que las letras
    no escondan la imagen"); mismo patrón del banner del coach. Degradado vertical:
    suave arriba (foto visible) → oscuro abajo (texto legible). */
-.wohero{background:linear-gradient(180deg,rgba(8,26,19,.12) 0%,rgba(8,26,19,.30) 42%,rgba(6,17,12,.93) 78%,rgba(5,14,10,.97) 100%),url('media/brand/ob-1.jpg') center 20%/cover,linear-gradient(160deg,#0f3526,#0a2118 72%);border:1px solid var(--br2);border-radius:var(--rlg);padding:20px;color:white;margin-bottom:13px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(360px,95vw,470px)}
-.wohero::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 88% -12%,rgba(16,224,160,.22),transparent 55%);pointer-events:none}
-.woday{font-family:'Anton',sans-serif;font-size:12px;font-weight:400;letter-spacing:1.4px;text-transform:uppercase;color:#F2C94C;margin-bottom:5px;position:relative}
-.woname{font-size:23px;font-weight:800;letter-spacing:-.3px;margin-bottom:8px;position:relative}
-.wopills{display:flex;gap:6px;flex-wrap:wrap}
-.wopill{background:rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600}
+/* v789 · la cabecera del entreno, compacta: sin la foto grande (.wohero medía 395 px) */
+.gm-rh-k{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gt)}
+.gm-rh-t{font-size:24px;font-weight:800;letter-spacing:-.3px;color:var(--t1);line-height:1.15;margin-top:4px}
+.gm-rh-m{font-size:13px;color:var(--t2);margin-top:4px}
 /* Saludo grande + racha (cabecera del "Hoy") */
 /* 🔴 REPORTE DEL PO (25-ago): con 14 semanas de racha el letrero se salía de la pantalla y había
    que arrastrarla de lado para leerlo. Medido con su caso real (`_repro-racha-desborde.mjs`): el
@@ -2139,6 +2137,17 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .checkin-q{font-size:15px;font-weight:800;color:var(--gt);margin-bottom:3px}
 .checkin-sub{font-size:12px;color:var(--t2);margin-bottom:12px;line-height:1.45}
 .mood-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+/* v789 · la hoja «¿Cómo te sientes hoy?» (#m-animo): el mismo selector, sin su tarjeta, y «Saltar y empezar» */
+#m-animo .checkin-card{background:none;border:0;padding:0;margin:0}
+#m-animo .checkin-q{font-size:19px}
+.an-saltar{display:block;margin:14px auto 2px;min-height:44px;padding:0 18px;background:none;border:0;color:var(--t1);font-family:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* v789 · arriba del guiado, el ánimo en UNA línea con «Cambiar» (o la pregunta con «Elegir» si aún no lo eligió) */
+.gm-animo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px 8px 14px;background:var(--w);border:1.5px solid var(--br);border-radius:14px}
+.gm-animo-ic{flex-shrink:0;display:flex;color:var(--mc,var(--g2))}
+.gm-animo-tx{flex:1 1 170px;min-width:0;font-size:13.5px;line-height:1.4;color:var(--t1)}
+.gm-animo-tx b{font-weight:800}
+.gm-animo-btn{flex-shrink:0;margin-left:auto;min-height:36px;padding:0 4px;background:none;border:0;color:var(--gt);font-family:inherit;font-size:13.5px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gm-animo-cuida{margin:8px 0 0;padding:10px 12px 10px 30px;background:var(--rdl);border-radius:12px;font-size:12.5px;line-height:1.5;color:var(--t1)}
 .mood-btn{display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 6px 11px;background:var(--w);border:1px solid var(--br);border-radius:14px;cursor:pointer;font-family:inherit;color:var(--t1);transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
 .mood-emoji{width:50px;height:50px;display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;border-radius:50%;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.55),transparent 62%),var(--mct);box-shadow:inset 0 1px 2px rgba(255,255,255,.5),0 5px 14px -6px var(--mc);transition:transform .16s ease,box-shadow .16s ease}
 .mood-lbl{font-size:11px;font-weight:700;line-height:1.2;text-align:center;color:var(--t2);transition:color .14s ease}
@@ -2580,9 +2589,9 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
         transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
 .fr-cta:active{transform:scale(.97);box-shadow:0 3px 10px rgba(10,124,91,.26)}
 .fr-foot{font-size:11.5px;color:var(--t3);margin-top:10px}
-/* El día 1 el chooser de ánimo (que vive DENTRO del guiado) no compite: tocar «Empezar» no puede
-   aterrizar en «¿cómo te sientes?». Vuelve solo el día 2, cuando la portada ya no se pinta. */
-#cn-firstrun:not(:empty)~#cn-today-body .checkin-card{display:none}
+/* El día 1 la pregunta de ánimo no compite: tocar «Empezar» no puede aterrizar en «¿cómo te sientes?» (la
+   hoja no se abre: `animoAlEmpezar`) y la línea de arriba del guiado tampoco sale. Vuelve el día 2. */
+#cn-firstrun:not(:empty)~#cn-today-body .gm-animo-preg{display:none}
 
 /* ⏮️ v578 · LA VITRINA SALIÓ DE LA BIENVENIDA (decisión del PO, 6-sep). Con ella se van
    `.cin-showcase` y las seis reglas `.sc-*` que la vestían: las tarjetas viven ahora en la WEB

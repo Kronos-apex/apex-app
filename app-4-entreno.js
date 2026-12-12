@@ -975,8 +975,8 @@ function closePerfilRoom(){
 function aviProfilePhoto(sex){ return sex==='M' ? 'media/brand/coach-verde.jpg' : 'media/brand/ath-woman-2.jpg'; }
 function aviRestPhoto(sex){ return sex==='M' ? 'media/brand/coach-verde.jpg' : 'media/brand/hiit-mujer.jpg'; }
 
-// Saludo del "Hoy": texto simple (el wohero de abajo ya trae foto — una sola imagen por
-// pantalla, decisión de Camilo 2026-07-05; la foto del coach saludando vive en la bienvenida).
+// Saludo del "Hoy": texto simple (una sola imagen por pantalla, decisión de Camilo 2026-07-05;
+// la foto grande del guiado, .wohero, se fue en v789; la foto del coach saludando vive en la bienvenida).
 // `heroRoutine` (v503, dirección B «El Compromiso»): cuando el entreno de hoy llega colapsado,
 // la cabecera DEJA de ser un saludo y se convierte en el héroe — saludo, racha y arranque del
 // entreno FUNDIDOS en una sola superficie esmeralda. Sin rutina (descanso, ya entrenaste, sin
@@ -1336,10 +1336,44 @@ function _startCardHTML(client,r){
 // otra vez colapsado, que es lo que se quiere.
 function expandTodayWorkout(){
   const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c)return;
+  // v789 · al tocar «Empezar» se pregunta cómo se siente (si hoy no lo eligió ni lo saltó, y nunca el día 1).
+  const _dia1=typeof firstSessionMode==='function'&&firstSessionMode((DB.history&&DB.history[c.id])||[]);
+  if(typeof animoAlEmpezar==='function'&&animoAlEmpezar(getTodayMood(c.id),animoSaltadoHoy(c.id),_dia1)&&animoAbrir(false)) return;
+  _expandirEntreno(c);
+}
+function _expandirEntreno(c){
   CUR.todayExpanded=(CUR.activeRoutine&&CUR.activeRoutine.id)||null;
   renderClientToday(c,CUR.todayOverride||undefined);
+  _bajarAlEntreno();
+}
+function _bajarAlEntreno(){
   const b=document.getElementById('cn-today-body');
   if(b&&b.scrollIntoView)b.scrollIntoView({block:'start',behavior:'smooth'});
+}
+// v789 · la hoja «¿Cómo te sientes hoy?» (#m-animo): el selector de siempre + «Saltar y empezar». La abren
+// «Empezar» (enCurso=false) y, ya entrenando, «Elegir» o «Cambiar» de la línea del guiado (enCurso=true: ahí el
+// botón de abajo dice «Ahora no», porque no hay nada que empezar).
+function animoAbrir(enCurso){
+  const c=DB.clients.find(x=>x.id===CUR.clientId), m=document.getElementById('m-animo');
+  if(!c||!m||typeof moodChooserHtml!=='function') return false;
+  document.getElementById('an-body').innerHTML=moodChooserHtml(c,'animoElegir');
+  document.getElementById('an-saltar').textContent=enCurso?'Ahora no':'Saltar y empezar';
+  om('m-animo');
+  return true;
+}
+function animoElegir(mood){
+  cm('m-animo');
+  if(typeof _gmIsEmbedded==='function'&&_gmIsEmbedded()&&typeof gmPickMood==='function'){ gmPickMood(mood); return; }
+  CUR.todayExpanded=(CUR.activeRoutine&&CUR.activeRoutine.id)||null;   // pickMood repinta «Hoy» ya abierto
+  pickMood(mood);
+  _bajarAlEntreno();
+}
+function animoSaltar(){
+  cm('m-animo');
+  const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c) return;
+  localStorage.setItem(moodSkipKey(c.id),'1');
+  if(typeof _gmIsEmbedded==='function'&&_gmIsEmbedded()) return;      // «Ahora no»: ya estaba entrenando
+  _expandirEntreno(c);
 }
 function renderClientToday(client, overrideRoutine){
   const con=document.getElementById('cn-today-body');
@@ -1460,7 +1494,7 @@ function renderClientToday(client, overrideRoutine){
   const _conCoach=typeof clientHasCoach!=='function'||clientHasCoach(client);
   const _festivoHoy=(_conCoach&&!isOverride&&typeof nombreFestivoCO==='function')?nombreFestivoCO(new Date()):null;
   if(_festivoHoy)baseR=null;
-  // Recordamos la rutina mostrada para que el check-in (pickMood/changeMood)
+  // Recordamos la rutina mostrada para que el ánimo (pickMood/animoElegir)
   // re-renderice SIN perder la selección manual (ej. abrir una rutina de otro día).
   CUR.todayOverride=overrideRoutine||null;
   // Si el usuario reordenó/sustituyó hoy, usamos su copia de trabajo (misma rutina) para
@@ -1569,7 +1603,10 @@ function moodKey(cid){return 'mood_'+cid+'_'+_moodDay();}
 function moodAlertKey(cid){return 'moodalert_'+cid+'_'+_moodDay();}
 function getTodayMood(cid){return localStorage.getItem(moodKey(cid))||'';}
 function setTodayMood(cid,m){localStorage.setItem(moodKey(cid),m);}
-function clearTodayMood(cid){localStorage.removeItem(moodKey(cid));}
+// v789 · «Saltar y empezar»: no se vuelve a preguntar al tocar Empezar en todo el día.
+function moodSkipKey(cid){return 'moodskip_'+cid+'_'+_moodDay();}
+function animoSaltadoHoy(cid){return !!localStorage.getItem(moodSkipKey(cid));}
+function clearTodayMood(cid){localStorage.removeItem(moodKey(cid));localStorage.removeItem(moodSkipKey(cid));}
 
 // Identidad de color por estado (solo presentación; la lógica vive en core).
 // Usa los tokens de marca para adaptarse a claro/oscuro; el periodo lleva un
@@ -1583,7 +1620,7 @@ const MOOD_COLORS={
   dolor:   ['var(--rd)','var(--rdl)'],
 };
 function moodChooserHtml(client,fnName){
-  const fn=fnName==='gmPickMood'?fnName:'pickMood'; // allowlist: el nombre viaja a onclick
+  const fn=(fnName==='gmPickMood'||fnName==='animoElegir')?fnName:'pickMood'; // allowlist: el nombre viaja a onclick
   const opts=MOOD_STATES.filter(m=>!m.femaleOnly||client.sex==='F');
   const btns=opts.map(m=>{
     const [mc,mct]=MOOD_COLORS[m.id]||['var(--g2)','var(--gl)'];
@@ -1593,19 +1630,6 @@ function moodChooserHtml(client,fnName){
     return `<button class="mood-btn" style="--mc:${mc};--mct:${mct};--ms:var(--mood-${m.id})" onclick="${fn}('${m.id}')" aria-label="${esc(m.label)}"><span class="mood-emoji${ic?' mood-ic':''}">${ic||m.emoji}</span><span class="mood-lbl">${esc(m.label)}</span></button>`;
   }).join('');
   return `<div class="checkin-card"><div class="checkin-q">¿Cómo te sientes hoy?</div><div class="checkin-sub">Ajustamos tu entrenamiento a cómo amaneciste.</div><div class="mood-grid">${btns}</div></div>`;
-}
-function moodBannerHtml(adapt,fnName){
-  const fn=fnName==='gmChangeMood'?fnName:'changeMood'; // allowlist: el nombre viaja a onclick
-  const map={g:['var(--gl)','var(--g2)','var(--gt)'],b:['var(--bll)','var(--bl)','var(--bl)'],r:['rgba(229,72,77,.10)','var(--rd)','var(--rd)']};
-  const t=map[adapt.tone]||map.g;
-  const chips=(adapt.changes&&adapt.changes.length)?`<div class="mood-chips">${adapt.changes.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:'';
-  // Coach Inteligente Capa A (v352): bloque de bienestar "Para cuidarte hoy". esc() aunque
-  // hoy sean estáticos (regla de la casa). Un solo cambio cubre la vista clásica Y el guiado
-  // embebido (app-6 reusa moodBannerHtml). Guard por caché vieja de avi-core sin adapt.care.
-  const care=(adapt.care&&adapt.care.length)
-    ?`<div style="margin-top:10px;padding-top:9px;border-top:1px solid ${t[1]}"><div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:${t[2]};text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px">${typeof aviIcon==='function'?aviIcon('heart',13):'💚'}<span>Para cuidarte hoy</span></div>${adapt.care.map(c=>`<div style="font-size:12px;color:var(--t1);line-height:1.5;padding-left:2px">${esc(c)}</div>`).join('')}</div>`
-    :'';
-  return `<div style="background:${t[0]};border:1px solid ${t[1]};border-left:3px solid ${t[1]};border-radius:var(--r);padding:12px 14px;margin-bottom:12px"><div style="font-size:14px;font-weight:800;color:${t[2]};margin-bottom:3px">${esc(adapt.title)}</div><div style="font-size:12.5px;color:var(--t1);line-height:1.5">${esc(adapt.why)}</div>${chips}${care}<button onclick="${fn}()" style="margin-top:9px;font-size:11px;font-weight:700;color:var(--t3);background:none;border:none;cursor:pointer;padding:0;text-decoration:underline">Cambiar cómo me siento</button></div>`;
 }
 function pickMood(mood){
   const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
@@ -1625,11 +1649,6 @@ function pickMood(mood){
   } else {
     toast('✓ Ajustamos tu rutina a cómo te sientes');
   }
-}
-function changeMood(){
-  const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
-  clearTodayMood(c.id);
-  renderClientToday(c,CUR.todayOverride);
 }
 // Aviso real al coach cuando el cliente reporta dolor: crea un mensaje en el
 // hilo (mismo camino que sendClientMsg) + push al coach ('_coach'). Guard por
