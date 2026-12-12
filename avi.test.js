@@ -31224,6 +31224,39 @@ test('🔴 v793 · la novedad «Tu entreno, más limpio» explica el guiado nuev
   const infra = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
   assert.ok(new RegExp('\\n\\s*' + n.icon + ':').test(infra.slice(infra.indexOf('const AVI_ICONS={'), infra.indexOf('function aviIcon('))), `🔴 el ícono «${n.icon}» no está en AVI_ICONS`);
 });
+
+test('🔴 v794 · la tilde de «3 DÍAS» ya no toca «SEMANA COMPLETA» y «¡Listo, entendido!» va centrado', () => {
+  const fs = require('fs'), path = require('path');
+  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const i = a4.indexOf('function _gxAcento(');
+  assert.ok(i > 0, '🔴 falta la medida de la tilde');
+  const _gxAcento = new Function(a4.slice(i, a4.indexOf('\n}', i) + 2) + '\nreturn _gxAcento;')();
+  // Lo que sube el titular por encima de una mayúscula lisa (medido en el navegador: «3 DÍAS» a 150 px sube ~36).
+  const ctx = asc => ({ measureText: t => ({ actualBoundingBoxAscent: t === 'H' ? 130 : asc }) });
+  assert.strictEqual(_gxAcento(ctx(166), '3 DÍAS'), 36);
+  assert.strictEqual(_gxAcento(ctx(130), '3 DIAS'), 0, 'sin tilde nada se mueve');
+  assert.strictEqual(_gxAcento(ctx(120), 'OSO'), 0, 'nunca sube el titular (no hay movimiento negativo)');
+  assert.strictEqual(_gxAcento({ measureText: () => ({}) }, 'X'), 0, 'navegador sin la medida: la tarjeta queda como antes');
+  assert.strictEqual(_gxAcento({ measureText: () => { throw new Error('x'); } }, 'X'), 0);
+  const gx = a4.slice(a4.indexOf('function _gxCard('), a4.indexOf('\n}', a4.indexOf('function _gxCard(')));
+  // Sin foto: el titular y el subtítulo bajan lo que sube la tilde (medido DESPUÉS de fijar la fuente).
+  const sinFoto = gx.slice(gx.indexOf('const _gy=120;'));
+  assert.ok(/while\(x\.measureText\(title\.toUpperCase\(\)\)\.width>960&&px>60\);\s*const dy=_gxAcento\(x,title\.toUpperCase\(\)\);/.test(sinFoto), '🔴 la tilde se mide antes de fijar la fuente del titular, o ya no se mide');
+  assert.ok(/fillText\(title\.toUpperCase\(\),540,1160\+_gy\+dy\)/.test(sinFoto), '🔴 sin foto, el titular no deja sitio a la tilde');
+  assert.ok(/let line='',y=1270\+_gy\+dy;/.test(sinFoto), '🔴 el titular baja y el subtítulo no: se le monta encima');
+  // Con foto: el rótulo sube (abajo el pie tiene que caber en lo que WhatsApp muestra) y el titular recupera su fuente.
+  const iF = gx.indexOf('if(foto&&foto.width){', gx.indexOf('dibujarLogoAVI('));
+  const conFoto = gx.slice(iF, gx.indexOf('return cv;', iF));
+  assert.ok(/const fG=x\.font, dyG=_gxAcento\(x,title\.toUpperCase\(\)\);/.test(conFoto), '🔴 con foto la tilde no se mide');
+  assert.ok(/fillText\(eyebrow\.toUpperCase\(\),540,1310-dyG\)/.test(conFoto), '🔴 con foto el rótulo no sube con la tilde');
+  assert.ok(/x\.font=fG;\s*x\.fillText\(title\.toUpperCase\(\),540,1460\)/.test(conFoto), '🔴 el titular con foto se dibujaría con la letra del rótulo');
+  // El botón del tour: `.btn` es inline-flex y sin justify-content el texto se va a la izquierda.
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const btn = (html.match(/<button[^>]*id="nt-next"[^>]*>/) || [''])[0];
+  assert.ok(/class="[^"]*\bbfull\b/.test(btn), '🔴 «¡Listo, entendido!» volvió a quedar pegado a la izquierda');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/\.bfull\{[^}]*justify-content:center/.test(css), '🔴 .bfull dejó de centrar');
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

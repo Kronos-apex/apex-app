@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v794: la tilde de «3 DÍAS» ya no toca «SEMANA COMPLETA» y «¡Listo, entendido!» va centrado
+- Pedido del PO («arregla esos dos detalles»), los dos del radar de v793. Venían de antes.
+- Imagen: el hueco entre el rótulo y el titular estaba medido para mayúsculas lisas; la tilde de la fuente display sube ~36 px y se montaba sobre «COMPLETA» (7 px sin foto, 1 px con foto). `_gxAcento(x,t)` = `actualBoundingBoxAscent` del titular menos el de «H» (0 si el navegador no lo mide). Sin foto bajan titular y subtítulo (hay sitio hasta la raya en 1600); con foto sube el rótulo, porque abajo el pie ya va al límite de lo que WhatsApp muestra. Los `+_gy` siguen siendo 5 (candado v660).
+- Botón: `.btn` es `inline-flex` y con `width:100%` en línea el texto quedaba a la izquierda. `#nt-next` usa `.bfull` (que ya existía con `justify-content:center`). Otros 3 botones de `index.html` tienen el mismo `width:100%` en línea (agrandar texto ×2 y «Entendido» de nutrición): se le ofreció al PO, sin tocar.
+- Test nuevo con 11 sabotajes cazados (uno primero salió VERDE porque el sabotaje no movía la medida: rehecho). Visto en pantalla y medido en el lienzo.
+
 ## 🔒 2026-12-12 — v793: la novedad «Tu entreno, más limpio»
 - Pedido del PO: explicar en el tour de novedades el entreno nuevo del lote 3 (v785-v790). Entrada `v:793` en `AVI_NEWS`, para todos (también el tier libre): un solo ejercicio abierto, botones con nombre, el ánimo al tocar «Empezar», la plancha que se cuenta sola y el volumen en el cierre.
 - Test nuevo: cada botón que la novedad manda a tocar («Empezar mi entreno», «Técnica», «Me duele», «Más») y «Saltar y empezar» tienen que seguir en la pantalla con ese nombre; el ícono existe en `AVI_ICONS`. 6 sabotajes cazados. Visto en pantalla (tour a 390).

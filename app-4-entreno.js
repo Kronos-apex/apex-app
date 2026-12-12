@@ -802,6 +802,14 @@ function renderWfLogro(){
 // ── La imagen del logro ── Misma marca que la del entreno (fuentes, verde, retrato), pero su
 // propia composición: el logro es el titular. Nada de peso, medidas ni % de grasa (regla de
 // Valery): solo lo que la persona hizo.
+// v794 · Cuánto sube el titular por encima de una mayúscula sin tilde (la tilde de «DÍAS»): el
+//   hueco entre el rótulo y el titular estaba medido para mayúsculas lisas y la tilde se montaba
+//   sobre «COMPLETA». Se mide con la fuente del titular ya puesta; sin la medida (navegador
+//   viejo) da 0 y la tarjeta queda como antes.
+function _gxAcento(x,t){
+  try{ const a=x.measureText(t).actualBoundingBoxAscent, h=x.measureText('H').actualBoundingBoxAscent;
+    return (a>0&&h>0)?Math.max(0,Math.ceil(a-h)):0; }catch(e){ return 0; }
+}
 function _gxCard(eyebrow,title,sub,name,avatarName){
   const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;
   const x=cv.getContext('2d');
@@ -844,12 +852,16 @@ function _gxCard(eyebrow,title,sub,name,avatarName){
   x.fillStyle='#FFFFFF';x.font=_cf(40,'800');if(typeof dibujarLogoAVI==='function')dibujarLogoAVI(x,540,258,38,true);   // v778 · el logo, no «A V I» (y 220-258: dentro de lo que WhatsApp muestra)
   if(foto&&foto.width){
     // Con foto no hay retrato en círculo ni raya: el texto va abajo, sobre la imagen.
+    // v794 · el titular se mide ANTES del rótulo: con tilde, el rótulo sube (abajo no hay sitio:
+    //   el pie tiene que caber en lo que WhatsApp muestra).
+    let pxG=150;
+    do{ x.font=_cf(pxG,'900',true); pxG-=6; }while(x.measureText(title.toUpperCase()).width>960&&pxG>60);
+    const fG=x.font, dyG=_gxAcento(x,title.toUpperCase());
     x.fillStyle='#10E0A0';x.font=_cf(42,'800');
     try{ x.letterSpacing='8px'; }catch(e){}
-    x.fillText(eyebrow.toUpperCase(),540,1310);
+    x.fillText(eyebrow.toUpperCase(),540,1310-dyG);
     try{ x.letterSpacing='0px'; }catch(e){}
-    let pxG=150; x.fillStyle='#FFFFFF';
-    do{ x.font=_cf(pxG,'900',true); pxG-=6; }while(x.measureText(title.toUpperCase()).width>960&&pxG>60);
+    x.fillStyle='#FFFFFF';x.font=fG;
     x.fillText(title.toUpperCase(),540,1460);
     x.fillStyle='rgba(234,251,244,.86)';x.font=_cf(46,'600');
     const wG=String(sub||'').split(' ');let lG='',yG=1548;
@@ -874,9 +886,11 @@ function _gxCard(eyebrow,title,sub,name,avatarName){
   // El titular en la tipografía display; se achica hasta caber en el ancho.
   let px=150; x.fillStyle='#FFFFFF';
   do{ x.font=_cf(px,'900',true); px-=6; }while(x.measureText(title.toUpperCase()).width>960&&px>60);
-  x.fillText(title.toUpperCase(),540,1160+_gy);
+  // v794 · con tilde, el titular y el subtítulo bajan lo que la tilde sube (hay sitio hasta la raya).
+  const dy=_gxAcento(x,title.toUpperCase());
+  x.fillText(title.toUpperCase(),540,1160+_gy+dy);
   x.fillStyle='rgba(234,251,244,.82)';x.font=_cf(46,'600');
-  const words=String(sub||'').split(' ');let line='',y=1270+_gy;
+  const words=String(sub||'').split(' ');let line='',y=1270+_gy+dy;
   words.forEach(w=>{ const t=line?line+' '+w:w; if(x.measureText(t).width>900){ x.fillText(line,540,y); y+=62; line=w; } else line=t; });
   if(line)x.fillText(line,540,y);
   x.fillStyle='#FFFFFF';x.font=_cf(58,'800');x.fillText(name||'',540,860+_gy);  // el nombre va pegado a su retrato
