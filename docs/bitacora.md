@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v796: fuera los centrados a mano que sobraban
+- Pedido del PO («quita los centrados a mano que quedaron sobrando»). 14 declaraciones `justify-content:center` sobre botones `.btn` repetían lo que `.btn` hace desde v795: 9 en línea y 5 reglas de la hoja. Se quitó SOLO esa declaración (el `display:inline-flex;align-items:center` en línea de app-3 se queda: ya sobraba antes y no se pidió).
+- Diferencia real: donde estaba a mano, ahora rige `safe center` (si el texto no cabe, al inicio). Ninguno de esos botones se desborda (íconos de 36 px, «+» de 48 px, «Pedir», «+ Venta»): medido, desvío 0 px.
+- Test v796 que falla si vuelve un centrado a mano (en línea o en la hoja). La afirmación de v794 sobre `.bfull` pasa a pedir el ancho (el centrado lo afirma v795).
+
 ## 🔒 2026-12-12 — v795: todo botón a lo ancho centra su texto
 - Pedido del PO («arregla también los otros 3 botones»). Al buscar, no eran 3 sino 37 (index.html y el HTML que arma el JS) y 12 más ya lo arreglaban a mano con `justify-content:center` en línea o en una regla propia: la causa es `.btn` (inline-flex sin `justify-content`), así que el arreglo va ahí y cubre la clase entera.
 - `justify-content:center;justify-content:safe center`: el navegador viejo descarta la segunda y centra; el nuevo, si el texto no cabe (`.btn` es `nowrap`), lo deja al inicio como hasta hoy en vez de cortarlo por los dos lados (medido: un botón de 120 px con texto largo queda igual que antes).

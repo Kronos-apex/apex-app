@@ -545,7 +545,7 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
    suben su tamaño real, no usan esto. En filas densas (constructor) el cluster se rediseña. */
 .hit40{position:relative}
 .hit40::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(100%,40px);height:max(100%,40px)}
-.bfull{width:100%;justify-content:center}
+.bfull{width:100%}
 
 /* ── TAGS ── */
 .tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:var(--fs-xs);font-weight:600}
@@ -2904,14 +2904,14 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 #m-pedir .pd-pie{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:14px 24px 20px;background:var(--w);border-top:1px solid var(--br);z-index:1}
 #m-pedir .pd-pie .vt-tot{margin:12px 0 0}
 #m-pedir .pd-pie .mdfooter{margin-top:12px;flex-wrap:wrap}
-#m-pedir .pd-pie .mdfooter .btn{flex:1 1 auto;justify-content:center}   /* con «Muy grande» los dos botones no caben en una línea: bajan, nunca se salen */
+#m-pedir .pd-pie .mdfooter .btn{flex:1 1 auto}   /* con «Muy grande» los dos botones no caben en una línea: bajan, nunca se salen */
 .pr-izq{display:flex;gap:10px;align-items:flex-start;min-width:0}
 .pr-thumb{width:44px;height:44px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gl);color:var(--gt)}
 .pr-thumb .tn-img{padding:2px}
 .pr-foto{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .pr-foto-ver{width:96px;height:96px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--gl);color:var(--gt)}
 .pr-foto-acc{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0;flex:1 1 150px}
-.pr-foto-btn{position:relative;overflow:hidden;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:normal;text-align:center;background:var(--w);color:var(--gt);border-color:var(--g)}
+.pr-foto-btn{position:relative;overflow:hidden;cursor:pointer;min-height:44px;display:flex;align-items:center;white-space:normal;text-align:center;background:var(--w);color:var(--gt);border-color:var(--g)}
 .pr-foto-btn:hover{background:var(--gl)}
 .pr-foto-btn:focus-within{outline:2px solid var(--g);outline-offset:2px}
 .pr-foto-nota{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--yll);color:var(--ylt);font-size:12.5px;line-height:1.45}
@@ -2923,7 +2923,7 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 .tn-badge.no{background:var(--rdl);color:var(--rdt)}
 .tn-badge.ambar{background:var(--yll);color:var(--ylt);border:1px solid var(--yl)}
 .tn-badge.gris{background:var(--bg);color:var(--t2);border:1px solid var(--br2)}
-.tn-card .btn{min-height:40px;min-width:76px;justify-content:center}
+.tn-card .btn{min-height:40px;min-width:76px}
 .tn-card .btn.tn-off{opacity:.6;cursor:not-allowed}
 /* v769 · la tarjeta entera abre la ficha del producto; «Ver detalles» es la pista a la vista, al lado de Disponible/Agotado */
 .tn-card.tn-toca{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color var(--dur-fast) var(--ease-out)}
@@ -2943,7 +2943,7 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 .tn-ped-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .tn-cant{display:flex;align-items:center;justify-content:center;gap:22px}
 .tn-cant b{font-family:'JetBrains Mono',monospace;font-size:26px;min-width:44px;text-align:center;color:var(--t1)}
-.tn-cant .btn{width:48px;height:48px;min-height:48px;font-size:22px;justify-content:center;padding:0}
+.tn-cant .btn{width:48px;height:48px;min-height:48px;font-size:22px;padding:0}
 #pd-total{color:var(--gt)}
 .pd-card{background:var(--w);border:1px solid var(--br);border-radius:var(--r);padding:12px 13px;margin-bottom:10px}
 .pd-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}

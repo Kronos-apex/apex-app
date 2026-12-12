@@ -31255,7 +31255,8 @@ test('🔴 v794 · la tilde de «3 DÍAS» ya no toca «SEMANA COMPLETA» y «¡
   const btn = (html.match(/<button[^>]*id="nt-next"[^>]*>/) || [''])[0];
   assert.ok(/class="[^"]*\bbfull\b/.test(btn), '🔴 «¡Listo, entendido!» volvió a quedar pegado a la izquierda');
   const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
-  assert.ok(/\.bfull\{[^}]*justify-content:center/.test(css), '🔴 .bfull dejó de centrar');
+  // v796: el centrado lo da `.btn` (v795, afirmado en su test); `.bfull` solo pone el ancho.
+  assert.ok(/\.bfull\{[^}]*width:100%/.test(css), '🔴 .bfull dejó de poner el botón a lo ancho');
 });
 
 test('🔴 v795 · todo botón a lo ancho centra su texto (eran 37 pegados a la izquierda; 12 se centraban a mano)', () => {
@@ -31283,6 +31284,22 @@ test('🔴 v795 · todo botón a lo ancho centra su texto (eran 37 pegados a la 
     const b = (html.match(new RegExp('<button class="btn[^"]*"[^>]*' + on.replace(/[()']/g, '\\$&') + '[^>]*>')) || [''])[0];
     assert.ok(b && !/justify-content:(flex-)?start|text-align:left/.test(b), `🔴 el botón de ${on} no está o se alinea a la izquierda`);
   }
+});
+
+test('v796 · sin centrados a mano en los botones: lo hace `.btn` (los 14 que sobraban se fueron)', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const js = ['app-1-infra.js', 'app-2-login.js', 'app-3-coach.js', 'app-4-entreno.js', 'app-5-salud.js', 'app-6-extra.js', 'app-7-community.js']
+    .map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+  // En línea: un elemento con la clase `btn` que vuelve a pedir `justify-content:center` en su style.
+  const enLinea = (html + js).match(/class=\\?["']btn\b[^"']*["'][^>]*justify-content:center[^>]*>/g) || [];
+  assert.deepStrictEqual(enLinea.map(s => s.slice(0, 90)), [], '🔴 volvió un centrado a mano: `.btn` ya centra');
+  // En la hoja: una regla que apunte a `.btn` (o a una clase que solo vive en botones) y repita el centrado.
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  const reglas = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(m => /justify-content:center/.test(m[2]) && /(\.btn|\.bfull|\.pr-foto-btn)\b/.test(m[1]) && !/^\s*\.btn\s*$/.test(m[1].split('\n').pop()))
+    .map(m => m[1].trim().split('\n').pop());
+  assert.deepStrictEqual(reglas, [], '🔴 una regla de botón repite el centrado que ya pone `.btn`');
 });
 // ══════════════════════════════════════════════════════
 // RESUMEN

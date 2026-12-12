@@ -4016,7 +4016,7 @@ function suplRenderFicha(id){
       <div class="vt-gan">Costo ${_suplMon(v.costo)} · Ganancia <b>${_suplMon(suplGanancia(v.precio,v.costo))}</b></div>
       <div class="vt-act">${saldo>0?`<button class="btn bp bsm" onclick="suplOpenAbono('${esc(v.id)}')">Registrar abono</button>`:''}<button class="btn bg bsm" onclick="suplOpenAbono('${esc(v.id)}')">Ver abonos</button></div></div>`;
   });
-  h+=`<button class="btn bg" style="width:100%;justify-content:center;margin-top:13px;min-height:42px" onclick="suplOpenVenta('${esc(id)}')">+ Venta</button>
+  h+=`<button class="btn bg" style="width:100%;margin-top:13px;min-height:42px" onclick="suplOpenVenta('${esc(id)}')">+ Venta</button>
     <div style="text-align:center;margin-top:12px"><button class="vt-lnk" onclick="suplAbrirProductos()">Mis productos y precios ›</button></div></div></div>`;
   box.innerHTML=h;
 }
