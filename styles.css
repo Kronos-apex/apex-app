@@ -1877,16 +1877,16 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .gm-rest-lbl{font-size:12px;color:var(--accent3,#5FE3B0);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
 .gm-rest-title{font-size:16px;font-weight:800;color:white;text-align:center}
 .gm-rest-next{font-size:13px;color:var(--accent3,#5FE3B0);text-align:center;max-width:240px;line-height:1.5}
-/* Respiración: recordatorio en el descanso + tarjeta al iniciar cada ejercicio */
+/* Respiración: recordatorio en el descanso (la ventana al iniciar cada ejercicio se fue en v787) */
 .gm-rest-breath{font-size:13px;color:#fff;background:rgba(82,183,136,.16);border:1px solid rgba(82,183,136,.38);border-radius:12px;padding:9px 14px;max-width:290px;text-align:center;line-height:1.45;margin-top:6px}
-.gm-start-card{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:26px;background:rgba(6,9,10,.80);backdrop-filter:blur(3px);opacity:0;transition:opacity .25s}
-.gm-start-card.on{opacity:1}
-.gsc-card{background:var(--w);border:1px solid var(--br);border-top:4px solid var(--g);border-radius:18px;padding:22px 20px 18px;max-width:360px;box-shadow:0 18px 50px rgba(0,0,0,.5);transform:translateY(12px);transition:transform .28s cubic-bezier(.4,0,.2,1)}
-.gm-start-card.on .gsc-card{transform:translateY(0)}
-.gsc-ex{font-family:'Anton',sans-serif;font-size:20px;color:var(--t1);letter-spacing:.4px;margin-bottom:12px}
-.gsc-h{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gt);margin-bottom:7px}
-.gsc-b{font-size:14.5px;line-height:1.62;color:var(--t1)}
-.gsc-btn{margin-top:18px;width:100%;padding:13px;background:var(--g);color:#fff;border:none;border-radius:12px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+/* v787 · cómo respirar, en una línea bajo el nombre del ejercicio; «Más» despliega la explicación ahí mismo */
+.gm-respira{display:flex;gap:8px;align-items:flex-start;margin:-4px 0 12px;font-size:13px;line-height:1.5;color:var(--t2)}
+.gm-respira>.avic{flex-shrink:0;margin-top:3px;color:var(--gt)}
+.gm-respira b{color:var(--gt);font-weight:800}
+.gm-resp-l{display:none}
+.gm-respira.abierto .gm-resp-s{display:none}
+.gm-respira.abierto .gm-resp-l{display:inline}
+.gm-resp-mas{background:none;border:none;padding:9px 4px;margin:-9px 0;color:var(--gt);font-family:inherit;font-size:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gm-rest-ctl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .gm-rest-ctl-btn{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.24);border-radius:12px;padding:11px 20px;min-height:46px;color:white;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
 .gm-rest-ctl-btn:hover{background:rgba(255,255,255,.24)}

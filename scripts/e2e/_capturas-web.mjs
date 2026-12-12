@@ -106,10 +106,11 @@ await ev(`(()=>{ const b=[...document.querySelectorAll('.mood-btn')][0]; if(b)b.
 console.log('  guiado visible:', await scrollA('.gm-ex-card.active', 'start', -74));
 console.log('  sugerido:', await ev(`(()=>{const c=document.querySelector('.gm-ex-card.active');return c?(c.innerText.match(/Peso sugerido[^\n]*|Repite[^\n]*|Sube[^\n]*/)||['(ninguno)'])[0]:'sin tarjeta';})()`));
 await foto('app-guiado');
-// 5 · sin tecnicismos raros (cómo respirar, al empezar un ejercicio)
-await ev(`(()=>{ gmShowStartCard(GM.exercises[0]); return 1; })()`); await sleep(1200);
+// 5 · sin tecnicismos raros (cómo respirar: v787 lo dice en la tarjeta del ejercicio y «Más» lo explica entero)
+await ev(`(()=>{ const s=GM.steps[GM.currentStep]; if(s) gmRespiraMas(s.ei); return 1; })()`); await sleep(500);
+console.log('  respira:', await scrollA('.gm-respira.abierto', 'start', -120));
 await foto('app-explica');
-await ev(`(()=>{ closeStartCard(); return 1; })()`); await sleep(600);
+await ev(`(()=>{ const s=GM.steps[GM.currentStep]; if(s) gmRespiraMas(s.ei); return 1; })()`); await sleep(300);
 // 3 · tu plan, clarísimo (la rutina de hoy desplegada en «Rutinas»: ejercicios, series, descanso)
 await ev(`(()=>{ const t=[...document.querySelectorAll('.cntab')].find(x=>/Rutinas/.test(x.textContent)); cnTab('cn-routines',t); return 1; })()`); await sleep(1400);
 console.log('  rutina abierta:', await ev(`(()=>{ const rc=document.querySelector('#cn-all-rut .rc'); if(!rc)return false; rc.classList.add('open'); return rc.classList.contains('open'); })()`));

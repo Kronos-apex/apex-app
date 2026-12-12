@@ -124,7 +124,7 @@ try {
   log('\n=== S3: plancha isométrica · ▶ CRONO (3s) ===');
   // La plancha debe ser el PASO ACTUAL para que, al terminar de aguantar, encadene el
   // descanso (v299): se marca el HIIT previo directo y gmRebuild recalcula el paso.
-  await ev(`(()=>{setDone('rTest',0,0,true);setDone('rTest',0,1,true);gmRebuild();closeStartCard();})()`);
+  await ev(`(()=>{setDone('rTest',0,0,true);setDone('rTest',0,1,true);gmRebuild();})()`);
   await sleep(400);
   await ev(`(()=>{const row=document.getElementById('gm-set-1-0');const inp=row.querySelector('.gm-sinput[data-field="secs"]');inp.value='3';row.querySelector('.gm-timer-go').click();})()`);
   await sleep(500);
@@ -148,7 +148,7 @@ try {
 
   // ── S3x: cancelar el hold con el botón del overlay ──
   log('\n=== S3x: ▶ CRONO y "⏹ Cancelar" ===');
-  await ev(`(()=>{setDone('rTest',1,1,false);gmRender();closeStartCard();})()`);
+  await ev(`(()=>{setDone('rTest',1,1,false);gmRender();})()`);
   await sleep(500);
   await ev(`(()=>{const row=document.getElementById('gm-set-1-1');row.querySelector('.gm-sinput[data-field="secs"]').value='30';row.querySelector('.gm-timer-go').click();})()`);
   await sleep(1200);

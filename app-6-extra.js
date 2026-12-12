@@ -650,7 +650,6 @@ function closeGuidedMode(){
   //    Es la misma clase que la cámara de v473: quien enciende algo enumera TODAS sus salidas.
   relWake();
   document.getElementById('gm-rest-overlay').classList.add('hidden');
-  closeStartCard();
   // Embebido (F2): "Hoy" ES el guiado → NO se oculta ni se relocaliza. Solo se limpian timers;
   // la celebración de fin la muestra checkAndShowCongrats (quien llama). El body no se bloquea.
   if(_gmIsEmbedded()){ if(GM.routine) updateClientProgress(GM.routine); return; }
@@ -796,6 +795,7 @@ function gmRender(){
         </div>
       </div>`;
     card.appendChild(hdr);
+    card.insertAdjacentHTML('beforeend', gmRespiraHTML(ei,ex)); // v787
     // Chip de cuidado: este ejercicio tiene un reporte de dolor VIGENTE (14 días)
     const _pw=_painForEx(ex.id,ex);
     if(_pw){
@@ -1006,7 +1006,6 @@ function gmResetSession(){
   if(GM.hiit){ clearInterval(GM.hiit); GM.hiit=null; }
   relWake();
   document.getElementById('gm-rest-overlay').classList.add('hidden');
-  closeStartCard();
   GM.currentStep=0;
   gmUpdateProgress();
   gmRender();
@@ -1793,23 +1792,18 @@ function breathCue(ex){
     default:            return {s:'Exhala en el esfuerzo · core activo.',l:'Exhala cuando haces fuerza e inhala al volver. Mantén el core activo durante todo el movimiento y no aguantes el aire.'};
   }
 }
-// Tarjeta breve al INICIAR un ejercicio: cómo respirar aquí (cue largo).
-function gmShowStartCard(ex){
-  if(!ex) return; const bc=breathCue(ex); if(!bc) return;
-  const old=document.getElementById('gm-start-card'); if(old) old.remove();
-  const el=document.createElement('div');
-  el.id='gm-start-card'; el.className='gm-start-card';
-  el.addEventListener('click',e=>{ if(e.target===el) closeStartCard(); });
-  el.innerHTML='<div class="gsc-card">'
-    +'<div class="gsc-ex">'+esc(ex.name)+'</div>'
-    +'<div class="gsc-h">'+_gmIco('wind',13,'💨')+' Cómo respirar aquí</div>'
-    +'<div class="gsc-b">'+glossarize(bc.l)+'</div>'
-    +'<button class="gsc-btn" onclick="closeStartCard()">Empezar</button>'
-    +'</div>';
-  document.body.appendChild(el);
-  requestAnimationFrame(()=>el.classList.add('on'));
+// v787 · cómo respirar va en UNA línea bajo el nombre del ejercicio (`breathCue(ex).s`) y «Más» despliega ahí
+// mismo la explicación completa (`.l`). Antes era una ventana encima de todo al empezar cada ejercicio, con
+// «Empezar» para seguir: un toque más por ejercicio, y tapaba la serie (lote 3 de la auditoría de UX, 11-dic).
+function gmRespiraHTML(ei,ex){
+  const bc=breathCue(ex); if(!bc) return '';
+  return `<div class="gm-respira" id="gm-resp-${ei}">${_gmIco('wind',14,'💨')}<div><b>Respira:</b> <span class="gm-resp-s">${esc(bc.s)}</span><span class="gm-resp-l">${glossarize(bc.l)}</span> <button type="button" class="gm-resp-mas" aria-expanded="false" onclick="gmRespiraMas(${ei})">Más</button></div></div>`;
 }
-function closeStartCard(){ const el=document.getElementById('gm-start-card'); if(el){ el.classList.remove('on'); setTimeout(()=>{ if(el&&!el.classList.contains('on')) el.remove(); },300); } }
+function gmRespiraMas(ei){
+  const el=document.getElementById('gm-resp-'+ei); if(!el) return;
+  const ab=el.classList.toggle('abierto');
+  const b=el.querySelector('.gm-resp-mas'); if(b){ b.textContent=ab?'Menos':'Más'; b.setAttribute('aria-expanded',ab?'true':'false'); }
+}
 
 // Plan de descanso tras completar la serie (ei,si). En biserie: si acabas el
 // PRIMER ejercicio (rol A) y a la pareja le falta esa ronda → transición SIN
@@ -1899,9 +1893,8 @@ function gmShowRest(secs, nextStep, opts){
       relWake();
       playRestEndBeep();
       a11ySay('Descanso terminado. Empieza la siguiente serie.');
-      // Ejercicio NUEVO (primera serie) → tarjeta de respiración; misma serie → flash "¡VAMOS!"
-      if(nextStep && nextStep.si===0) gmShowStartCard(nextStep.ex);
-      else gmShowGoFlash();
+      // v787 · «¡VAMOS!» siempre: cómo respirar ya está en la tarjeta del ejercicio, sin ventana que cerrar.
+      gmShowGoFlash();
       if(nextStep){ setTimeout(()=>{ const _r=document.getElementById(`gm-set-${nextStep.ei}-${nextStep.si}`);const inp=_r&&_r.querySelector('.gm-sinput[data-field]');if(inp)inp.focus();},600); }
     }
   },1000);
@@ -1952,7 +1945,6 @@ function gmSkipRest(){
     return;
   }
   const next=GM.steps[GM.currentStep];
-  if(next && next.si===0) gmShowStartCard(next.ex);
   if(next){ setTimeout(()=>{const _r=document.getElementById(`gm-set-${next.ei}-${next.si}`);const inp=_r&&_r.querySelector('.gm-sinput[data-field]');if(inp)inp.focus();},200); }
 }
 
@@ -2239,7 +2231,7 @@ function gmShowExTip(){
   tip.id = 'ex-first-tip';
   tip.innerHTML = `
     <div class="ex-tooltip-icon">👆</div>
-    <div>Toca el <strong>${_gmIco('help',13,'❓')}</strong> de un ejercicio para ver el <strong>video</strong>. Y al empezar cada uno, el <strong>${_gmIco('wind',13,'💨')}</strong> te muestra <strong>cómo respirar</strong>.</div>
+    <div>Toca el <strong>${_gmIco('help',13,'❓')}</strong> de un ejercicio para ver el <strong>video</strong>. Y debajo del nombre de cada uno va <strong>cómo respirar</strong>.</div>
     <button class="ex-tooltip-close" onclick="dismissExTooltip()">×</button>`;
   body.insertBefore(tip, firstCard);
 }

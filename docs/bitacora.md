@@ -4,6 +4,15 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-11 — v787: cómo respirar va en una línea, sin ventana al empezar cada ejercicio
+- Lote 3 de la auditoría de UX, #6. Al empezar cada ejercicio salía una ventana encima de todo con cómo respirar y había que tocar «Empezar» para seguir: un toque más por ejercicio, y tapaba la serie.
+- Ahora va en la tarjeta, bajo la cabecera: «Respira: {cue corto}. Más» (`gmRespiraHTML`); «Más» despliega ahí mismo la explicación completa con su glosario y cambia a «Menos» (`gmRespiraMas`, `aria-expanded`). Los textos son los mismos de `breathCue` (corto y largo).
+- La ventana se fue de raíz: `gmShowStartCard`/`closeStartCard` y su CSS (`.gm-start-card`, `.gsc-*`) borrados; nadie la abre al terminar el descanso (ahí sale «¡VAMOS!» siempre), ni al saltarlo, ni al salir. El descanso sigue recordando la respiración corta del siguiente ejercicio (CONTROL en el test).
+- El consejo del primer día ya no promete el ícono 💨: «Y debajo del nombre de cada uno va cómo respirar».
+- Harnesses: `_guiado-suite` ya no cierra la ventana (no existe); `_capturas-web` fotografía la explicación desplegada en la tarjeta para la web.
+- Visto en oscuro y claro. 6 sabotajes cazados.
+- ⏳ PENDIENTE re-verificación (R4.1). NO publicado: espera el «publica» del dueño.
+
 ## 🔒 2026-12-11 — v786: el guiado deja abierto solo el ejercicio en el que vas
 - Lote 3 de la auditoría de UX, #5 (el dueño lo vio dibujado: «dale a todas»). Con todo abierto, el entreno medía 7,2 pantallas (tarjetas de 762/664/473/582/480/480 px) y los ejercicios hechos ocupaban lo mismo que el que se está haciendo.
 - `guiadoPlegado` (avi-core, pura) decide qué va abierto: el del paso en curso y su pareja de biserie (se hacen intercalados); lo demás va en una línea de 60 px. Hecho: ✓ y «4 series · 42,5 kg × 8» (la serie más pesada, el número de la casilla; `guiadoLineaTexto`). A medias: «2 de 4 series». Sin empezar: la dosis de la rutina (`exDoseShort`). «Lo que sigue» rotula las líneas después del que vas.

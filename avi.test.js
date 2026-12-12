@@ -30973,6 +30973,31 @@ test('🔴 v786 · el guiado deja abierto solo el ejercicio en el que vas', () =
   const css = rd('styles.css').replace(/\r/g, '');
   assert.ok(/\.gm-ex-fila\{[^}]*min-height:60px/.test(css) && /\.gm-ex-plegar\{min-height:36px/.test(css), '🔴 la línea o «Cerrar» quedaron por debajo del tamaño táctil');
 });
+test('🔴 v787 · cómo respirar va en una línea de la tarjeta, sin ventana al empezar', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const app = sinComentarios(rd('app-6-extra.js'));
+  // La ventana se fue de raíz: nadie la abre ni la cierra (ni en el descanso, ni al saltarlo, ni al salir).
+  assert.ok(!/gmShowStartCard|closeStartCard|gm-start-card/.test(app), '🔴 volvió la ventana de respiración al empezar el ejercicio');
+  // La línea va en la tarjeta abierta, justo bajo la cabecera.
+  const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
+  assert.ok(/card\.appendChild\(hdr\);\s*card\.insertAdjacentHTML\('beforeend', gmRespiraHTML\(ei,ex\)\);/.test(gr), '🔴 la tarjeta del ejercicio no dice cómo respirar');
+  const fn = app.slice(app.indexOf('function gmRespiraHTML('), app.indexOf('function gmRespiraMas('));
+  assert.ok(/<b>Respira:<\/b> <span class="gm-resp-s">\$\{esc\(bc\.s\)\}<\/span><span class="gm-resp-l">\$\{glossarize\(bc\.l\)\}<\/span>/.test(fn), '🔴 la línea corta o la explicación larga no están');
+  assert.ok(/aria-expanded="false" onclick="gmRespiraMas\(\$\{ei\}\)">Más<\/button>/.test(fn), '🔴 falta «Más»');
+  const mas = app.slice(app.indexOf('function gmRespiraMas('), app.indexOf('function gmRespiraMas(') + 400);
+  assert.ok(/b\.textContent=ab\?'Menos':'Más'/.test(mas) && /setAttribute\('aria-expanded',ab\?'true':'false'\)/.test(mas), '🔴 «Más» no cambia a «Menos» ni avisa que se abrió');
+  // Al terminar el descanso: «¡VAMOS!» siempre, también al empezar un ejercicio nuevo.
+  assert.ok(/a11ySay\('Descanso terminado\. Empieza la siguiente serie\.'\);\s*gmShowGoFlash\(\);/.test(app), '🔴 el fin del descanso dejó de decir «¡VAMOS!»');
+  // El consejo del primer día ya no promete un ícono que abre la ventana.
+  assert.ok(/Y debajo del nombre de cada uno va <strong>cómo respirar<\/strong>\./.test(app), '🔴 el consejo del primer día sigue hablando de la ventana');
+  const css = rd('styles.css').replace(/\r/g, '');
+  assert.ok(!/\.gm-start-card|\.gsc-/.test(css), '🔴 quedó el estilo de la ventana que ya no existe');
+  assert.ok(/(^|\n)\.gm-resp-l\{display:none\}/.test(css) && /\.gm-respira\.abierto \.gm-resp-l\{display:inline\}/.test(css) && /\.gm-respira\.abierto \.gm-resp-s\{display:none\}/.test(css),
+    '🔴 la explicación larga se ve sin tocar «Más» (o no se ve al tocarlo)');
+  // CONTROL: el descanso sigue recordando la respiración corta del siguiente ejercicio.
+  assert.ok(/const bc=nextStep&&breathCue\(nextStep\.ex\); breEl\.innerHTML=bc\?\(_gmIco\('wind',12,'💨'\)\+' '\+esc\(bc\.s\)\)/.test(app));
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
