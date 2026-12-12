@@ -37,6 +37,7 @@ cuenta regresiva y «Siguiente»; respuestas rápidas en Mensajes.
 **Lote 3** (el dueño lo vio dibujado el 11-dic y dijo «dale a todas»; maquetas en `.impeccable/auditoria-ux-2026-12-06/lote3/`):
 el volumen de vuelta en el cierre (lo pidieron las asesoradas; #9 lo había sacado) → #5 solo el ejercicio en curso abierto → #6 cómo respirar en una línea → #4 botones con palabras → #2 «¿Cómo te sientes?» al tocar Empezar → #7 plancha con un solo botón.
 - Volumen ✅ v785 — `wfCifras`: tiempo · series · volumen · kcal en una fila con su nombre (2 y 2 en teléfonos angostos).
+- #8 ✅ v790 — la plancha con un solo botón «▶ Empezar» que cuenta y marca; «✓ Ya la hice» en el conteo. **Lote 3 completo (v785-v790).**
 - #4 ✅ v789 — el ánimo se pregunta al tocar «Empezar» (con «Saltar y empezar», nunca el día 1); arriba del guiado, una línea con lo que cambió.
 - #7 ✅ v788 — «Técnica · Me duele · Más» con palabra; mover y cambiar en la hoja «Más», solo lo que se puede.
 - #6 ✅ v787 — cómo respirar en una línea bajo el nombre, «Más» despliega la explicación; la ventana al empezar cada ejercicio se fue.

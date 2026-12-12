@@ -1890,6 +1890,13 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .gm-rest-overlay.gm-rest-paused .gm-rest-sec{opacity:.5}
 .gm-rest-skip{margin-top:12px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:12px;padding:11px 28px;color:white;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
 .gm-rest-skip:hover{background:rgba(255,255,255,.18)}
+/* v790 · la plancha con un solo botón: ocupa el lugar del círculo de marcar; lleno en la serie en curso */
+.gm-timer-go{grid-column:3/5;min-height:44px;padding:0 12px;border:1.5px solid var(--g2);border-radius:10px;background:transparent;color:var(--gt);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.gm-set-row.active-set .gm-timer-go:not(.hecha){background:var(--g);border-color:var(--g);color:white}
+.gm-timer-go.hecha{border-color:var(--br2);color:var(--t2)}
+.gm-tiempo-nota{margin:2px 4px 0;font-size:12px;line-height:1.4;color:var(--t2)}
+.gm-rest-ya{display:none}
+.gm-rest-overlay.gm-hold:not(.gm-cardio) #gm-rest-ya{display:inline-block}
 /* Bottom action bar */
 .gm-footer{padding:16px 18px;border-top:1px solid var(--br);flex-shrink:0;background:var(--bg)}
 .gm-start-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--g),var(--g2));color:white;border:none;border-radius:14px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;transition:opacity .15s,transform .12s;letter-spacing:.3px}
@@ -1954,6 +1961,9 @@ html[data-fs="lg"] .gm-set-row, html[data-fs="xl"] .gm-set-row{ grid-template-co
 html[data-fs="xl"] .gm-ex-card{ padding-left:12px; padding-right:12px; }
 html[data-fs="xl"] .gm-sinput{ font-size:15px; }
 html[data-fs="xl"] .gm-set-row .gm-check{ width:34px; height:34px; }
+/* v790 · con letra XL «▶ Empezar» no cabe al lado de los segundos: baja a su renglón, a todo el ancho */
+html[data-fs="xl"] .gm-set-tiempo{ grid-template-columns:28px 1fr; row-gap:8px; }
+html[data-fs="xl"] .gm-set-tiempo .gm-timer-go{ grid-column:1/-1; }
 /* v716 · LO QUE MÁS SE CORTABA CON LETRA GRANDE (recorrido `_audit-letra-recortes`, 19-oct). Mismo principio que
    v715: el zoom agranda lo fijo y la cifra de la derecha se quedaba con el ancho del nombre.
    · La rutina abierta: «4×12 series × reps» medía 77 px y al nombre le quedaban 68 a 360 px con «Muy grande» —una

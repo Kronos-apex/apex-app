@@ -31092,6 +31092,42 @@ test('🔴 v789 · «¿Cómo te sientes hoy?» sale al tocar Empezar, no arriba 
   assert.ok(/\.an-saltar\{[^}]*min-height:44px/.test(css) && /\.gm-animo-btn\{[^}]*min-height:36px/.test(css), '🔴 «Saltar», «Elegir» o «Cambiar» quedaron chicos para el dedo');
   assert.ok(!/\.wohero/.test(css), '🔴 quedó CSS de la foto grande sin dueño');
 });
+test('🔴 v790 · la plancha con un solo botón: «▶ Empezar» cuenta y marca la serie sola', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const { serieTiempoBoton } = core;
+  assert.deepStrictEqual(serieTiempoBoton(0, false), { t: '▶ Empezar', aria: 'Empezar la serie 1: cuenta los segundos y se marca sola', hecha: false }, '🔴 sin hacer, el botón no dice «Empezar»');
+  assert.deepStrictEqual(serieTiempoBoton(2, true), { t: '✓ Hecha', aria: 'Serie 3 hecha. Toca para desmarcarla', hecha: true }, '🔴 hecha, el botón no dice «Hecha» ni que se desmarca');
+  assert.strictEqual(serieTiempoBoton('1', false).aria, 'Empezar la serie 2: cuenta los segundos y se marca sola');
+
+  const app = sinComentarios(rd('app-6-extra.js'));
+  const celdas = app.slice(app.indexOf('function gmSetCellsHTML('), app.indexOf('function gmLogRow('));
+  assert.ok(/if\(track==='tiempo'\) return cell\('secs'[^\n]*\n\s*\+gmTiempoBotonHTML\(ei,si,done\);/.test(celdas) && !/CRONO/.test(celdas), '🔴 la serie por tiempo volvió al «▶ CRONO» suelto');
+  const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
+  assert.ok(/\$\{gmTrack==='tiempo'\?'':`<button class="gm-check/.test(gr), '🔴 la plancha volvió a traer el círculo de marcar (dos botones para lo mismo)');
+  assert.ok(/if\(isDone\(GM\.routine\.id,ei,si\)\)\{gmToggleSet\(ei,si,stepIdx\);return;\}[^\n]*gmHoldTimer\(ei,si,/.test(gr), '🔴 «Hecha» no desmarca la serie (o «Empezar» no cuenta)');
+  assert.ok(/gmTrack==='tiempo'\?' gm-set-tiempo':''/.test(gr), '🔴 la fila de la plancha perdió su clase (con letra XL el botón no baja)');
+  assert.ok(/Un solo botón: cuenta y marca la serie sola al llegar a 0\./.test(gr), '🔴 falta la nota de cómo funciona el botón');
+  const hold = app.slice(app.indexOf('function gmHoldTimer('), app.indexOf('function gmRenderHiit('));
+  assert.ok(/if\(left<=0\)\{[\s\S]*?_gmMarcarSerie\(ei,si\);/.test(hold) && !/chk\.click\(\)/.test(hold), '🔴 al llegar a 0 la serie se marca por el círculo (que ya no existe)');
+  assert.ok(/function _gmMarcarSerie\(ei,si\)\{\s*if\(isDone\(GM\.routine\.id,ei,si\)\) return;\s*gmToggleSet\(ei,si,GM\.steps\.findIndex\(s=>s\.ei===ei&&s\.si===si\)\);/.test(hold), '🔴 marcar la plancha no pasa por su paso (no arranca el descanso)');
+  const ya = hold.slice(hold.indexOf('function gmHoldYa('));
+  assert.ok(/const h=GM\.holding; if\(!h\) return;/.test(ya) && /clearInterval\(GM\.restTimer\)/.test(ya) && /_gmEndHoldUI\(\);/.test(ya)
+    && /classList\.add\('hidden'\)/.test(ya) && /relWake\(\);/.test(ya) && /_gmMarcarSerie\(h\.ei,h\.si\);/.test(ya), '🔴 «Ya la hice» no para el conteo o no marca la serie');
+  assert.ok(/aria-label="\$\{esc\(b\.aria\)\}">\$\{esc\(b\.t\)\}<\/button>/.test(hold), '🔴 el botón de la plancha va sin esc()');
+  const ts = app.slice(app.indexOf('function gmToggleSet('), app.indexOf('const EX_BREATH'));
+  assert.strictEqual((ts.match(/_gmGoSync\(ei,si\);/g) || []).length, 2, '🔴 marcar o desmarcar no actualiza el botón de la plancha');
+  const ab = app.slice(app.indexOf('function gmActionBtn('), app.indexOf('function gmToggleSet('));
+  assert.ok(/_gmGoSync\(ei,si\);/.test(ab), '🔴 «Completar serie» no actualiza el botón de la plancha');
+  const ub = app.slice(app.indexOf('function gmUpdateActionBtn('), app.indexOf('function gmActionBtn('));
+  assert.ok(/if\(exTrack\(ex\)==='tiempo'\)\{[^]*?btn\.textContent = `▶ Empezar serie \$\{si\+1\}\/\$\{sets\} — \$\{ex\.name\}`;[^]*?getElementById\(`gm-go-\$\{st\.ei\}-\$\{st\.si\}`\)/.test(ub), '🔴 el botón de abajo marca la plancha sin contar');
+  const html = rd('index.html');
+  assert.ok(/<button id="gm-rest-ya" class="gm-rest-ctl-btn gm-rest-ya" type="button" onclick="gmHoldYa\(\)">✓ Ya la hice<\/button>/.test(html), '🔴 falta «Ya la hice» en el conteo');
+  const css = rd('styles.css').replace(/\r/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(/\.gm-rest-ya\{display:none\}/.test(css) && /\.gm-rest-overlay\.gm-hold:not\(\.gm-cardio\) #gm-rest-ya\{display:inline-block\}/.test(css), '🔴 «Ya la hice» sale en el descanso o en el cardio');
+  assert.ok(/\.gm-timer-go\{grid-column:3\/5;min-height:44px/.test(css), '🔴 el botón de la plancha quedó chico o fuera de su lugar');
+  assert.ok(/html\[data-fs="xl"\] \.gm-set-tiempo\{ grid-template-columns:28px 1fr;[^}]*\}\s*html\[data-fs="xl"\] \.gm-set-tiempo \.gm-timer-go\{ grid-column:1\/-1; \}/.test(css), '🔴 con letra XL «▶ Empezar» se sale del botón');
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

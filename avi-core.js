@@ -3200,6 +3200,17 @@ function ejMasOpciones(ei, n) {
   return ops;
 }
 
+// ── v790 · LA PLANCHA CON UN SOLO BOTÓN ──────────────────────────────────────────────────────────────────────
+// Lote 3 de la auditoría de UX (11-dic, #8). La serie por tiempo tenía dos botones para lo mismo: «▶» (CRONO) y el
+// círculo de marcar; tocar el círculo marcaba sin contar. Ahora uno solo: «▶ Empezar» cuenta los segundos y marca
+// la serie al llegar a 0; hecha dice «✓ Hecha» y tocarla la desmarca.
+function serieTiempoBoton(si, done) {
+  const n = (parseInt(si, 10) || 0) + 1;
+  return done
+    ? { t: '✓ Hecha', aria: `Serie ${n} hecha. Toca para desmarcarla`, hecha: true }
+    : { t: '▶ Empezar', aria: `Empezar la serie ${n}: cuenta los segundos y se marca sola`, hecha: false };
+}
+
 // ── v789 · «¿CÓMO TE SIENTES HOY?» AL TOCAR EMPEZAR ────────────────────────────────────────────────────
 // Lote 3 de la auditoría de UX (11-dic). La pregunta iba arriba del guiado y la app baja directo al primer
 // ejercicio: se pasaba de largo (el 6-dic, 125 de 249 entrenos sin ánimo). Ahora sale al tocar «Empezar», en
@@ -15979,7 +15990,7 @@ if (typeof module !== 'undefined' && module.exports) {
     suggestLoad,
     loadStep,
     suggestFromPR,
-    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, ejMasOpciones, animoAlEmpezar, animoLinea, otraCosaModelo,
+    progressionPlan, wfLoMejorDeHoy, wfProximaSube, wfCifras, guiadoPlegado, guiadoLineaTexto, ejMasOpciones, animoAlEmpezar, animoLinea, serieTiempoBoton, otraCosaModelo,
     repRangeOf,
     repsFloorOf,
     repRangeFromTope,

@@ -909,16 +909,17 @@ function gmRender(){
       const done = isDone(GM.routine.id, ei, si);
       const isActive = stepIdx === GM.currentStep;
       const row = document.createElement('div');
-      row.className = `gm-set-row${isActive?' active-set':''}${done?' set-done':''}`;
+      row.className = `gm-set-row${gmTrack==='tiempo'?' gm-set-tiempo':''}${isActive?' active-set':''}${done?' set-done':''}`;
       row.id = `gm-set-${ei}-${si}`;
       row.innerHTML = `
         <div class="gm-set-num" id="gm-snum-${ei}-${si}">${done?'✓':si+1}</div>
         ${gmSetCellsHTML(gmTrack, ex, ei, si, done, gmSug, gmLastre, gmBarOk?gmBar:null)}
-        <button class="gm-check${done?' checked':''}" id="gm-chk-${ei}-${si}" aria-label="Marcar serie ${si+1} como hecha"
-          onclick="gmToggleSet(${ei},${si},${stepIdx})">${done?'✓':'○'}</button>`;
+        ${gmTrack==='tiempo'?'':`<button class="gm-check${done?' checked':''}" id="gm-chk-${ei}-${si}" aria-label="Marcar serie ${si+1} como hecha"
+          onclick="gmToggleSet(${ei},${si},${stepIdx})">${done?'✓':'○'}</button>`}`;
       if(gmTrack==='tiempo'){
         const go=row.querySelector('.gm-timer-go');
-        if(go) go.onclick=(e)=>{e.stopPropagation();const inp=row.querySelector('.gm-sinput[data-field="secs"]');gmHoldTimer(ei,si,parseInt(inp&&inp.value)||0);};
+        // v790 · hecha, el mismo botón la desmarca; si no, cuenta y la marca sola al llegar a 0.
+        if(go) go.onclick=(e)=>{e.stopPropagation();if(isDone(GM.routine.id,ei,si)){gmToggleSet(ei,si,stepIdx);return;}const inp=row.querySelector('.gm-sinput[data-field="secs"]');gmHoldTimer(ei,si,parseInt(inp&&inp.value)||0);};
       }
       // Solo peso: envolver la serie para poder DESLIZARLA → dropset (igual que la tarjeta
       // clásica). El re-render del guiado es gmRender, no renderClientExList.
@@ -943,6 +944,7 @@ function gmRender(){
       if(gmTrack==='peso_reps' && typeof sessionJump==='function'){ const _sj=sessionJump(GM.routine,ei,ex);
         if(_sj&&_sj.estado==='pregunta'&&_sj.si===si) setsEl.insertAdjacentHTML('beforeend', gmSaltoNoteHTML(ei,ex,'gm-salto')); }
     });
+    if(gmTrack==='tiempo') setsEl.insertAdjacentHTML('beforeend','<div class="gm-tiempo-nota">Un solo botón: cuenta y marca la serie sola al llegar a 0.</div>');
     // v682 · las reps en reserva de la ÚLTIMA serie, una vez hecho el ejercicio: para verlas o
     // cambiarlas (el momento de preguntar es el descanso; aquí queda a la mano).
     if(gmTrack==='peso_reps' && exAllDone && typeof sessionRir==='function'){
@@ -1410,7 +1412,7 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
   if(track==='reps'&&lastre) return cell('kg','type="number" step="0.5" min="0"','lastre',g('kg'),'LASTRE',false)+cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,false);
   if(track==='reps') return cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,true);
   if(track==='tiempo') return cell('secs','type="number" min="0"',holdSecsOf(ex),g('secs')||holdSecsOf(ex),'SEG',false)
-    +`<div><button type="button" class="gm-timer-go" aria-label="Iniciar cronómetro de la serie" style="width:100%;padding:8px;border:1.5px solid var(--g2);border-radius:8px;background:transparent;color:var(--g2);cursor:pointer;font-size:16px;font-weight:700">▶</button><div class="gm-sinput-label">CRONO</div></div>`;
+    +gmTiempoBotonHTML(ei,si,done); // v790 · un solo botón: cuenta y marca
   if(track==='cardio') return cell('min','type="number" min="0"','min',g('min')||ex.reps,'MIN',false)+cell('dist','type="number" min="0" step="0.1"','km',g('dist'),'KM',false);
   // v681: con barra se escriben los DISCOS. v714 (el PO, 19-oct: el rótulo «DISCOS» confundía; eligió la
   // opción C): la casilla dice KG como en todo lo demás y debajo va el total con la barra — «60» con barra
@@ -1463,7 +1465,7 @@ function _gmEndHoldUI(){
   const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏩ Saltar descanso';
 }
 function gmHoldTimer(ei, si, secs){
-  if(!secs || secs<1){ toast('⏱ Pon los segundos a aguantar y vuelve a tocar ▶'); return; }
+  if(!secs || secs<1){ toast('⏱ Pon los segundos a aguantar y vuelve a tocar Empezar'); return; }
   if(GM.restTimer){ clearInterval(GM.restTimer); GM.restTimer=null; }
   reqWake();
   GM.holding={ei,si};
@@ -1479,7 +1481,7 @@ function gmHoldTimer(ei, si, secs){
   if(breEl) breEl.style.display='none';
   if(nextEl) nextEl.textContent='';
   if(titleEl) titleEl.textContent='💪 ¡Aguanta la posición!';
-  if(lblEl) lblEl.textContent='segundos · se marca sola al llegar a 0';
+  if(lblEl) lblEl.textContent='segundos'; // v790 · la frase larga se salía del aro; «se marca sola» lo dice la nota bajo las series
   overlay.classList.add('gm-hold');
   const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏹ Cancelar sin marcar la serie';
   const C=439.8;
@@ -1498,10 +1500,33 @@ function gmHoldTimer(ei, si, secs){
       clearInterval(GM.restTimer); GM.restTimer=null;
       _gmEndHoldUI();
       overlay.classList.add('hidden'); relWake(); playRestEndBeep();
-      const chk=document.getElementById(`gm-chk-${ei}-${si}`);
-      if(chk && !chk.classList.contains('checked')) chk.click();
+      _gmMarcarSerie(ei,si);
     }
   },1000);
+}
+// v790 · el botón de la serie por tiempo (`serieTiempoBoton`, avi-core) y cómo se marca sin el círculo de marcar.
+function gmTiempoBotonHTML(ei,si,done){
+  const b=serieTiempoBoton(si,done);
+  return `<button type="button" class="gm-timer-go${b.hecha?' hecha':''}" id="gm-go-${ei}-${si}" aria-label="${esc(b.aria)}">${esc(b.t)}</button>`;
+}
+function _gmGoSync(ei,si){
+  const go=document.getElementById(`gm-go-${ei}-${si}`); if(!go) return;
+  const b=serieTiempoBoton(si,isDone(GM.routine.id,ei,si));
+  go.textContent=b.t; go.setAttribute('aria-label',b.aria); go.classList.toggle('hecha',b.hecha);
+}
+// Marca la serie como la marcaba el círculo: con su paso, para que si es el paso en curso arranque el descanso.
+function _gmMarcarSerie(ei,si){
+  if(isDone(GM.routine.id,ei,si)) return;
+  gmToggleSet(ei,si,GM.steps.findIndex(s=>s.ei===ei&&s.si===si));
+}
+// «✓ Ya la hice» en el recuadro de la plancha: la terminó antes o la hizo sin mirar el conteo.
+function gmHoldYa(){
+  const h=GM.holding; if(!h) return;
+  if(GM.restTimer){ clearInterval(GM.restTimer); GM.restTimer=null; }
+  _gmEndHoldUI();
+  const overlay=document.getElementById('gm-rest-overlay'); if(overlay) overlay.classList.add('hidden');
+  relWake();
+  _gmMarcarSerie(h.ei,h.si);
 }
 
 // Tarjeta de intervalos HIIT dentro del modo guiado (trabajo/descanso × rondas).
@@ -1696,6 +1721,11 @@ function gmUpdateActionBtn(){
     btn.onclick = () => { gmScrollToCurrent(); const b=document.getElementById(`gm-hiit-btn-${GM.steps[GM.currentStep].ei}`); if(b) b.click(); };
     return;
   }
+  if(exTrack(ex)==='tiempo'){   // v790 · la plancha arranca con su botón: el de abajo hace lo mismo (contar), no marca de una
+    btn.textContent = `▶ Empezar serie ${si+1}/${sets} — ${ex.name}`;
+    btn.onclick = () => { gmScrollToCurrent(); const st=GM.steps[GM.currentStep]; const b=st&&document.getElementById(`gm-go-${st.ei}-${st.si}`); if(b) b.click(); else gmActionBtn(); };
+    return;
+  }
   btn.textContent = `✓ Completar serie ${si+1}/${sets} — ${esc(ex.name)}`;
   btn.onclick = () => gmActionBtn();
 }
@@ -1713,6 +1743,7 @@ function gmActionBtn(){
   if(row){ row.classList.remove('active-set'); row.classList.add('set-done'); }
   if(chk){ chk.classList.add('checked'); chk.textContent='✓';_gmPop(chk); }
   if(num) num.textContent='✓';
+  _gmGoSync(ei,si);
   const sets2 = parseInt(ex.sets)||3;
   const exDone = Array.from({length:sets2},(_,s)=>isDone(GM.routine.id,ei,s)).every(Boolean);
   if(exDone){ const c=document.getElementById(`gm-ex-${ei}`);if(c){c.classList.add('done');c.classList.remove('active');}}
@@ -1748,6 +1779,7 @@ function gmToggleSet(ei, si, stepIdx){
     if(row){row.classList.add('set-done');row.classList.remove('active-set');}
     if(chk){chk.classList.add('checked');chk.textContent='✓';_gmPop(chk);}
     if(num) num.textContent='✓';
+    _gmGoSync(ei,si);
     // Avanzar paso actual y mostrar descanso si era el paso activo
     if(stepIdx === GM.currentStep){
       const sets2=parseInt(ex.sets)||3;
@@ -1770,6 +1802,7 @@ function gmToggleSet(ei, si, stepIdx){
     if(row) row.classList.remove('set-done');
     if(chk){chk.classList.remove('checked');chk.textContent='○';}
     if(num) num.textContent=si+1;
+    _gmGoSync(ei,si);
     if(row) row.querySelectorAll('.gm-sinput[data-field]').forEach(inp=>inp.readOnly=false);
   }
   gmLadoSync(ei);

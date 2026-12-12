@@ -4,6 +4,18 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-11 — v790: la plancha con un solo botón: «▶ Empezar» cuenta y marca la serie sola
+- Lote 3 de la auditoría de UX, #8 (cierra el lote). La serie por tiempo tenía dos botones para lo mismo: «▶» con el rótulo CRONO y el círculo de marcar; tocar el círculo marcaba sin contar.
+- Ahora uno solo, en el lugar de los dos (`gmTiempoBotonHTML`, texto y aria de `serieTiempoBoton`, avi-core, pura): «▶ Empezar» cuenta y marca la serie al llegar a 0; lleno en la serie en curso. Hecha dice «✓ Hecha» y tocarla la desmarca. Debajo: «Un solo botón: cuenta y marca la serie sola al llegar a 0.»
+- Sin el círculo, la serie se marca por su PASO (`_gmMarcarSerie` → `gmToggleSet` con el índice del paso), para que si es la serie en curso arranque el descanso como antes. `_gmGoSync` repinta el botón en los tres caminos (marcar, desmarcar, «Completar serie»).
+- En el conteo, «✓ Ya la hice» (`#gm-rest-ya`, `gmHoldYa`): para el conteo y marca la serie. Solo en la plancha (no en el descanso ni en el cardio). «Cancelar sin marcar la serie» sigue.
+- El botón de abajo, en una plancha, dice «▶ Empezar serie 1/2 — Plancha Frontal» y arranca el conteo; antes marcaba sin contar.
+- 💡 Dentro del aro, «SEGUNDOS · SE MARCA SOLA AL LLEGAR A 0» se salía del círculo (venía de antes): queda «segundos»; lo de «se marca sola» lo dice la nota bajo las series.
+- 💡 Con letra XL «▶ Empezar» se partía en dos y se salía del botón: la fila de la plancha (`.gm-set-tiempo`) baja el botón a su renglón, a todo el ancho. Medido a 390/360 normal, 360 lg y 360/390 XL: cabe en todos.
+- Visto en pantalla (plancha metida en la rutina de prueba): Empezar → conteo ámbar con «Ya la hice» → al llegar a 0 queda «✓ Hecha» y arranca el descanso; «Hecha» desmarca; «Ya la hice» marca. Oscuro, claro y XL. 15 sabotajes cazados.
+- Los harnesses (`_guiado-suite` S3/S3x/S15, `_repro-wf-carla` W3) ya usaban `.gm-timer-go`: el botón conserva la clase.
+- ⏳ PENDIENTE re-verificación (R4.1). NO publicado: espera el «publica» del dueño.
+
 ## 🔒 2026-12-11 — v789: «¿Cómo te sientes hoy?» sale al tocar Empezar, no arriba del guiado
 - Lote 3 de la auditoría de UX, #4. El selector de ánimo iba arriba del guiado y la app baja directo al primer ejercicio: se pasaba de largo. Dato: el 6-dic, 125 de 249 entrenos sin ánimo elegido. Y la foto grande de la cabecera (`.wohero`, 395 px) empujaba el primer ejercicio fuera de la pantalla.
 - Ahora «Empezar» abre una hoja (`#m-animo`) con el selector de siempre y «Saltar y empezar». Se pregunta solo si hoy no eligió ni saltó, y nunca el día 1 (`animoAlEmpezar`, avi-core, pura; la regla de la variante C: la portada de quien nunca ha entrenado no aterriza en «¿cómo te sientes?»). Saltar se anota por día (`moodSkipKey`); `clearTodayMood` borra las dos claves.
