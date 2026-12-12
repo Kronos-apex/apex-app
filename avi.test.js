@@ -31196,6 +31196,34 @@ test('🔴 v792 · con días de más, la semana completa ya no dice «3 de 2 dí
   assert.ok(/const tx=gxSemanaTextos\(w\.days,w\.target\);/.test(app) && /<div class="wf-logro-t">\$\{esc\(tx\.titulo\)\}<\/div><div class="wf-logro-d">\$\{esc\(tx\.texto\)\}<\/div>/.test(app), '🔴 la tarjeta del cierre no usa gxSemanaTextos');
   assert.ok(/const tx=gxSemanaTextos\(s\.days,s\.target,f\?'la semana del '\+f:'esta semana'\);\n\s*_gxShareCanvas\(_gxCard\('Semana completa',tx\.img,tx\.imgSub,/.test(app), '🔴 la imagen de la semana no usa gxSemanaTextos');
 });
+test('🔴 v793 · la novedad «Tu entreno, más limpio» explica el guiado nuevo con las palabras de la pantalla', () => {
+  const fs = require('fs'), path = require('path');
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  const ini = a6.indexOf('const AVI_NEWS=[');
+  const AVI_NEWS = new Function(a6.slice(ini, a6.indexOf('\n];', ini) + 3) + '\nreturn AVI_NEWS;')();
+  const n = AVI_NEWS.find(x => x.v === 793);
+  assert.ok(n, '🔴 falta la novedad del entreno nuevo');
+  assert.strictEqual(n.t, 'Tu entreno, más limpio');
+  assert.ok(!n.coach && !n.premium, '🔴 la novedad del guiado quedó solo para una parte: el guiado es de todos');
+  assert.strictEqual(Math.max(...AVI_NEWS.map(x => x.v)), 793, '🔴 no es la más nueva: el tour no la mostraría primero');
+  assert.ok(Array.isArray(n.steps) && n.steps.length === 3, '🔴 la novedad no trae sus 3 pasos');
+  // Cada botón que la novedad manda a tocar existe en la pantalla CON ese nombre (si cambia, esto se pone rojo).
+  const pasos = n.steps.join(' · ');
+  const a4 = fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8');
+  const botones = [
+    ['«Empezar mi entreno»', /onclick="expandTodayWorkout\(\)">[^<]*Empezar mi entreno<\/button>/, a4],
+    ['«Técnica»', /class="gm-acc-btn"[^>]*>[^<]*<span>Técnica<\/span>/, a6],
+    ['«Me duele»', /class="gm-acc-btn"[^>]*>[^<]*<span>Me duele<\/span>/, a6],
+    ['«Más»', /class="gm-acc-btn"[^>]*>[^<]*<span>Más<\/span>/, a6],
+  ];
+  for (const [w, re, src] of botones) {
+    assert.ok(pasos.includes(w), `la novedad ya no nombra ${w}`);
+    assert.ok(re.test(src), `🔴 la novedad manda a tocar ${w} y la pantalla ya no lo dice`);
+  }
+  assert.ok(/sáltalo/.test(pasos) && /'Saltar y empezar'/.test(a4), '🔴 la novedad dice que se puede saltar y la hoja ya no lo ofrece');
+  const infra = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
+  assert.ok(new RegExp('\\n\\s*' + n.icon + ':').test(infra.slice(infra.indexOf('const AVI_ICONS={'), infra.indexOf('function aviIcon('))), `🔴 el ícono «${n.icon}» no está en AVI_ICONS`);
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

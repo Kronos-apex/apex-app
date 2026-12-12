@@ -3668,6 +3668,11 @@ function whatsappNudge(id){
 // marcan visto. Al publicar una feature visible: agregar entrada {v,icon,t,d,steps,cta}
 // y podar viejas (tope 3 vía newsToShow, avi-core). Textos tono Sofía, sin jerga.
 const AVI_NEWS=[
+  // v793 — Pedido del PO (12-dic): explicar el entreno nuevo del lote 3 de la auditoría de UX (v785-v790): un solo
+  // ejercicio abierto, botones con nombre, el ánimo al tocar «Empezar», la plancha que se cuenta sola y el volumen en
+  // el cierre. Sin público marcado: el guiado es de TODOS, también del tier libre.
+  {v:793, icon:'dumbbell', t:'Tu entreno, más limpio', d:'Ahora ves abierto solo el ejercicio en el que vas, y cada botón dice lo que hace. La plancha se cuenta sola y, al terminar, vuelves a ver el volumen que levantaste.',
+   steps:['En «Hoy», toca «Empezar mi entreno» y cuéntanos cómo te sientes, o sáltalo','Toca otro ejercicio de la lista si quieres verlo; el que terminas se cierra solo','Debajo del ejercicio: «Técnica» para ver cómo se hace, «Me duele» si algo te molesta y «Más» para cambiarlo o moverlo']},
   // v721 — Aprobado por el PO: el calentamiento por receta (Coach Pro, Valery y Laura). Se VE distinto —un
   // bloque nuevo de cardio suave y piezas nuevas—, así que se explica. Sin público marcado: todo el que
   // entrena tiene calentamiento, también el tier libre.

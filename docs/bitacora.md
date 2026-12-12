@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v793: la novedad «Tu entreno, más limpio»
+- Pedido del PO: explicar en el tour de novedades el entreno nuevo del lote 3 (v785-v790). Entrada `v:793` en `AVI_NEWS`, para todos (también el tier libre): un solo ejercicio abierto, botones con nombre, el ánimo al tocar «Empezar», la plancha que se cuenta sola y el volumen en el cierre.
+- Test nuevo: cada botón que la novedad manda a tocar («Empezar mi entreno», «Técnica», «Me duele», «Más») y «Saltar y empezar» tienen que seguir en la pantalla con ese nombre; el ícono existe en `AVI_ICONS`. 6 sabotajes cazados. Visto en pantalla (tour a 390).
+
 ## 🔒 2026-12-12 — v792: con días de más, «¡Semana completa!» ya no dice «3 de 2 días»
 - Pedido del PO. Quien entrenaba más días de los que pide su plan leía en el cierre «3 de 2 días», y la imagen para compartir decía lo mismo.
 - `gxSemanaTextos` (avi-core, pura) arma la tarjeta y la imagen: con los días justos, igual que antes; con días de más, «3 días esta semana · Tu plan pide 2 y entrenaste 3. ¡Le sumaste uno!» y en la imagen «3 DÍAS · Entrené 3 días la semana del 7 de diciembre: uno más que mi plan». Visto en pantalla (tarjeta a 390 e imagen).
