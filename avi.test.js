@@ -30131,7 +30131,8 @@ test('🔴 v774 · «Semana completa» cuenta DÍAS entrenados, así que ningún
   assert.ok(sem.every(a => /días/.test(a.ds)), '🔴 el logro no dice que cuenta días');
   const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
   assert.ok(!/plan entero/i.test(a4), '🔴 el cierre o la tarjeta de compartir siguen diciendo «plan entero»');
-  assert.ok(/Entrenaste todos los días de tu plan esta semana/.test(a4) && /'Entrené todos mis días'/.test(a4), '🔴 falta el texto nuevo del cierre o de la tarjeta');
+  // v792: los textos viven en `gxSemanaTextos` (avi-core): la tarjeta y la imagen salen de ahí.
+  assert.ok(core.gxSemanaTextos(3, 3).texto === 'Entrenaste todos los días de tu plan esta semana.' && /^Entrené todos mis días /.test(core.gxSemanaTextos(3, 3).imgSub), '🔴 falta el texto nuevo del cierre o de la tarjeta');
 });
 
 test('🔴 v774 · el descanso se lee en minutos («1:59»), no en segundos sueltos («119»), y su texto va sin guiones largos', () => {
@@ -31170,6 +31171,30 @@ test('🔴 v791 · la rutina que elegiste hoy sobrevive a que el celular cierre 
   assert.ok(/renderClientToday\(client,\(typeof todayPickRestore==='function'&&todayPickRestore\(client\)\)\|\|undefined\);/.test(ini), '🔴 el arranque ya no recupera la rutina que eligió hoy');
   const fn = app.slice(app.indexOf("const TODAY_PICK_KEY='ax_todaypick';"), app.indexOf('function startRoutineNow('));
   assert.ok(/localStorage\.removeItem\(TODAY_PICK_KEY\)/.test(fn) && /todayPickResolve\(JSON\.parse\(raw\),client\.id,client\.routines,Date\.now\(\),\(DB\.history&&DB\.history\[client\.id\]\)\|\|\[\]\)/.test(fn), '🔴 la rutina guardada no se borra al volver al plan o no mira si ya la terminó');
+});
+test('🔴 v792 · con días de más, la semana completa ya no dice «3 de 2 días»', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const { gxSemanaTextos } = core;
+  // Con los días justos, igual que antes (tarjeta e imagen).
+  assert.deepStrictEqual(gxSemanaTextos(2, 2, 'la semana del 7 de diciembre'), { titulo: '2 de 2 días', texto: 'Entrenaste todos los días de tu plan esta semana.', img: '2 de 2 días', imgSub: 'Entrené todos mis días la semana del 7 de diciembre' }, '🔴 la semana justa cambió de texto');
+  assert.strictEqual(gxSemanaTextos(3, 3).imgSub, 'Entrené todos mis días esta semana');
+  // Con días de más: cuántos y que le sumó.
+  const x = gxSemanaTextos(3, 2, 'la semana del 7 de diciembre');
+  assert.deepStrictEqual(x, { titulo: '3 días esta semana', texto: 'Tu plan pide 2 y entrenaste 3. ¡Le sumaste uno!', img: '3 días', imgSub: 'Entrené 3 días la semana del 7 de diciembre: uno más que mi plan' }, '🔴 con un día de más el texto no es el acordado');
+  const y = gxSemanaTextos(5, 3);
+  assert.ok(/¡Le sumaste 2!/.test(y.texto) && /: 2 más que mi plan$/.test(y.imgSub), '🔴 con dos días de más no lo cuenta bien');
+  assert.strictEqual(gxSemanaTextos(2, 1).texto, 'Tu plan pide 1 y entrenaste 2. ¡Le sumaste uno!');
+  for (let plan = 1; plan <= 7; plan++) for (let n = plan; n <= 7; n++) {
+    const t = gxSemanaTextos(n, plan);
+    assert.ok(!new RegExp(`\\b${n} de ${plan}\\b`).test(t.titulo + t.img) || n === plan, `🔴 sale «${n} de ${plan}» con días de más`);
+    assert.ok(!/\b1 días/.test(t.titulo + t.texto + t.img), `🔴 «1 días» con ${n} de ${plan}`);
+  }
+  // Cableado: la tarjeta y la imagen salen de la función; no queda la cuenta a mano.
+  const app = sinComentarios(rd('app-4-entreno.js'));
+  assert.ok(!/\$\{w\.days\} de \$\{w\.target\} días/.test(app) && !/s\.days\+' de '\+s\.target/.test(app), '🔴 volvió el «N de M días» armado a mano');
+  assert.ok(/const tx=gxSemanaTextos\(w\.days,w\.target\);/.test(app) && /<div class="wf-logro-t">\$\{esc\(tx\.titulo\)\}<\/div><div class="wf-logro-d">\$\{esc\(tx\.texto\)\}<\/div>/.test(app), '🔴 la tarjeta del cierre no usa gxSemanaTextos');
+  assert.ok(/const tx=gxSemanaTextos\(s\.days,s\.target,f\?'la semana del '\+f:'esta semana'\);\n\s*_gxShareCanvas\(_gxCard\('Semana completa',tx\.img,tx\.imgSub,/.test(app), '🔴 la imagen de la semana no usa gxSemanaTextos');
 });
 // ══════════════════════════════════════════════════════
 // RESUMEN

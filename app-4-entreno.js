@@ -788,8 +788,9 @@ function renderWfLogro(){
     if(w.met&&visto!==w.weekKey){
       try{ localStorage.setItem('ax_gxweek_'+c.id,w.weekKey); }catch(e){}
       _gxShare={kind:'semana',days:w.days,target:w.target,weekKey:w.weekKey};
+      const tx=gxSemanaTextos(w.days,w.target);   // v792: con días de más ya no dice «3 de 2 días»
       html=`<div class="wf-logro"><div class="wf-logro-k">${typeof aviIcon==='function'?aviIcon('calendar',16):''} ¡Semana completa!</div>
-        <div class="wf-logro-t">${w.days} de ${w.target} días</div><div class="wf-logro-d">Entrenaste todos los días de tu plan esta semana.</div>
+        <div class="wf-logro-t">${esc(tx.titulo)}</div><div class="wf-logro-d">${esc(tx.texto)}</div>
         <button type="button" class="wf-logro-btn" onclick="gxShareWeek()">Compartir mi semana</button></div>`;
     }
   }
@@ -902,7 +903,8 @@ function gxShareLogro(id){
 function gxShareWeek(){
   const c=(DB.clients||[]).find(x=>x&&x.id===CUR.clientId); const s=_gxShare; if(!c||!s||s.kind!=='semana')return;
   const f=(typeof fechaDiaTexto==='function')?fechaDiaTexto(s.weekKey).split(', ')[1]:'';
-  _gxShareCanvas(_gxCard('Semana completa',s.days+' de '+s.target+' días','Entrené todos mis días'+(f?' la semana del '+f:' esta semana'),_gxFirstName(c),c.name),'avi-semana.png');
+  const tx=gxSemanaTextos(s.days,s.target,f?'la semana del '+f:'esta semana');
+  _gxShareCanvas(_gxCard('Semana completa',tx.img,tx.imgSub,_gxFirstName(c),c.name),'avi-semana.png');
 }
 
 // Progressive disclosure del Perfil: para un asesorado nuevo, oculta las tarjetas de

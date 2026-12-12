@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v792: con días de más, «¡Semana completa!» ya no dice «3 de 2 días»
+- Pedido del PO. Quien entrenaba más días de los que pide su plan leía en el cierre «3 de 2 días», y la imagen para compartir decía lo mismo.
+- `gxSemanaTextos` (avi-core, pura) arma la tarjeta y la imagen: con los días justos, igual que antes; con días de más, «3 días esta semana · Tu plan pide 2 y entrenaste 3. ¡Le sumaste uno!» y en la imagen «3 DÍAS · Entrené 3 días la semana del 7 de diciembre: uno más que mi plan». Visto en pantalla (tarjeta a 390 e imagen).
+- La imagen de la semana sigue SIN volumen: decisión del PO del 12-dic («la semana sin volumen»).
+- Test nuevo en la suite.
+
 ## 🔒 2026-12-12 — v791: la rutina que elegiste hoy sobrevive a que el celular cierre la app
 - Reporte del PO: en celulares de gama media o baja, al abrir otra app el sistema cierra AVI. A una asesorada le tocaba full body, eligieron glúteo y la app se le cerró 3 veces en una mañana: las 3 volvió a full body y hubo que buscar glúteo y darle «Empezar» otra vez.
 - Causa: la rutina elegida (`CUR.todayOverride`) vivía solo en memoria; el arranque pinta «Hoy» sin ella. Las series marcadas sí estaban en el teléfono (van por el id de la rutina): no se perdían, quedaban detrás de la rutina equivocada.

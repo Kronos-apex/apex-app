@@ -11705,6 +11705,25 @@ function gxWeekComplete(client, sessions, now) {
   return { met: ws.metThisWeek, days: ws.thisWeekDays, target, weekKey };
 }
 
+// ── v792 · «3 DE 2 DÍAS» ───────────────────────────────────────────────────────────────────────────────────────
+// Pedido del PO (12-dic): quien entrenaba más días de los que pide su plan leía en el cierre «¡Semana completa! ·
+// 3 de 2 días», y la imagen para compartir decía lo mismo. Con días de más se dice cuántos entrenó y que le sumó a
+// su plan; con los justos queda igual que antes. `semana` es la frase de la imagen («la semana del 7 de diciembre»
+// o «esta semana»). La imagen de la semana va SIN volumen: decisión del PO del 12-dic.
+function gxSemanaTextos(days, target, semana) {
+  const n = Math.max(0, parseInt(days, 10) || 0), plan = Math.max(1, parseInt(target, 10) || 1);
+  const cuando = String(semana || 'esta semana');
+  const dias = `${n} de ${plan} ${plan === 1 ? 'día' : 'días'}`;
+  if (n <= plan) return { titulo: dias, texto: 'Entrenaste todos los días de tu plan esta semana.', img: dias, imgSub: `Entrené todos mis días ${cuando}` };
+  const mas = n - plan;
+  return {
+    titulo: `${n} días esta semana`,
+    texto: `Tu plan pide ${plan} y entrenaste ${n}. ¡Le sumaste ${mas === 1 ? 'uno' : mas}!`,
+    img: `${n} días`,
+    imgSub: `Entrené ${n} días ${cuando}: ${mas === 1 ? 'uno más' : mas + ' más'} que mi plan`,
+  };
+}
+
 const GX_LEVELS = [{ n: 1, name: 'Arranque', min: 0 }, { n: 2, name: 'Constante', min: 10 }, { n: 3, name: 'Comprometido', min: 30 }, { n: 4, name: 'Imparable', min: 60 }, { n: 5, name: 'Élite AVI', min: 120 }];
 
 // Nivel permanente según el total de entrenamientos completados.
@@ -15822,6 +15841,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cnTodayGuard,
     todayPickRecord,
     todayPickResolve,
+    gxSemanaTextos,
     hiitCfg,
     hiitProtocolSec,
     holdSecsOf,
