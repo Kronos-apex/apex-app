@@ -31128,6 +31128,49 @@ test('🔴 v790 · la plancha con un solo botón: «▶ Empezar» cuenta y marca
   assert.ok(/\.gm-timer-go\{grid-column:3\/5;min-height:44px/.test(css), '🔴 el botón de la plancha quedó chico o fuera de su lugar');
   assert.ok(/html\[data-fs="xl"\] \.gm-set-tiempo\{ grid-template-columns:28px 1fr;[^}]*\}\s*html\[data-fs="xl"\] \.gm-set-tiempo \.gm-timer-go\{ grid-column:1\/-1; \}/.test(css), '🔴 con letra XL «▶ Empezar» se sale del botón');
 });
+test('🔴 v791 · la rutina que elegiste hoy sobrevive a que el celular cierre la app', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const { todayPickRecord, todayPickResolve } = core;
+  const AHORA = new Date(2026, 11, 12, 9, 30).getTime(), MANANA = new Date(2026, 11, 13, 7, 0).getTime();
+  const full = { id: 'r_full', name: 'Full body', day: 'Sábado', exercises: [{ id: 'e1' }] };
+  const glut = { id: 'r_glut', name: 'Glúteo', day: 'Martes', exercises: [{ id: 'e2' }] };
+  const plan = [full, glut];
+  const rapido = { id: 'qw_hiit', name: 'HIIT en casa', day: 'Libre', quick: true, exercises: [{ id: 'e3', sets: 4 }] };
+
+  // Guardar: la del plan va por id; la rápida, entera; la del día, nada.
+  const rec = todayPickRecord(glut, 'c1', plan, AHORA, 'r_full');
+  assert.deepStrictEqual(rec, { cid: 'c1', d: new Date(AHORA).toDateString(), rid: 'r_glut' }, '🔴 la rutina del plan no se guardó por id');
+  assert.strictEqual(todayPickRecord(full, 'c1', plan, AHORA, 'r_full'), null, '🔴 elegir la del día se guardó: ya no habría forma de volver al plan');
+  assert.ok(todayPickRecord(full, 'c1', plan, AHORA, null), '🔴 un festivo (sin rutina del día) no guardó la que eligió');
+  const recR = todayPickRecord(rapido, 'c1', plan, AHORA, 'r_full');
+  assert.ok(recR && recR.r === rapido, '🔴 el entreno rápido no se guardó entero');
+  assert.strictEqual(todayPickRecord({ id: 'x', exercises: [] }, 'c1', plan, AHORA, null), null, '🔴 se guardó una rutina que no se sabe rehacer');
+  assert.strictEqual(todayPickRecord(null, 'c1', plan, AHORA, 'r_full'), null);
+
+  // Recuperar: ESA rutina, del plan VIVO; dura el día; es de la persona.
+  const viva = { ...glut, exercises: [{ id: 'e9' }] };   // el coach la editó después
+  assert.strictEqual(todayPickResolve(rec, 'c1', [full, viva], AHORA, []), viva, '🔴 al abrir no volvió a la rutina que eligió (o volvió a la copia vieja)');
+  assert.strictEqual(todayPickResolve(rec, 'c1', plan, MANANA, []), null, '🔴 la elección de ayer sigue mandando hoy');
+  assert.strictEqual(todayPickResolve(rec, 'c2', plan, AHORA, []), null, '🔴 la elección de otra persona se le abrió a esta');
+  assert.strictEqual(todayPickResolve(rec, 'c1', [full], AHORA, []), null, '🔴 el coach borró la rutina y la app la quiso abrir igual');
+  assert.strictEqual(todayPickResolve(recR, 'c1', plan, AHORA, []), rapido, '🔴 el entreno rápido no volvió');
+  assert.strictEqual(todayPickResolve(JSON.parse(JSON.stringify(recR)), 'c1', plan, AHORA, []).name, 'HIIT en casa', '🔴 el rápido no sobrevive a pasar por el disco');
+  const terminada = [{ routineId: 'r_glut', date: new Date(AHORA - 3600e3).toISOString(), finishedAt: new Date(AHORA - 600e3).toISOString(), doneSets: 12, totalSets: 12 }];
+  assert.strictEqual(todayPickResolve(rec, 'c1', plan, AHORA, terminada), null, '🔴 ya la terminó y al abrir se la vuelve a poner en vez de «ya entrenaste hoy»');
+  const aMedias = [{ routineId: 'r_glut', date: new Date(AHORA - 3600e3).toISOString(), doneSets: 4, totalSets: 12 }];
+  assert.strictEqual(todayPickResolve(rec, 'c1', plan, AHORA, aMedias), glut, '🔴 con la sesión a medias no volvió a la rutina');
+  for (const malo of [null, 'x', {}, { cid: 'c1', d: new Date(AHORA).toDateString() }]) assert.strictEqual(todayPickResolve(malo, 'c1', plan, AHORA, []), null);
+
+  // Cableado: se guarda donde se fija en memoria y se recupera en el arranque.
+  const app = sinComentarios(rd('app-4-entreno.js'));
+  const rt = app.slice(app.indexOf('function renderClientToday('), app.indexOf('function renderClientToday(') + 9000);
+  assert.ok(/CUR\.todayOverride=overrideRoutine\|\|null;\n\s*_todayPickSave\(client,overrideRoutine,autoR,/.test(rt), '🔴 la rutina elegida ya no se guarda en el teléfono al pintar «Hoy»');
+  const ini = app.slice(app.indexOf('function initClientView('), app.indexOf('function initClientView(') + 6000);
+  assert.ok(/renderClientToday\(client,\(typeof todayPickRestore==='function'&&todayPickRestore\(client\)\)\|\|undefined\);/.test(ini), '🔴 el arranque ya no recupera la rutina que eligió hoy');
+  const fn = app.slice(app.indexOf("const TODAY_PICK_KEY='ax_todaypick';"), app.indexOf('function startRoutineNow('));
+  assert.ok(/localStorage\.removeItem\(TODAY_PICK_KEY\)/.test(fn) && /todayPickResolve\(JSON\.parse\(raw\),client\.id,client\.routines,Date\.now\(\),\(DB\.history&&DB\.history\[client\.id\]\)\|\|\[\]\)/.test(fn), '🔴 la rutina guardada no se borra al volver al plan o no mira si ya la terminó');
+});
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

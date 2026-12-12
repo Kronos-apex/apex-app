@@ -112,6 +112,37 @@ function cnTodayGuard(CUR, todayLabel, clientExists) {
   return false;
 }
 
+// ── v791 · LA RUTINA QUE ELEGISTE HOY SOBREVIVE AL CIERRE DE LA APP ──────────────────────────────────────────
+// Pedido del PO (12-dic): en los celulares de gama media o baja el sistema cierra AVI cuando la persona abre otra
+// app. A una asesorada le tocaba full body, con el coach decidieron hacer glúteo, y en una mañana la app se le
+// cerró tres veces: las tres volvió a la rutina del plan y hubo que buscar glúteo y darle «Empezar» otra vez.
+// La elección vivía solo en memoria (`CUR.todayOverride`); ahora se guarda en el teléfono y el arranque la recupera.
+// 🔒 Dura el DÍA: mañana manda el plan.  🔒 Es de esa persona (`cid`), no del teléfono.
+// 🔒 Una rutina del plan se guarda por id y se vuelve a buscar en el plan al abrir: si el coach la editó sale la
+//    nueva, y si la borró manda el plan del día. Un entreno rápido no vive en el plan: se guarda entero.
+// 🔒 Elegir la rutina que ya tocaba hoy no se guarda: es lo mismo que no elegir, y así hay forma de volver.
+function todayPickRecord(routine, clientId, routines, now, autoId) {
+  if (!routine || !routine.id || !clientId) return null;
+  if (autoId && routine.id === autoId) return null;
+  const rec = { cid: clientId, d: new Date(now || Date.now()).toDateString(), rid: routine.id };
+  if (!(routines || []).some(r => r && r.id === routine.id)) {
+    if (!routine.quick || !Array.isArray(routine.exercises)) return null;   // ni del plan ni rápido: no se sabe rehacer
+    rec.r = routine;
+  }
+  return rec;
+}
+// 🔒 Si ya TERMINÓ esa rutina hoy, no se recupera: al abrir ve «ya entrenaste hoy», como cualquiera que terminó.
+function todayPickResolve(saved, clientId, routines, now, sessions) {
+  const t = new Date(now || Date.now());
+  if (!saved || typeof saved !== 'object' || !clientId || saved.cid !== clientId || saved.d !== t.toDateString() || !saved.rid) return null;
+  const hoy = localDayStart(t);
+  if ((sessions || []).some(s => s && s.routineId === saved.rid && localDayStart(s.date) === hoy && sessionFinished(s))) return null;
+  const delPlan = (routines || []).find(r => r && r.id === saved.rid);
+  if (delPlan) return delPlan;
+  const r = saved.r;
+  return (r && r.id === saved.rid && r.quick && Array.isArray(r.exercises)) ? r : null;
+}
+
 // ═══════════════════════════════════════════════════════════════════════
 // AUTO-GENERADOR DE RUTINAS (Paso 1) — ver docs/auto-generador-rutinas.md
 // ─────────────────────────────────────────────────────────────────────
@@ -15789,6 +15820,8 @@ if (typeof module !== 'undefined' && module.exports) {
     shouldPostPush,
     delClientGuard,
     cnTodayGuard,
+    todayPickRecord,
+    todayPickResolve,
     hiitCfg,
     hiitProtocolSec,
     holdSecsOf,

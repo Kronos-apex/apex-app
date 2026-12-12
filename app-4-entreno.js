@@ -188,7 +188,8 @@ function initClientView(client){
   // Fase 2 (perf móvil): en el login solo pintamos lo VISIBLE ("Hoy") + el badge de mensajes.
   // Perfil, Historial, Rutinas y Mensajes se pintan en cnTab al abrir su pestaña (lazy),
   // sacando 4 renders pesados (gráficas SVG, listas largas) de la ruta crítica de arranque.
-  renderClientToday(client);updateMsgBadge(client.id);
+  // v791: si hoy eligió otra rutina y el celular cerró la app, se abre en ESA (`todayPickRestore`).
+  renderClientToday(client,(typeof todayPickRestore==='function'&&todayPickRestore(client))||undefined);updateMsgBadge(client.id);
   // (Eliminada la pantalla vieja "Cuéntanos de ti"/#profile-ob 2026-06-09: el wizard premium
   // de 7 pasos ya captura el perfil; si faltaran datos se genera con defaults y el usuario
   // puede regenerar desde Rutinas. Una sola onboarding = el wizard.)
@@ -1497,6 +1498,8 @@ function renderClientToday(client, overrideRoutine){
   // Recordamos la rutina mostrada para que el ánimo (pickMood/animoElegir)
   // re-renderice SIN perder la selección manual (ej. abrir una rutina de otro día).
   CUR.todayOverride=overrideRoutine||null;
+  // v791: y en el teléfono, para que sobreviva a que el sistema cierre la app (ver `todayPickRecord`, avi-core).
+  _todayPickSave(client,overrideRoutine,autoR,_conCoach&&typeof nombreFestivoCO==='function'&&!!nombreFestivoCO(new Date()));
   // Si el usuario reordenó/sustituyó hoy, usamos su copia de trabajo (misma rutina) para
   // que los cambios sobrevivan a los re-render (mood, etc.). El plan guardado no se toca.
   // v538: si dejó un reorden de HOY sin confirmar (y la app se recargó por una actualización,
@@ -2142,6 +2145,22 @@ function renderReferidoPerfil(client){
   </div>`;
 }
 
+// ── v791 · La rutina que eligió hoy, guardada en el teléfono (solo aquí: no viaja a la nube) ──
+// La regla (dura el día, es de esa persona, se re-busca en el plan, la del día no se guarda) vive en avi-core.
+const TODAY_PICK_KEY='ax_todaypick';
+function _todayPickSave(client,routine,autoR,festivo){
+  try{
+    const rec=(client&&typeof todayPickRecord==='function')?todayPickRecord(routine,client.id,client.routines,Date.now(),festivo?null:(autoR&&autoR.id)):null;
+    if(rec)localStorage.setItem(TODAY_PICK_KEY,JSON.stringify(rec)); else localStorage.removeItem(TODAY_PICK_KEY);
+  }catch(e){}
+}
+function todayPickRestore(client){
+  try{
+    if(!client||typeof todayPickResolve!=='function')return null;
+    const raw=localStorage.getItem(TODAY_PICK_KEY); if(!raw)return null;
+    return todayPickResolve(JSON.parse(raw),client.id,client.routines,Date.now(),(DB.history&&DB.history[client.id])||[]);
+  }catch(e){ return null; }
+}
 function startRoutineNow(routineId){
   const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
   const routine=routineId?((c.routines||[]).find(r=>r.id===routineId)||null):null;

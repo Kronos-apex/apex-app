@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-12 — v791: la rutina que elegiste hoy sobrevive a que el celular cierre la app
+- Reporte del PO: en celulares de gama media o baja, al abrir otra app el sistema cierra AVI. A una asesorada le tocaba full body, eligieron glúteo y la app se le cerró 3 veces en una mañana: las 3 volvió a full body y hubo que buscar glúteo y darle «Empezar» otra vez.
+- Causa: la rutina elegida (`CUR.todayOverride`) vivía solo en memoria; el arranque pinta «Hoy» sin ella. Las series marcadas sí estaban en el teléfono (van por el id de la rutina): no se perdían, quedaban detrás de la rutina equivocada.
+- Arreglo: `renderClientToday` guarda la elección en `ax_todaypick` justo donde la fija en memoria, e `initClientView` la recupera al arrancar (`todayPickRestore`). La regla vive en avi-core, pura: `todayPickRecord`/`todayPickResolve`. Dura el día, es de esa persona, una rutina del plan se re-busca por id en el plan vivo (si el coach la editó sale la nueva; si la borró, manda el plan); un entreno rápido se guarda entero. Elegir la rutina del día no se guarda (así se vuelve al plan). Si ya la terminó hoy, no se recupera: ve «ya entrenaste hoy», como cualquiera.
+- Solo en el teléfono: no viaja a la nube ni entra en SB_KEYS.
+- Repro nueva `scripts/e2e/_repro-rutina-elegida-recarga.mjs` (elige otra rutina, marca una serie, recarga sin repintar a mano): sin el arreglo 4 fallos (vuelve sin rutina elegida, sin el guiado abierto, el rápido también se pierde); con el arreglo pasa. El punto 3 (volver a la del día) no corrió hoy porque el sábado la cuenta QA no tiene rutina: lo cubre la suite.
+- Test nuevo en la suite (1789). Gotcha nuevo en `docs/gotchas.md` junto al de v538.
+
 ## 🔒 2026-12-11 — v790: la plancha con un solo botón: «▶ Empezar» cuenta y marca la serie sola
 - Lote 3 de la auditoría de UX, #8 (cierra el lote). La serie por tiempo tenía dos botones para lo mismo: «▶» con el rótulo CRONO y el círculo de marcar; tocar el círculo marcaba sin contar.
 - Ahora uno solo, en el lugar de los dos (`gmTiempoBotonHTML`, texto y aria de `serieTiempoBoton`, avi-core, pura): «▶ Empezar» cuenta y marca la serie al llegar a 0; lleno en la serie en curso. Hecha dice «✓ Hecha» y tocarla la desmarca. Debajo: «Un solo botón: cuenta y marca la serie sola al llegar a 0.»
