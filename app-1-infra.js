@@ -1925,6 +1925,12 @@ const EX_IMG_IDS=new Set(Object.values(EX_IMG_NAME));
 // Fuera por su veredicto: e271 (agarra con las dos manos), e279 (patada de tríceps) y e297, el jalón supino, otra vez
 // («no tiene lógica esa imagen»: la máquina no se arma como una de verdad). Lleva 5 intentos fallidos.
 ['e321','e287','e344','e346','e288','e356','e343'].forEach(id=>EX_IMG_IDS.add(id));
+// v798 · 13 ejercicios con foto (13-dic, ante las 14 candidatas de la tanda 2 hecha con ElevenLabs + OpenAI sobre
+// referencias de internet, MuscleWiki incluida: «las fotos todas están bien», y luego «la e286 está mal»: la palanca
+// termina junto al disco, encima de la cabeza, y no frente al pecho). La del FINAL, 720×720.
+// e252, e260 y e348 (el no del 5-dic) y e303 (el no de v751) vuelven rehechas. Siguen sin foto: e286, e271 (la final
+// rehecha deja la otra mano en el agarre) y e254, e278, e279, e302 y e358 (sin referencia fiel en internet).
+['e231','e233','e252','e260','e272','e289','e293','e303','e330','e336','e341','e348','e367'].forEach(id=>EX_IMG_IDS.add(id));
 // Nota del coach: cue profesional corto por ejercicio (lo ve el asesorado en el detalle).
 // Se resuelve por id al renderizar (como las imágenes) — sin tocar los datos guardados.
 // Lote 1 (2026-06-07): ejercicios con foto nueva + compuestos base. Rollout al resto pendiente.

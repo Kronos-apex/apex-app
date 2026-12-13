@@ -28023,7 +28023,7 @@ test('v751 · las 9 fotos nuevas están registradas en EX_IMG_IDS y son JPEG 720
     while (o < b.length - 9) { if (b[o] !== 0xFF) { o++; continue; } const m = b[o + 1]; if (m >= 0xC0 && m <= 0xC3) { h = b.readUInt16BE(o + 5); w = b.readUInt16BE(o + 7); break; } o += 2 + b.readUInt16BE(o + 2); }
     assert.deepStrictEqual([w, h], [720, 720], '🔴 ' + id + '.jpg no es 720×720 (una foto de 2048 se bajaría entera)');
   });
-  assert.ok(!registrados.has('e303'), '🔴 e303 (dominadas agarre neutro) la rechazó el dueño: no entra');
+  // v798: e303 (dominadas agarre neutro) volvió rehecha y el dueño la aprobó el 13-dic; la cubre el test de v798.
 });
 
 testPesado('🔒 15-nov · publicar-hogar no llama a Vercel con la carpeta vacía y no usa %TEMP%', () => {
@@ -30199,7 +30199,8 @@ test('🔴 v775 · las 8 fotos aprobadas del LOTE-13 están registradas en EX_IM
     assert.deepStrictEqual([w, h], [720, 720], '🔴 ' + id + '.jpg no es 720×720 (una foto de 2048 se bajaría entera)');
   });
   // Las que él rechazó el 5 y el 6-dic NO entran. v797: e321, e344, e346 y e287 volvieron rehechas y aprobadas (12-dic).
-  ['e297', 'e260', 'e252', 'e348'].forEach(id => assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra'));
+  // v798: e260, e252 y e348 también (13-dic). El jalón supino sigue fuera.
+  ['e297'].forEach(id => assert.ok(!registrados.has(id), '🔴 ' + id + ' la rechazó el dueño: no entra'));
 });
 
 
@@ -31324,6 +31325,33 @@ test('🔴 v797 · las 7 fotos aprobadas el 12-dic están registradas y son JPEG
   });
   // Rechazadas el 12-dic: e271 (agarra con las dos manos), e279 y e297 (el jalón supino): ni registradas ni con archivo.
   ['e271', 'e279', 'e297'].forEach(id => {
+    assert.ok(!registrados.has(id), '🔴 ' + id + ' no está aprobada por el dueño: no entra');
+    assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' sin aprobar');
+  });
+});
+// ══════════════════════════════════════════════════════
+// v798 · 13 FOTOS DE EJERCICIO MÁS (TANDA 2 DE ELEVENLABS + OPENAI)
+// ══════════════════════════════════════════════════════
+// El dueño, 13-dic-2026, ante las 14 candidatas: «las fotos todas están bien», y luego «la e286 está mal» (la palanca
+// del press termina junto al disco, sobre la cabeza). Entran 13, con la del FINAL, 720×720. e286 tampoco entra.
+// Las que no se le mostraron (e271: la otra mano queda en el agarre; e254, e278, e279, e302, e358: sin referencia
+// fiel) y el jalón supino e297 no entran.
+test('🔴 v798 · las 13 fotos aprobadas el 13-dic están registradas y son JPEG 720×720 livianos; las que no se mostraron no entran', () => {
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
+  const registrados = new Set();
+  src.split(/\r?\n/).filter(l => /^\['e\d+'/.test(l) && /EX_IMG_IDS\.add/.test(l)).forEach(l => (l.match(/e\d+/g) || []).forEach(id => registrados.add(id)));
+  const aprobadas = ['e231', 'e233', 'e252', 'e260', 'e272', 'e289', 'e293', 'e303', 'e330', 'e336', 'e341', 'e348', 'e367'];
+  assert.strictEqual(aprobadas.length, 13, '🔴 la lista de aprobadas no tiene las 13');
+  aprobadas.forEach(id => {
+    assert.ok(registrados.has(id), '🔴 ' + id + ' tiene foto aprobada pero no está en EX_IMG_IDS: la app no la muestra');
+    const b = fs.readFileSync(path.join(__dirname, 'media', 'exercises', id + '.jpg'));
+    assert.ok(b.length > 10000 && b.length < 120000 && b[0] === 0xFF && b[1] === 0xD8, '🔴 ' + id + '.jpg no es un JPEG con cuerpo y liviano');
+    let o = 2, w = 0, h = 0;
+    while (o < b.length - 9) { if (b[o] !== 0xFF) { o++; continue; } const m = b[o + 1]; if (m >= 0xC0 && m <= 0xC3) { h = b.readUInt16BE(o + 5); w = b.readUInt16BE(o + 7); break; } o += 2 + b.readUInt16BE(o + 2); }
+    assert.deepStrictEqual([w, h], [720, 720], '🔴 ' + id + '.jpg no es 720×720');
+  });
+  ['e286', 'e271', 'e254', 'e278', 'e279', 'e302', 'e358', 'e297'].forEach(id => {
     assert.ok(!registrados.has(id), '🔴 ' + id + ' no está aprobada por el dueño: no entra');
     assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' sin aprobar');
   });

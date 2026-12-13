@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-13 — v798: 13 fotos de ejercicio más (tanda 2 de ElevenLabs)
+- Veredicto del PO sobre las 14 candidatas (hojas numeradas, inicio | final; la app usa la final): «las fotos todas están bien»; minutos después: «la foto e286-final está mal» → fuera (la palanca del press a una mano termina junto al disco, encima de la cabeza, no frente al pecho: la máquina no se arma así, igual que el jalón supino). Mi revisión no les vio error, tampoco a esa; en el dragon flag (e367) la foto de INICIO salió mal (parece una elevación de piernas) pero la app solo usa la final.
+- Videos de técnica: la prueba de 3 con Kling (e343, e344, e346) → «ninguno sirve». Tercer modelo que falla (Veo, Gemini, Kling): no se hacen más videos de técnica con IA; los créditos que quedan van a fotos.
+- Referencias: MuscleWiki (videos de persona real, frente y lado) sirvió donde no había ilustración. Sin referencia fiel, fuera sin generar o sin mostrar: e254, e278, e279, e302, e358; e271 se rehízo y la otra mano sigue en el agarre.
+- Créditos: ~109.800 libres al cierre del 12-dic; se acabó la promo del 50 % de imágenes (≈822 por foto con 2 referencias). La suscripción se cancela antes de la renovación del 24-dic.
+
 ## 🔒 2026-12-12 — v797: 7 fotos de ejercicio hechas con ElevenLabs
 - Pedido del PO («necesito que uses los bots, estoy pagando Gemini y ElevenLabs y no los estamos usando»). Los créditos de ElevenLabs se reinician el 24-dic; estaban casi sin usar. Las 20 candidatas de Gemini: «la mayoría están mal» → descartadas.
 - Prueba de 8 fotos (Gemini Pro contra gpt-image-2.5 de OpenAI, ambos en ElevenLabs): eligió OpenAI. La receta: referencia de internet con inicio y final del mismo ángulo (mejor si es ilustración limpia) + la foto del modelo «AVI», cuadrada 1:1. Para una máquina, una TERCERA referencia con la máquina real ayudó al aspecto pero no a la lógica: el jalón supino salió con una máquina que no se arma como una de verdad (5.º intento fallido de e297).
