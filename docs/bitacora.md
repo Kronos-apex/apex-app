@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-13 — v799: 8 videos de ejercicio con Motion Control
+- Pedido del PO: «lanza los videos que nos hagan falta… los ejercicios que más utilizamos y no tenemos videos». Método nuevo tras 3 modelos fallidos: Kling 3 Pro Motion Control (ElevenLabs). Entra una foto de inicio del modelo «AVI» generada en la MISMA pose del cuadro 0 del video real + el clip real recortado a 1-2 repeticiones; la salida dura lo que el clip y sale a 1440×1440. Tiende a acercar un poco la cámara aunque se le pida fija.
+- Veredicto del PO tras verlos en el PC: «videos buenos» (los 8, incluidas las 4 dudas que le marqué).
+- Costo: ~1.018 créditos por segundo a precio lleno; se acabaron los cupos con 50 %.
+
 ## 🔒 2026-12-13 — v798: 13 fotos de ejercicio más (tanda 2 de ElevenLabs)
 - Veredicto del PO sobre las 14 candidatas (hojas numeradas, inicio | final; la app usa la final): «las fotos todas están bien»; minutos después: «la foto e286-final está mal» → fuera (la palanca del press a una mano termina junto al disco, encima de la cabeza, no frente al pecho: la máquina no se arma así, igual que el jalón supino). Mi revisión no les vio error, tampoco a esa; en el dragon flag (e367) la foto de INICIO salió mal (parece una elevación de piernas) pero la app solo usa la final.
 - Videos de técnica: la prueba de 3 con Kling (e343, e344, e346) → «ninguno sirve». Tercer modelo que falla (Veo, Gemini, Kling): no se hacen más videos de técnica con IA; los créditos que quedan van a fotos.

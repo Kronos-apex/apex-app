@@ -2107,6 +2107,10 @@ const EX_VID=new Set(['e5','e8','e64','e6','e13','e11','e9','e27','e22','e84','e
 ['e111'].forEach(id=>EX_VID.add(id));
 // v760 · 6 videos más (28-nov, aprobados por el dueño): remo con banda (e104), talones (e16), kickback con banda (e96), press militar (e7), sombra de boxeo (e144) y sentadilla goblet (e70). 720×720, 10 s, mudos, faststart.
 ['e104','e16','e96','e7','e144','e70'].forEach(id=>EX_VID.add(id));
+// v799 · 8 videos más (13-dic, «videos buenos»): dead bug (e72), bird dog (e134), curl femoral (e15), abducción (e45), aducción (e60),
+// sentadilla con salto (e184), peso muerto piernas rígidas (e46) y burpees (e75). Movimiento de un video real de persona + el modelo
+// «AVI» puesto encima (Kling Motion Control en ElevenLabs). 720×720, 24 fps, mudos, faststart, bucle de 2-8 s con la costura fundida.
+['e72','e134','e15','e45','e60','e184','e46','e75'].forEach(id=>EX_VID.add(id));
 // 1 VIDEO POR EJERCICIO, SE MUESTRA A TODOS — el sexo NO define el video (Camilo 2026-06-09:
 // hacer 220 videos ♂+♀ es inviable). EX_VID_F = ejercicios cuyo único video está guardado como
 // {id}_f.mp4 (se grabó con modelo mujer); igual se muestra a hombres y mujeres por igual.
