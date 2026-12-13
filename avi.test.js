@@ -29251,9 +29251,10 @@ test('🔴 v761 · el lugar de las fotos: media/warmup/{id}.jpg con lista explí
   const i = a6.indexOf('function warmupImgSrc(');
   const f = new Function('WARMUP_IMG_IDS', a6.slice(i, a6.indexOf('\n', i)) + '\nreturn warmupImgSrc;')(new Set(['wh1']));
   assert.strictEqual(f('wh1'), 'media/warmup/wh1.jpg'); assert.strictEqual(f('wh2'), '');
-  // v764: las primeras 10 ya tienen foto; wc1 (círculos de cadera) se rehace y sigue sin ella.
+  // v764: las primeras 10 ya tienen foto. v800: wc1 (círculos de cadera) ya la tiene; wc2 sigue sin ella (sin referencia fiel).
   assert.strictEqual(warmupImgSrc('wh1'), 'media/warmup/wh1.jpg', '🔴 v764: los círculos de brazos tienen foto y la fila no la pide');
-  assert.strictEqual(warmupImgSrc('wc1'), '', 'CONTROL · una pieza sin foto devuelve vacío (se ve lo de siempre)');
+  assert.ok(findWarmupEx('wc2'), 'CONTROL · wc2 es una pieza');
+  assert.strictEqual(warmupImgSrc('wc2'), '', 'CONTROL · una pieza sin foto devuelve vacío (se ve lo de siempre)');
   const src = sinComentarios(a6);
   assert.ok(/img=warmupImgSrc\(ex\.id\)/.test(src) && /wuImg:warmupImgSrc\(w\.id\)/.test(src) && /exImgSrc\(ex\)\s*\|\|\s*ex\.wuImg/.test(src), '🔴 la fila o la ficha no leen la foto de la pieza');
 });
@@ -29372,11 +29373,12 @@ test('🔴 v764 · las fotos que el dueño aprobó del LOTE-13 están registrada
   });
   // Calentamiento: la lista explícita y el tamaño (el cruce lista↔carpeta lo hace el candado de v761).
   const { WARMUP_IMG_IDS } = _wuMotor();
-  const aprobadas = ['wg1', 'wg3', 'wg4', 'wh1', 'wh2', 'wa3', 'wa1', 'wm1', 'wai1', 'wai2'];
+  const aprobadas = ['wg1', 'wg3', 'wg4', 'wh1', 'wh2', 'wa3', 'wa1', 'wm1', 'wai1', 'wai2', // v764
+    'wac2', 'wc4', 'wac1', 'wa6', 'wag1', 'wac4', 'wc1', 'wb1', 'we1', 'wah1', 'wag2', 'wag3', 'wai3', 'wai4', 'wt1', 'wb2', 'wg2', 'we2']; // v800 (13-dic)
   assert.deepStrictEqual([...WARMUP_IMG_IDS].sort(), [...aprobadas].sort(), '🔴 la lista de fotos del calentamiento no es la que aprobó el dueño');
   aprobadas.forEach(id => assert.deepStrictEqual(medida(path.join(__dirname, 'media', 'warmup', id + '.jpg')), [720, 720], '🔴 media/warmup/' + id + '.jpg no es 720×720'));
-  // CONTROL: los círculos de cadera (rehacer) y el puente (espera su final) siguen sin foto.
-  assert.ok(!WARMUP_IMG_IDS.has('wc1') && !WARMUP_IMG_IDS.has('wc4'), '🔴 wc1 o wc4 entraron sin la foto aprobada');
+  // CONTROL: las que no tienen referencia fiel siguen sin foto (v800: wc1 y wc4 ya entraron, rehechas y aprobadas).
+  assert.ok(!WARMUP_IMG_IDS.has('wc2') && !WARMUP_IMG_IDS.has('we5') && !WARMUP_IMG_IDS.has('wt2'), '🔴 wc2, we5 o wt2 entraron sin foto aprobada');
   // La fila con foto: la FOTO abre la guía. (v766 cambió el resto de la fila: lo fija su propio candado.)
   const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
   assert.ok(/<button class="wu-guide-btn wu-ex-foto\$\{img\?'':' wu-ex-foto-vacia'\}"[^`]*onclick="event\.stopPropagation\(\);openWarmupDetail\('\$\{ex\.id\}'\)">\$\{img\?`<img class="wu-ex-img"/.test(a6), '🔴 la foto de la pieza no abre la guía');

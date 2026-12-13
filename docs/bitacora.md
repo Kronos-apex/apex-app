@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-13 — v800: 18 fotos del calentamiento
+- Veredicto del PO sobre las 20 candidatas (hojas 1-18 calentamiento + 19-20 tríceps, vistas en el PC y en el celular): «19 y 20 de tríceps no van, el resto bien». e271 y e279 van en su segundo rechazo: no volver a intentarlas sin que lo pida.
+- La marcha (wg2) salió primero con rodilla y brazo del mismo lado; la rehice antes de mostrarla. Sin referencia fiel no se generaron: wc2, we5, wt2.
+
 ## 🔒 2026-12-13 — v799: 8 videos de ejercicio con Motion Control
 - Pedido del PO: «lanza los videos que nos hagan falta… los ejercicios que más utilizamos y no tenemos videos». Método nuevo tras 3 modelos fallidos: Kling 3 Pro Motion Control (ElevenLabs). Entra una foto de inicio del modelo «AVI» generada en la MISMA pose del cuadro 0 del video real + el clip real recortado a 1-2 repeticiones; la salida dura lo que el clip y sale a 1440×1440. Tiende a acercar un poco la cámara aunque se le pida fija.
 - Veredicto del PO tras verlos en el PC: «videos buenos» (los 8, incluidas las 4 dudas que le marqué).

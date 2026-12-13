@@ -2656,7 +2656,10 @@ const WARMUP_LIBRARY = {
 // 🔒 La lista y la carpeta se afirman en las DOS direcciones: un id sin archivo pinta una imagen rota.
 // v764 · las 10 primeras (LOTE-13, revisadas por el dueño el 29-nov): la del FINAL, 720×720. El puente de glúteo (wc4)
 // espera su foto del final y los círculos de cadera (wc1) se rehacen: salieron en una pierna y la pieza es con los dos pies.
-const WARMUP_IMG_IDS=new Set(['wg1','wg3','wg4','wh1','wh2','wa3','wa1','wm1','wai1','wai2']);
+// v800 · 18 más (13-dic, hechas con ElevenLabs sobre referencias de internet; el dueño: «el resto bien»), entre ellas el puente
+// (wc4) y los círculos de cadera (wc1) rehechos. Sin foto quedan las retiradas y wc2, we5 y wt2 (sin referencia fiel).
+const WARMUP_IMG_IDS=new Set(['wg1','wg3','wg4','wh1','wh2','wa3','wa1','wm1','wai1','wai2',
+  'wac2','wc4','wac1','wa6','wag1','wac4','wc1','wb1','we1','wah1','wag2','wag3','wai3','wai4','wt1','wb2','wg2','we2']);
 function warmupImgSrc(id){ return WARMUP_IMG_IDS.has(id)?'media/warmup/'+id+'.jpg':''; }
 
 // Arma el calentamiento de una sesión: UNA RECETA por tipo de entrenamiento (v721). La receta, sus
