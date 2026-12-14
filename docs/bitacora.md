@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-13 — v804: el Clean & Press, más lento en los extremos
+- El PO vio v803 (1,5× parejo): «el primer y último segundo van muy rápidos». Kling dio muy pocos cuadros en el tirón y en la bajada (saltos de 4-5 puntos de diferencia entre cuadros seguidos).
+- Probado y descartado: interpolación de movimiento (minterpolate MCI) en todo el clip → en los saltos deja DOS barras marcadas; con detección de corte (`scd`) igual; con cuadros reales sostenidos → el tirón sigue durando ~0,2 s.
+- Lo que quedó: extremos frenados 2,6× con intermedios MCI donde el movimiento es chico, y FUNDIDO entre cuadros reales en los saltos (estela tenue tipo barrido, la barra nunca se dobla); los tramos quietos a 1,5× para no alargar la pausa. 24 fps, bucle de 5,54 s (317 KB). El PO: «sirve, publica». v803 nunca se publicó sola: salen juntas.
+
 ## 🔒 2026-12-13 — v803: el video del Clean & Press
 - e69 es el ejercicio más usado sin video (118 sesiones en 90 días). La prueba con referencia 3D sacaba la barra por arriba del cuadro: la foto de inicio dejaba al hombre ~1,2× más grande que la figura y la referencia ya llevaba la barra al borde. Rehecho con los últimos créditos de ElevenLabs: foto de inicio encogida al 75 % (fondo difuminado), referencia con 60 px de margen blanco y acelerada 1,84× para caber en 3,2 s (3.258 créditos).
 - El PO: «sirve, pero… bajarle un poco la velocidad para que se vea más natural» → frenado 1,5× con los cuadros reales de Kling a 20 fps (30 → 20 sin interpolar: no se deforman barra ni discos). Dudas dichas: el tirón sale borroso ~1/3 s; el disco derecho se ve verdoso en algunos cuadros.

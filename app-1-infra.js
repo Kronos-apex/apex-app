@@ -2122,6 +2122,9 @@ const EX_VID=new Set(['e5','e8','e64','e6','e13','e11','e9','e27','e22','e84','e
 // salía por arriba con la barra; rehecho con la foto de inicio al 75 % y margen en la referencia. Frenado 1,5× con los cuadros
 // reales (20 fps, sin inventar cuadros). 720×720, mudo, faststart, bucle de 4,55 s.
 ['e69'].forEach(id=>EX_VID.add(id));
+// v804 · el mismo video del Clean & Press, más lento en los extremos (13-dic, «el primer y último segundo van muy rápidos»):
+// despegue, llegada a los hombros y bajada frenados 2,6× con cuadros intermedios; en los saltos de Kling, fundido entre
+// cuadros reales (los intermedios dejaban dos barras). 24 fps, 720×720, mudo, faststart, bucle de 5,54 s.
 // 1 VIDEO POR EJERCICIO, SE MUESTRA A TODOS — el sexo NO define el video (Camilo 2026-06-09:
 // hacer 220 videos ♂+♀ es inviable). EX_VID_F = ejercicios cuyo único video está guardado como
 // {id}_f.mp4 (se grabó con modelo mujer); igual se muestra a hombres y mujeres por igual.
