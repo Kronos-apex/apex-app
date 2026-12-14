@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-13 — v801: 7 videos de ejercicio más con Motion Control (referencias 3D)
+- Pedido del PO: «sigue con el tríceps rehecho y los otros 7»; vio los 7 en el PC y dijo «métanlos a la app».
+- Lección: la referencia 3D de fitwill SÍ sirve para Motion Control (probado con e69). Para que el hombre no se salga del cuadro, la referencia lleva margen blanco y la foto de inicio se pide «del MISMO TAMAÑO y en la MISMA POSICIÓN»; donde después se suben los brazos (e30, e110, e319) la foto se encogió al 85 % con fondo difuminado. Acelerar la referencia 1,4× deja cada repetición en ~4,2 s y baja el costo (~4.276 créditos por video).
+- La elevación frontal a una mano (e53) falló con «movimiento continuo válido < 3 s» (créditos devueltos); se reintentó a 1× sin margen. e119 quedó fuera por presupuesto.
+
 ## 🔒 2026-12-13 — v800: 18 fotos del calentamiento
 - Veredicto del PO sobre las 20 candidatas (hojas 1-18 calentamiento + 19-20 tríceps, vistas en el PC y en el celular): «19 y 20 de tríceps no van, el resto bien». e271 y e279 van en su segundo rechazo: no volver a intentarlas sin que lo pida.
 - La marcha (wg2) salió primero con rodilla y brazo del mismo lado; la rehice antes de mostrarla. Sin referencia fiel no se generaron: wc2, we5, wt2.

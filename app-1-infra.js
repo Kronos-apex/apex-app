@@ -2111,6 +2111,10 @@ const EX_VID=new Set(['e5','e8','e64','e6','e13','e11','e9','e27','e22','e84','e
 // sentadilla con salto (e184), peso muerto piernas rígidas (e46) y burpees (e75). Movimiento de un video real de persona + el modelo
 // «AVI» puesto encima (Kling Motion Control en ElevenLabs). 720×720, 24 fps, mudos, faststart, bucle de 2-8 s con la costura fundida.
 ['e72','e134','e15','e45','e60','e184','e46','e75'].forEach(id=>EX_VID.add(id));
+// v801 · 7 videos más (13-dic, «métanlos a la app»): tríceps a una mano en polea con manija (e31), tríceps sobre la cabeza con cuerda (e30),
+// flexiones en pared (e77), press inclinado con barra (e110), face pull (e21), talones sentado en máquina (e59) y press militar sentado (e319).
+// Mismo método de v799 pero con referencias 3D (fitwill) aceleradas 1,4×. 720×720, 24 fps, mudos, faststart, bucles de 3,8 s.
+['e31','e30','e77','e110','e21','e59','e319'].forEach(id=>EX_VID.add(id));
 // 1 VIDEO POR EJERCICIO, SE MUESTRA A TODOS — el sexo NO define el video (Camilo 2026-06-09:
 // hacer 220 videos ♂+♀ es inviable). EX_VID_F = ejercicios cuyo único video está guardado como
 // {id}_f.mp4 (se grabó con modelo mujer); igual se muestra a hombres y mujeres por igual.
