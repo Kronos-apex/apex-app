@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-13 — v803: el video del Clean & Press
+- e69 es el ejercicio más usado sin video (118 sesiones en 90 días). La prueba con referencia 3D sacaba la barra por arriba del cuadro: la foto de inicio dejaba al hombre ~1,2× más grande que la figura y la referencia ya llevaba la barra al borde. Rehecho con los últimos créditos de ElevenLabs: foto de inicio encogida al 75 % (fondo difuminado), referencia con 60 px de margen blanco y acelerada 1,84× para caber en 3,2 s (3.258 créditos).
+- El PO: «sirve, pero… bajarle un poco la velocidad para que se vea más natural» → frenado 1,5× con los cuadros reales de Kling a 20 fps (30 → 20 sin interpolar: no se deforman barra ni discos). Dudas dichas: el tirón sale borroso ~1/3 s; el disco derecho se ve verdoso en algunos cuadros.
+- Ese mismo día se CANCELÓ ElevenLabs (activo hasta el 24-dic, próximo pago $0).
+
 ## 🔒 2026-12-13 — v802: el video de la elevación frontal a una mano
 - El reintento de e53 salió: referencia a 1× (5,9 s) y sin margen blanco, con la foto de inicio original; se aceleró 1,4× en la edición para ir al ritmo de los demás. El PO: «el 18 sirve, súmalo y publica».
 

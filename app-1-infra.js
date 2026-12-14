@@ -2118,6 +2118,10 @@ const EX_VID=new Set(['e5','e8','e64','e6','e13','e11','e9','e27','e22','e84','e
 // v802 · 1 video más (13-dic, «el 18 sirve»): elevación frontal a una mano (e53). Su referencia 3D falló a 1,4× («movimiento continuo
 // válido < 3 s»); se hizo a 1× sin margen y se aceleró 1,4× en la edición. 720×720, 24 fps, mudo, faststart, bucle de 3,8 s.
 ['e53'].forEach(id=>EX_VID.add(id));
+// v803 · Clean & Press (e69, 13-dic, «sirve, pero… bajarle un poco la velocidad»): el ejercicio más usado sin video. La prueba se
+// salía por arriba con la barra; rehecho con la foto de inicio al 75 % y margen en la referencia. Frenado 1,5× con los cuadros
+// reales (20 fps, sin inventar cuadros). 720×720, mudo, faststart, bucle de 4,55 s.
+['e69'].forEach(id=>EX_VID.add(id));
 // 1 VIDEO POR EJERCICIO, SE MUESTRA A TODOS — el sexo NO define el video (Camilo 2026-06-09:
 // hacer 220 videos ♂+♀ es inviable). EX_VID_F = ejercicios cuyo único video está guardado como
 // {id}_f.mp4 (se grabó con modelo mujer); igual se muestra a hombres y mujeres por igual.
