@@ -10700,7 +10700,7 @@ test('🔴 v497 · el generador de GIMNASIO ya reparte las máquinas nuevas', ()
           for (const goal of ['Ganar músculo', 'Perder grasa']) {
           const cli = { id: 'x', name: 'x', sex, level, days, goal, age: 30, weight: 75, height: 175 };
           let r;
-          try { r = core.generarRutinas(cli, LIB, { place, seed, now: new Date('2026-08-18T12:00:00'), idFn: () => 'r' }); } catch (e) { r = null; }
+          try { r = core.generarRutinas(cli, LIB, { sinPlantilla: true, place, seed, now: new Date('2026-08-18T12:00:00'), idFn: () => 'r' }); } catch (e) { r = null; }
           ((r && r.routines) || []).forEach(x => (x.exercises || []).forEach(e => {
             if (_LOTE_MAQ.includes(e.id)) (place === 'casa' ? enCasa : salen).add(e.id);
           }));
@@ -13928,7 +13928,7 @@ test('🔴 todo principiante recibe glúteo dirigido, y nunca uno peligroso (2.0
           // con y sin lesión declarada: el filtro de lesiones NO puede vaciar este puesto
           ['', 'hernia discal L4-L5', 'menisco operado rodilla derecha'].forEach(notes => {
             const r = generarRutinas({ sex, age: 30, level: 'Principiante', days, goal, place, weight: 70, height: 168, notes },
-              _LIB_REAL, { seed: 42, now: '2026-08-03T10:00:00Z' });
+              _LIB_REAL, { sinPlantilla: true, seed: 42, now: '2026-08-03T10:00:00Z' });
             // v513: en gym con 3+ días el principiante ya NO recibe Full Body sino el split de
             // su sexo, así que la población se parte en dos y cada mitad se afirma como le toca
             // (ver el bloque de aserciones al final).
@@ -15087,7 +15087,7 @@ test('🔴 v519 · ningún preset repite un ejercicio TODOS los días (los 6, me
   PRESETS.forEach(pr => {
     ['F', 'M'].forEach(sex => ['Principiante', 'Intermedio'].forEach(level => [3, 4, 5].forEach(days => [0, 42, 7].forEach(seed => {
       const r = generarRutinas({ sex, age: 30, level, days, goal: 'Ganar músculo', place: pr.place, weight: 70, height: 168, notes: '' },
-        _LIB_REAL, { seed, methodBias: pr.mb, adaptation: false, loadProfile: 'normal' });
+        _LIB_REAL, { sinPlantilla: true, seed, methodBias: pr.mb, adaptation: false, loadProfile: 'normal' });
       if ((r.routines || []).length < 2) return;
       const cuenta = {};
       r.routines.forEach(rt => (rt.exercises || []).forEach(e => { cuenta[e.id] = (cuenta[e.id] || 0) + 1; }));
@@ -15169,7 +15169,7 @@ test('🔴 v516 · quien entrena SIN EQUIPO recibe los básicos (la propiedad, n
   let dias = 0;
   ['F', 'M'].forEach(sex => ['Principiante', 'Intermedio'].forEach(level => [3, 4, 5].forEach(days => [0, 42, 7].forEach(seed => {
     const r = generarRutinas({ sex, age: 30, level, days, goal: 'Ganar músculo', place: 'corporal', weight: 70, height: 168, notes: '' },
-      _LIB_REAL, { seed, now: '2026-08-22T12:00:00Z' });
+      _LIB_REAL, { sinPlantilla: true, seed, now: '2026-08-22T12:00:00Z' });
     (r.routines || []).forEach(rt => { dias++; (rt.exercises || []).forEach(e => vistos.add(e.id)); });
   }))));
   const faltan = ['e83', 'e17', 'e80', 'e18', 'e73'].filter(id => !vistos.has(id));
@@ -18274,7 +18274,7 @@ test('🔴 v752 · generador: cada ejercicio nace con el TOPE de su rango por ob
   const vistos = new Set();
   objetivos.forEach(([goal, fila]) => {
     const out = core.generarRutinas({ id: 'g1', name: 'G', sex: 'M', age: 30, weight: 75, height: 175, goal, level: 'Intermedio', days: 4, place: 'gym' },
-      _LIB_REAL, { seed: 3, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
+      _LIB_REAL, { sinPlantilla: true, seed: 3, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
     out.routines.flatMap(r => r.exercises).forEach(e => {
       const tier = repTierOf(e);
       if (!tier) return;   // cardio / isométrico / HIIT: cuentan minutos o segundos
@@ -18359,7 +18359,7 @@ test('🔴 v752 · la TABLA aprobada se respeta EXACTA: el generador guarda el m
   objetivos.forEach(([goal, fila]) => {
     [3, 11].forEach(seed => {
       const out = core.generarRutinas({ id: 'g1', name: 'G', sex: seed === 3 ? 'M' : 'F', age: 30, weight: 70, height: 170, goal, level: 'Intermedio', days: 4, place: 'gym' },
-        _LIB_REAL, { seed, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
+        _LIB_REAL, { sinPlantilla: true, seed, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
       out.routines.flatMap(r => r.exercises).forEach(e => {
         const tier = repTierOf(e);
         if (!tier) return;
@@ -18379,7 +18379,7 @@ test('🔴 v752 · la TABLA aprobada se respeta EXACTA: el generador guarda el m
   assert.deepStrictEqual(repRangeOf({ reps: 15, repsMin: 10, repsMinDeTope: 15 }, 12), { min: 12, max: 15 });
   // Las plantillas del coach NO heredan un mínimo: el número es suyo.
   const out = core.generarRutinas({ id: 'g1', name: 'G', sex: 'M', age: 30, weight: 70, height: 170, goal: 'Perder grasa', level: 'Intermedio', days: 4, place: 'gym' },
-    _LIB_REAL, { seed: 3, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
+    _LIB_REAL, { sinPlantilla: true, seed: 3, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
   const algun = out.routines.flatMap(r => r.exercises).find(e => repTierOf(e) === 'aislado');
   assert.ok(algun && algun.repsMin === 12 && algun.reps === 15, 'perder grasa · aislado se guarda 12-15: ' + JSON.stringify([algun && algun.repsMin, algun && algun.reps]));
 });
@@ -25046,7 +25046,7 @@ test('v719 · la llanta NUNCA entra sola a un plan automático (ni con nivel A n
     for (const goal of ['Ganar músculo', 'Perder grasa', 'Fuerza', 'Resistencia'])
       for (const days of [3, 5]) for (const place of ['gym', 'parque']) for (const seed of [1, 7, 42]) {
         const c = { id: 'v', name: 'P', sex: 'M', age: 30, weight: 80, height: 172, goal, level: 'Avanzado', days, place, notes: '' };
-        const out = core.generarRutinas(c, lib, { seed, now: '2026-10-23T12:00:00Z', idFn: () => 'r' });
+        const out = core.generarRutinas(c, lib, { sinPlantilla: true, seed, now: '2026-10-23T12:00:00Z', idFn: () => 'r' });
         if (!out || !out.routines) continue;
         planes++;
         out.routines.forEach(r => (r.exercises || []).forEach(e => { if (e.id === 'e382') llantas++; }));
@@ -25175,7 +25175,7 @@ test('🔴 v721 · cada día del generador recibe la receta que se diseñó para
   let dias = 0;
   for (const sex of ['F', 'M']) for (const days of [3, 4, 5]) for (const seed of [1, 7]) {
     const c = { id: 'v', name: 'P', sex, age: 30, weight: 70, height: 168, goal: 'Ganar músculo', level: 'Intermedio', days, place: 'gym', notes: '' };
-    const out = core.generarRutinas(c, _LIB_REAL, { seed, now: '2026-10-24T12:00:00Z', idFn: () => 'r' });
+    const out = core.generarRutinas(c, _LIB_REAL, { sinPlantilla: true, seed, now: '2026-10-24T12:00:00Z', idFn: () => 'r' });
     const esperado = core.GEN_SPLITS[sex][days].map(k => (sex === 'F' && k === 'TREN_SUP') ? 'TREN_SUP_F' : k);
     out.routines.forEach((r, i) => {
       dias++;
@@ -25496,7 +25496,7 @@ test('🔴 v725 · en gym ningún día repite un patrón de movimiento y toda se
   for (const days of [1, 2, 3, 4, 5]) for (const goal of ['Perder grasa', 'Ganar músculo', 'Recomposición', 'Fuerza', 'Salud general'])
   for (const seed of [0, 3, 5, 7]) {
     const c = { id: 'v', name: 'P', sex, age: 30, weight: 70, height: 168, goal, level, days, place: 'gym', notes: '' };
-    const out = core.generarRutinas(c, _LIB_REAL, { seed, now: '2026-11-04T12:00:00Z', idFn: () => 'r' });
+    const out = core.generarRutinas(c, _LIB_REAL, { sinPlantilla: true, seed, now: '2026-11-04T12:00:00Z', idFn: () => 'r' });
     semanas++;
     for (const r of out.routines) {
       dias++;
@@ -25518,7 +25518,7 @@ test('🔴 v725 · en gym ningún día repite un patrón de movimiento y toda se
   // El caso exacto que vio el PO: mujer, intermedia, perder grasa, 5 días en gym.
   for (const seed of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     const out = core.generarRutinas({ id: 'y', name: 'Y', sex: 'F', age: 32, weight: 69.5, height: 163, goal: 'Perder grasa', level: 'Intermedio', days: 5, place: 'gym', notes: 'No' },
-      _LIB_REAL, { seed, now: '2026-11-04T12:00:00Z', idFn: () => 'r' });
+      _LIB_REAL, { sinPlantilla: true, seed, now: '2026-11-04T12:00:00Z', idFn: () => 'r' });
     const gpa = out.routines.find(r => r.name === 'Glúteo y Piernas A');
     assert.ok(gpa, 'CONTROL · el split de mujer de 5 días ya no trae «Glúteo y Piernas A»');
     assert.ok(gpa.exercises.filter(e => patron(e) === 'empuje de cadera').length <= 1,
@@ -25916,7 +25916,7 @@ test('🔒 v727 · renombrar no engaña: lo que cae por id sigue cayendo con otr
 test('🔒 v727 · candado 4 · con presión, abdomen o embarazo el esquema NUNCA baja de 8 repeticiones; el 5×5 no se ofrece', () => {
   const reps = notes => {
     const out = core.generarRutinas({ id: 'r8', name: 'R', sex: 'M', age: 40, weight: 80, height: 175, goal: 'Fuerza', level: 'Intermedio', days: 4, place: 'gym', notes },
-      _LIB_REAL, { seed: 1, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
+      _LIB_REAL, { sinPlantilla: true, seed: 1, now: '2026-11-05T12:00:00Z', idFn: () => 'r' });
     return out.routines.flatMap(r => r.exercises).filter(e => e.type !== 'Cardio' && e.type !== 'HIIT' && /^\d+$/.test(String(e.reps))).map(e => +e.reps);
   };
   const sin = reps('');
@@ -27090,9 +27090,11 @@ test('v746 · la fase de adaptación NO pisa las series y repeticiones del coach
   assert.deepStrictEqual(sr(con), sr(sin));
   assert.deepStrictEqual(sr(con)[0], ['4x10', '4x10', '4x15', '3x15', '4x15', '4x15']);
   assert.strictEqual(con.adaptation, false, 'el aviso «15-20 reps» no debe salir sobre una plantilla');
-  // Control: sin plantilla (casa) la adaptación sí manda 3×15.
-  const casa = _t_gen(_t_mujer('u2', { place: 'casa' }), 5, { adaptation: true });
+  // Control: sin plantilla (el generador de siempre, forzado) la adaptación sí manda 3×15.
+  const casa = _t_gen(_t_mujer('u2', { place: 'casa' }), 5, { adaptation: true, sinPlantilla: true });
   assert.strictEqual(casa.adaptation, true);
+  // v805: en casa la plantilla también manda y tampoco lleva el aviso de adaptación.
+  assert.strictEqual(_t_gen(_t_mujer('u2', { place: 'casa' }), 5, { adaptation: true }).adaptation, false);
 });
 
 test('v746 · con una limitación que excluye un ejercicio de la plantilla: nunca llega el prohibido y el hueco se llena o se queda vacío', () => {
@@ -27161,21 +27163,26 @@ test('v746 · la regla de salud de 8 repeticiones mínimas SÍ toca la plantilla
   assert.strictEqual(f('').find(e => e.id === 'e36').reps, 6);
 });
 
-test('v746 · sin plantilla para la combinación, el generador sigue funcionando (hombre, casa, intermedia, 5 días, sin catálogo completo)', () => {
+test('v746 · sin plantilla para la combinación (1 día, o forzado con sinPlantilla), el generador sigue funcionando', () => {
+  // v805: desde que las plantillas cubren 2-5 días en los 4 lugares, lo único sin plantilla es 1 día.
   const casos = [
-    { sex: 'M', level: 'Principiante', days: 3, place: 'gym' },
-    { sex: 'M', level: 'Principiante', days: 3, place: 'casa' },
-    { sex: 'F', level: 'Principiante', days: 3, place: 'casa' },
-    { sex: 'F', level: 'Intermedio', days: 3, place: 'gym' },
-    { sex: 'F', level: 'Principiante', days: 5, place: 'gym' },
-    { sex: 'F', level: 'Principiante', days: 2, place: 'gym' },
+    { sex: 'M', level: 'Principiante', days: 1, place: 'gym' },
+    { sex: 'F', level: 'Intermedio', days: 1, place: 'casa' },
+    { sex: 'F', level: 'Principiante', days: 1, place: 'parque' },
+    { sex: 'M', level: 'Avanzado', days: 1, place: 'corporal' },
   ];
   casos.forEach(k => {
     const out = _t_gen(_t_mujer('s', k), 9);
-    assert.strictEqual(out.routines.length, Math.min(k.days, 5));
+    assert.strictEqual(out.routines.length, 1);
     assert.ok(out.routines.every(r => r.origen === undefined && r.exercises.length > 0), JSON.stringify(k));
     assert.strictEqual(out.plantilla, null);
   });
+  // Forzado: con sinPlantilla:true una combinación que SÍ tiene plantilla sale del generador de siempre.
+  const forzado = _t_gen(_t_mujer('f', { sex: 'M', days: 3, place: 'casa' }), 9, { sinPlantilla: true });
+  assert.strictEqual(forzado.plantilla, null);
+  assert.ok(forzado.routines.length === 3 && forzado.routines.every(r => r.origen === undefined && r.exercises.length > 0));
+  // CONTROL: sin forzar, esa misma combinación SÍ recibe la plantilla.
+  assert.strictEqual(_t_gen(_t_mujer('f', { sex: 'M', days: 3, place: 'casa' }), 9).plantilla, 'inicio-casa-M-3');
   // Y con una biblioteca a la que le faltan ejercicios de la plantilla (la del test de siempre), no arma días con huecos.
   const pobre = core.generarRutinas(_t_mujer('p'), LIB, FIXED);
   assert.ok(pobre.routines.length === 3 && pobre.routines.every(r => r.origen === undefined && r.exercises.length));
@@ -27243,7 +27250,7 @@ test('v746 · un ejercicio poco común que el coach PRIORIZA (⭐) sí entra: lo
   const p = _u_perfiles.find(x => x.sex === 'F' && x.level === 'Intermedio' && x.days === 3);
   let salio = false;
   for (let seed = 1; seed <= 20 && !salio; seed++) {
-    const out = core.generarRutinas(p, _LIB_REAL, { seed, now: _T_NOW, idFn: () => 'r', place: 'gym', preferIds: ['e43'] });
+    const out = core.generarRutinas(p, _LIB_REAL, { sinPlantilla: true, seed, now: _T_NOW, idFn: () => 'r', place: 'gym', preferIds: ['e43'] });
     salio = out.routines.some(r => r.exercises.some(e => e.id === 'e43'));
   }
   assert.ok(salio);
@@ -30772,7 +30779,7 @@ test('🔴 v784 · escaladores: la copia vieja de la rutina se mide en 30 s; el 
   const vistosG = {};
   ['Ganar músculo', 'Perder grasa', 'Resistencia'].forEach(goal => ['gym', 'casa'].forEach(place => [1, 2, 3].forEach(seed => {
     const out = core.generarRutinas({ id: 'g', name: 'G', sex: 'F', age: 30, weight: 70, height: 170, goal, level: 'Intermedio', days: 4, place },
-      _LIB_REAL, { seed, now: '2026-12-10T12:00:00Z', idFn: () => 'r' });
+      _LIB_REAL, { sinPlantilla: true, seed, now: '2026-12-10T12:00:00Z', idFn: () => 'r' });
     out.routines.flatMap(r => r.exercises).filter(e => exTrack(e) === 'tiempo').forEach(e => {
       vistosG[e.id] = (vistosG[e.id] || 0) + 1;
       assert.strictEqual(holdSecsOf(e), holdSecsOf(porIdG[e.id]), `🔴 ${goal}/${place}: ${e.name} nació con ${holdSecsOf(e)} s y el catálogo dice ${holdSecsOf(porIdG[e.id])}`);
@@ -31358,6 +31365,139 @@ test('🔴 v798 · las 13 fotos aprobadas el 13-dic están registradas y son JPE
     assert.ok(!fs.existsSync(path.join(__dirname, 'media', 'exercises', id + '.jpg')), '🔴 hay un archivo de ' + id + ' sin aprobar');
   });
 });
+// ══════════════════════════════════════════════════════
+// v805 · PLANTILLAS DE INICIO PARA TODOS — el resto del borrador que el coach aprobó (17-dic)
+// ══════════════════════════════════════════════════════
+section('v805 · Plantillas de inicio para todos');
+
+// Ids escritos a mano, del borrador aprobado (NO leídos de PLANTILLAS_INICIO).
+const _T5_GLUTEO_B = ['e350', 'e354', 'e162', 'e44', 'e126', 'e87'];
+const _T5_F_CC_A = ['e350', 'e36', 'e84', 'e6', 'e23', 'e17'];
+const _T5_F_CC_B = ['e61', 'e15', 'e51', 'e218', 'e21', 'e72'];
+const _T5_M_EMPUJE = ['e84', 'e228', 'e111', 'e23', 'e8', 'e11'];
+const _T5_M_TIRON = ['e6', 'e114', 'e51', 'e21', 'e29', 'e10'];
+const _T5_M_PIERNA = ['e36', 'e354', 'e37', 'e15', 'e16', 'e64'];
+const _T5_PECHO_ESPALDA = ['e6', 'e83', 'e51', 'e2', 'e5', 'e29'];   // Lagartijas e83, NO Flexiones en Pared e77
+const _T5_CASA = [['e354', 'e70', 'e219', 'e52', 'e8', 'e17'], ['e349', 'e162', 'e113', 'e104', 'e98', 'e72'], ['e73', 'e107', 'e78', 'e146', 'e29', 'e132']];
+const _T5_CORP = [['e73', 'e80', 'e113', 'e82', 'e157', 'e72'], ['e162', 'e161', 'e78', 'e148', 'e154', 'e17'], ['e130', 'e107', 'e152', 'e149', 'e159', 'e134']];
+const _T5_PARQUE = [['e162', 'e107', 'e146', 'e113', 'e154', 'e132'], ['e73', 'e161', 'e146', 'e78', 'e211', 'e17'], ['e130', 'e199', 'e146', 'e152', 'e159', 'e134']];
+const _t5 = (sex, days, place, level, seed) => _t_gen(_t_mujer('v805' + sex + days + place, { sex, days, place, level: level || 'Principiante' }), seed || 3);
+
+test('v805 · gimnasio, mujer, 5 días: los 5 nombres y el orden de ids de Glúteo B', () => {
+  const o = _t5('F', 5, 'gym');
+  assert.deepStrictEqual(o.routines.map(r => r.name), ['Glúteo', 'Tren superior', 'Pierna', 'Brazo y abdomen', 'Glúteo B']);
+  assert.deepStrictEqual(_t_ids(o), [_T_GLUTEO, _T_TREN, _T_PIERNA, _T_BRAZO, _T5_GLUTEO_B]);
+  assert.strictEqual(o.plantilla, 'inicio-gym-F-5');
+  // Glúteo (lunes), Pierna (miércoles) y Glúteo B no caen en días seguidos.
+  const dia = n => ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'].indexOf(o.routines.find(r => r.name === n).day);
+  assert.ok(Math.abs(dia('Glúteo') - dia('Pierna')) !== 1 && Math.abs(dia('Pierna') - dia('Glúteo B')) !== 1 && Math.abs(dia('Glúteo') - dia('Glúteo B')) !== 1, o.routines.map(r => r.day + '=' + r.name).join(', '));
+});
+
+test('v805 · gimnasio, mujer, 2 días: Cuerpo completo A y B', () => {
+  const o = _t5('F', 2, 'gym');
+  assert.deepStrictEqual(o.routines.map(r => r.name), ['Cuerpo completo A', 'Cuerpo completo B']);
+  assert.deepStrictEqual(_t_ids(o), [_T5_F_CC_A, _T5_F_CC_B]);
+  assert.ok(o.routines.every(r => r.origen === 'plantilla-inicio' && r.plantillaId === 'inicio-gym-F-2'));
+});
+
+test('v805 · gimnasio, hombre, 3 días: Empuje abre con Press en Máquina Hammer (e84)', () => {
+  const o = _t5('M', 3, 'gym');
+  assert.deepStrictEqual(o.routines.map(r => r.name), ['Empuje', 'Tirón', 'Pierna']);
+  assert.deepStrictEqual(_t_ids(o), [_T5_M_EMPUJE, _T5_M_TIRON, _T5_M_PIERNA]);
+  assert.strictEqual(o.routines[0].exercises[0].id, 'e84');
+  assert.strictEqual(o.routines[0].exercises[0].name, 'Press en Máquina Hammer (Pecho)');
+});
+
+test('v805 · gimnasio, hombre, 5 días: «Pecho y espalda» trae Lagartijas (e83) y NO Flexiones en Pared (e77)', () => {
+  const o = _t5('M', 5, 'gym');
+  assert.deepStrictEqual(o.routines.map(r => r.name), ['Empuje', 'Tirón', 'Pierna', 'Pecho y espalda', 'Brazo y abdomen']);
+  const ids = _t_ids(o);
+  assert.deepStrictEqual(ids[3], _T5_PECHO_ESPALDA);
+  assert.ok(ids[3].includes('e83') && !ids[3].includes('e77'));
+  assert.deepStrictEqual(ids[4], _T_BRAZO);
+  // 4 días: el cuarto es el «Brazo y abdomen» de siempre.
+  assert.deepStrictEqual(_t_ids(_t5('M', 4, 'gym')), [_T5_M_EMPUJE, _T5_M_TIRON, _T5_M_PIERNA, _T_BRAZO]);
+});
+
+test('v805 · casa, 3 días: A, B y C del borrador (mujer y hombre reciben lo mismo)', () => {
+  for (const sex of ['F', 'M']) {
+    const o = _t5(sex, 3, 'casa');
+    assert.deepStrictEqual(o.routines.map(r => r.name), ['Cuerpo completo A', 'Cuerpo completo B', 'Cuerpo completo C']);
+    assert.deepStrictEqual(_t_ids(o), _T5_CASA);
+    assert.strictEqual(o.plantilla, 'inicio-casa-' + sex + '-3');
+  }
+});
+
+test('v805 · peso corporal, 4 días (A-B-C-A): el cuarto se llama «Cuerpo completo A 2» y trae los mismos ids que el primero', () => {
+  const o = _t5('F', 4, 'corporal');
+  assert.deepStrictEqual(o.routines.map(r => r.name), ['Cuerpo completo A', 'Cuerpo completo B', 'Cuerpo completo C', 'Cuerpo completo A 2']);
+  const ids = _t_ids(o);
+  assert.deepStrictEqual(ids, [_T5_CORP[0], _T5_CORP[1], _T5_CORP[2], _T5_CORP[0]]);
+  // El mismo objeto de día dos veces no comparte estado: las series y repeticiones también son idénticas.
+  const sr = r => r.exercises.map(e => e.sets + 'x' + e.reps);
+  assert.deepStrictEqual(sr(o.routines[3]), sr(o.routines[0]));
+  // 5 días (A-B-C-A-B): también el quinto es «B 2».
+  assert.deepStrictEqual(_t5('M', 5, 'corporal').routines.map(r => r.name), ['Cuerpo completo A', 'Cuerpo completo B', 'Cuerpo completo C', 'Cuerpo completo A 2', 'Cuerpo completo B 2']);
+  // CONTROL: con 3 días no hay repetidos y ningún nombre lleva número.
+  assert.ok(_t5('F', 3, 'corporal').routines.every(r => !/ \d$/.test(r.name)));
+});
+
+test('v805 · parque, 2 días: A y B del borrador', () => {
+  const o = _t5('M', 2, 'parque');
+  assert.deepStrictEqual(o.routines.map(r => r.name), ['Cuerpo completo A', 'Cuerpo completo B']);
+  assert.deepStrictEqual(_t_ids(o), [_T5_PARQUE[0], _T5_PARQUE[1]]);
+  assert.deepStrictEqual(_t_ids(_t5('F', 3, 'parque')), _T5_PARQUE);
+});
+
+test('v805 · decisión 5: Intermedio y Avanzado también reciben la plantilla (y es la MISMA que la del Principiante)', () => {
+  for (const level of ['Intermedio', 'Avanzado']) {
+    const o = _t5('F', 3, 'gym', level);
+    assert.notStrictEqual(o.plantilla, null, level);
+    assert.strictEqual(o.plantilla, 'inicio-gym-F-3');
+    assert.ok(o.routines.every(r => r.origen === 'plantilla-inicio'), level);
+    assert.deepStrictEqual(_t_ids(o), [_T_GLUTEO, _T_TREN, _T_PIERNA]);
+    const h = _t5('M', 3, 'casa', level);
+    assert.strictEqual(h.plantilla, 'inicio-casa-M-3');
+    assert.ok(h.routines.every(r => r.origen === 'plantilla-inicio'));
+  }
+  assert.strictEqual(core.plantillaInicioFor('gym', 'F', 3, 'Avanzado').id, 'inicio-gym-F-3');
+});
+
+test('v805 · las semanas sembradas cubren 2-5 días × 4 lugares × 2 sexos, y 1 día sigue sin plantilla', () => {
+  for (const place of ['gym', 'casa', 'corporal', 'parque']) for (const sx of ['F', 'M']) {
+    for (const n of [2, 3, 4, 5]) {
+      const pl = core.plantillaInicioFor(place, sx, n, 'Principiante');
+      assert.ok(pl && pl.dias.length === n && pl.id === 'inicio-' + place + '-' + sx + '-' + n, place + sx + n);
+    }
+    assert.strictEqual(core.plantillaInicioFor(place, sx, 1, 'Principiante'), null);
+  }
+});
+
+test('v805 · Glúteo/Pierna nunca en días seguidos en las semanas de plantilla de 5 días (arranques donde es posible)', () => {
+  const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+  let casos = 0;
+  // Con 3 días de pierna entre 5 (lunes a viernes) solo caben en 1-3-5 y el primer entreno es el de HOY: arrancando
+  // martes o jueves es imposible separarlos (no es un defecto), así que se prueban los arranques lunes, miércoles y viernes.
+  for (const start of ['Lunes', 'Miércoles', 'Viernes']) for (const sex of ['F', 'M']) {
+    const o = _t_gen(_t_mujer('v805l', { sex, days: 5, place: 'gym' }), 1, { startDay: start });
+    assert.ok(o.plantilla);
+    const ix = o.routines.map(r => ({ d: dias.indexOf(r.day), pierna: /Glúteo|Pierna/.test(r.name) })).filter(x => x.pierna);
+    for (let i = 0; i < ix.length; i++) for (let j = i + 1; j < ix.length; j++) assert.notStrictEqual(Math.abs(ix[i].d - ix[j].d), 1, sex + ' desde ' + start + ': ' + o.routines.map(r => r.day + '=' + r.name).join(', '));
+    casos++;
+  }
+  assert.strictEqual(casos, 6);
+});
+
+test('v805 · todas las plantillas siguen sin pasar de equipo poco común, y el filtro de salud las toca igual (control)', () => {
+  assert.deepStrictEqual(core.validarPlantillasInicio(core.PLANTILLAS_INICIO, _LIB_REAL), []);
+  // Con rodilla, la plantilla de casa sustituye lo prohibido y nunca entrega algo vetado.
+  const c = _t_mujer('v805r', { place: 'casa', days: 3, notes: 'dolor de rodilla, operada del menisco' });
+  const lim = core.limitationsFor(c, Date.parse(_T_NOW));
+  const out = _t_gen(c, 4);
+  assert.ok(out.routines.some(r => r.exercises.some(e => e.plantillaReemplazo)), 'control: el filtro debe morder');
+  out.routines.forEach(r => r.exercises.forEach(e => assert.ok(!core.exerciseContraindicated(e, lim.keys, _LIB_REAL), e.name)));
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

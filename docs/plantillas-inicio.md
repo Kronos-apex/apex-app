@@ -1,7 +1,7 @@
 # Plantillas de inicio (v746)
 
-Qué son: la rutina que el COACH aprobó para quien empieza. Cuando la persona es **Principiante** y existe una plantilla para su
-combinación (lugar · sexo · días por semana), `generarRutinas` entrega ESA rutina: sin semilla ni rotación, en el orden escrito.
+Qué son: la rutina que el COACH aprobó para quien empieza. Cuando existe una plantilla para su
+combinación (lugar · sexo · días por semana) —**de cualquier nivel**: Principiante, Intermedio o Avanzado (v805)—, `generarRutinas` entrega ESA rutina: sin semilla ni rotación, en el orden escrito.
 Dos personas iguales reciben exactamente lo mismo. Sin plantilla para la combinación, corre el generador de siempre.
 
 Por qué: de 20 personas con rutina generada, 10 no registraron ni un entreno; de 16 con rutina del coach, 15 entrenaron (11-nov-2026).
@@ -21,7 +21,8 @@ PLANTILLAS_INICIO[lugar][sexo][días] = {
 ```
 - `lugar`: `gym` · `casa` · `parque` · `corporal` (el `place` del generador). `sexo`: `F` o `M`. `días`: 2 a 5 (el largo de `dias` TIENE que ser igual).
 - `reps` de un ejercicio de tiempo (plancha) son **segundos**; los de cardio, **minutos** (como en el catálogo).
-- Hoy sembradas (lo que el coach ya aprobó): **gimnasio · mujer · 3 y 4 días**. Nada más.
+- Hoy sembradas (v805, todo el borrador aprobado el 17-dic): **2 a 5 días** para **gimnasio** (mujer y hombre) y para **casa · peso corporal · parque** (el mismo plan para mujer y hombre). Sin plantilla: solo 1 día (y biblioteca incompleta) → generador de siempre.
+- Fuera del gimnasio la semana de 4 y 5 días repite un día (A-B-C-A, A-B-C-A-B): el camino de plantilla numera el nombre como el generador («Cuerpo completo A 2»).
 
 ## Cómo pegar las del coach (cuando las apruebe)
 1. Partir del borrador `docs/plantillas-inicio-BORRADOR.json`. Su forma es distinta (días con nombre propio, `alternativa:{id,nombre}`, `cierre`, `unidad`):

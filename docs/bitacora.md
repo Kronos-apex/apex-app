@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-17 — v805: las plantillas de inicio para todos
+- El coach aprobó el resto del borrador: ahora hay plantilla de 2 a 5 días en gimnasio (mujer y hombre), casa, peso corporal y parque, y llega a cualquier nivel (se quitó el filtro de Principiante). Solo el plan de 1 día sigue con el generador.
+- Cambios de datos: el bloque salió del JSON con un script (no a mano), sin alternativas; «Pecho y espalda» del hombre usa Lagartijas e83 en vez de Flexiones en Pared e77. Fuera del gimnasio el día repetido se numera («Cuerpo completo A 2»).
+- Lección de pruebas: 14 pruebas del GENERADOR cayeron al empezar a entregar plantillas (medían el generador sin saberlo); se les pasó `sinPlantilla:true` para que sigan midiéndolo. Un barrido «sin plantilla» se rompe cada vez que se siembra una combinación nueva.
+
 ## 🔒 2026-12-13 — v804: el Clean & Press, más lento en los extremos
 - El PO vio v803 (1,5× parejo): «el primer y último segundo van muy rápidos». Kling dio muy pocos cuadros en el tirón y en la bajada (saltos de 4-5 puntos de diferencia entre cuadros seguidos).
 - Probado y descartado: interpolación de movimiento (minterpolate MCI) en todo el clip → en los saltos deja DOS barras marcadas; con detección de corte (`scd`) igual; con cuadros reales sostenidos → el tirón sigue durando ~0,2 s.

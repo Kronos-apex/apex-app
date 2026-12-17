@@ -431,7 +431,7 @@ const GEN_SPLITS = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════
-// PLANTILLAS DE INICIO (v746) — la rutina del COACH para quien empieza
+// PLANTILLAS DE INICIO (v746; sembradas para todos en v805) — la rutina del COACH para quien empieza
 // ─────────────────────────────────────────────────────────────────────
 // 🔴 POR QUÉ EXISTEN. Dato del 11-nov-2026: de 20 personas con rutina GENERADA, 10 no registraron ni
 // un entreno; de 16 con rutina del coach, 15 entrenaron. El coach borraba lo que armaba la app y ponía
@@ -443,8 +443,9 @@ const GEN_SPLITS = {
 //   · `focus`: el compuesto de uno de esos músculos abre el día si se reemplazó algo. `piernas`: día de pierna/glúteo
 //     (no cae en días seguidos).
 //   · `reps` de un ejercicio de tiempo son SEGUNDOS y los de cardio, MINUTOS (igual que el catálogo).
-//   · Solo se usa con nivel 'Principiante'. Sin plantilla para la combinación → generador de siempre.
-//   · El nivel NO la frena (decisión del director): solo la saca una regla de salud. El filtro de
+//   · Se usa con CUALQUIER nivel (v805, decisión del coach: Principiante, Intermedio y Avanzado). Sin plantilla
+//     para la combinación (1 día) → generador de siempre.
+//   · El nivel NO la frena: solo la saca una regla de salud. El filtro de
 //     lesiones es el MISMO de siempre (`_genMakeExcluder`): un ejercicio excluido se cambia por su
 //     `alternativa` si ESTA pasa el filtro y, si no, por lo que el generador elegiría para ese hueco.
 //   · Cómo añadir más: docs/plantillas-inicio.md. `validarPlantillasInicio` las revisa contra el catálogo.
@@ -481,19 +482,212 @@ const _PI_BRAZO_ABD = { nombre: 'Brazo y abdomen', focus: ['hombros'], ejercicio
   { id: 'e134', series: 3, reps: 10 },                         // Bird Dog
   { id: 'e72', series: 3, reps: 10 },                          // Dead Bug
 ] };
+const _PI_GLUTEO_B = { nombre: 'Glúteo B', focus: ['gluteo'], piernas: true, ejercicios: [
+  { id: 'e350', series: 4, reps: 12 },                       // Puente de Glúteo con Barra
+  { id: 'e354', series: 4, reps: 10 },                       // Peso Muerto Sumo con Mancuerna
+  { id: 'e162', series: 3, reps: 12 },                       // Zancada Inversa a Peso Corporal
+  { id: 'e44', series: 3, reps: 15 },                        // Patada de Glúteo en Polea
+  { id: 'e126', series: 3, reps: 15 },                       // Curl Femoral Sentado en Máquina
+  { id: 'e87', series: 3, reps: 15 },                        // Patada Lateral en Polea
+] };
+const _PI_F_CC_A = { nombre: 'Cuerpo completo A', focus: ['gluteo', 'piernas'], ejercicios: [
+  { id: 'e350', series: 4, reps: 10 },                       // Puente de Glúteo con Barra
+  { id: 'e36', series: 3, reps: 12 },                        // Prensa de Pierna
+  { id: 'e84', series: 3, reps: 12 },                        // Press en Máquina Hammer (Pecho)
+  { id: 'e6', series: 3, reps: 12 },                         // Jalón al Pecho en Polea
+  { id: 'e23', series: 3, reps: 12 },                        // Press Militar en Máquina
+  { id: 'e17', series: 3, reps: 30 },                        // Plancha Frontal (30 s)
+] };
+const _PI_F_CC_B = { nombre: 'Cuerpo completo B', focus: ['gluteo', 'piernas'], ejercicios: [
+  { id: 'e61', series: 4, reps: 10 },                        // Sentadilla Sumo
+  { id: 'e15', series: 3, reps: 15 },                        // Curl Femoral Tumbado en Máquina
+  { id: 'e51', series: 3, reps: 12 },                        // Remo Gironda en Polea
+  { id: 'e218', series: 3, reps: 12 },                       // Press de Pecho de Pie en Polea
+  { id: 'e21', series: 3, reps: 15 },                        // Face Pull en Polea
+  { id: 'e72', series: 3, reps: 10 },                        // Dead Bug
+] };
+const _PI_M_CC_A = { nombre: 'Cuerpo completo A', focus: ['piernas'], ejercicios: [
+  { id: 'e36', series: 4, reps: 12 },                        // Prensa de Pierna
+  { id: 'e84', series: 3, reps: 10 },                        // Press en Máquina Hammer (Pecho)
+  { id: 'e6', series: 3, reps: 12 },                         // Jalón al Pecho en Polea
+  { id: 'e23', series: 3, reps: 12 },                        // Press Militar en Máquina
+  { id: 'e15', series: 3, reps: 15 },                        // Curl Femoral Tumbado en Máquina
+  { id: 'e17', series: 3, reps: 30 },                        // Plancha Frontal (30 s)
+] };
+const _PI_M_CC_B = { nombre: 'Cuerpo completo B', focus: ['gluteo', 'piernas'], ejercicios: [
+  { id: 'e354', series: 4, reps: 10 },                       // Peso Muerto Sumo con Mancuerna
+  { id: 'e228', series: 3, reps: 12 },                       // Press Inclinado en Máquina
+  { id: 'e114', series: 3, reps: 12 },                       // Remo Sentado en Máquina
+  { id: 'e21', series: 3, reps: 15 },                        // Face Pull en Polea
+  { id: 'e37', series: 3, reps: 15 },                        // Extensión de Cuádriceps en Máquina
+  { id: 'e72', series: 3, reps: 10 },                        // Dead Bug
+] };
+const _PI_EMPUJE = { nombre: 'Empuje', focus: ['pecho'], ejercicios: [
+  { id: 'e84', series: 4, reps: 10 },                        // Press en Máquina Hammer (Pecho)
+  { id: 'e228', series: 3, reps: 12 },                       // Press Inclinado en Máquina
+  { id: 'e111', series: 3, reps: 15 },                       // Pec Deck (Máquina Contractora)
+  { id: 'e23', series: 3, reps: 10 },                        // Press Militar en Máquina
+  { id: 'e8', series: 3, reps: 15 },                         // Elevaciones Laterales
+  { id: 'e11', series: 3, reps: 12 },                        // Extensión de Tríceps con Cuerda en Polea
+] };
+const _PI_TIRON = { nombre: 'Tirón', focus: ['espalda'], ejercicios: [
+  { id: 'e6', series: 4, reps: 12 },                         // Jalón al Pecho en Polea
+  { id: 'e114', series: 4, reps: 10 },                       // Remo Sentado en Máquina
+  { id: 'e51', series: 3, reps: 12 },                        // Remo Gironda en Polea
+  { id: 'e21', series: 3, reps: 15 },                        // Face Pull en Polea
+  { id: 'e29', series: 3, reps: 12 },                        // Curl de Bíceps con Mancuernas
+  { id: 'e10', series: 3, reps: 12 },                        // Curl Martillo con Mancuernas
+] };
+const _PI_M_PIERNA = { nombre: 'Pierna', focus: ['piernas'], piernas: true, ejercicios: [
+  { id: 'e36', series: 4, reps: 12 },                        // Prensa de Pierna
+  { id: 'e354', series: 4, reps: 10 },                       // Peso Muerto Sumo con Mancuerna
+  { id: 'e37', series: 3, reps: 15 },                        // Extensión de Cuádriceps en Máquina
+  { id: 'e15', series: 3, reps: 15 },                        // Curl Femoral Tumbado en Máquina
+  { id: 'e16', series: 4, reps: 15 },                        // Elevación de Talones de Pie
+  { id: 'e64', series: 1, reps: 10 },                        // Bicicleta Estática (10 min)
+] };
+const _PI_PECHO_ESPALDA = { nombre: 'Pecho y espalda', focus: ['espalda', 'pecho'], ejercicios: [
+  { id: 'e6', series: 3, reps: 12 },                         // Jalón al Pecho en Polea
+  { id: 'e83', series: 3, reps: 12 },                        // Lagartijas (Push-up)
+  { id: 'e51', series: 4, reps: 12 },                        // Remo Gironda en Polea
+  { id: 'e2', series: 3, reps: 12 },                         // Press Inclinado con Mancuernas
+  { id: 'e5', series: 4, reps: 10 },                         // Remo con Barra
+  { id: 'e29', series: 3, reps: 12 },                        // Curl de Bíceps con Mancuernas
+] };
+const _PI_CASA_A = { nombre: 'Cuerpo completo A', focus: ['gluteo'], ejercicios: [
+  { id: 'e354', series: 4, reps: 10 },                       // Peso Muerto Sumo con Mancuerna
+  { id: 'e70', series: 3, reps: 12 },                        // Sentadilla Goblet
+  { id: 'e219', series: 3, reps: 12 },                       // Press de Pecho en el Suelo con Mancuernas
+  { id: 'e52', series: 3, reps: 12 },                        // Remo con Mancuerna a una Mano
+  { id: 'e8', series: 3, reps: 15 },                         // Elevaciones Laterales
+  { id: 'e17', series: 3, reps: 30 },                        // Plancha Frontal (30 s)
+] };
+const _PI_CASA_B = { nombre: 'Cuerpo completo B', focus: ['gluteo'], ejercicios: [
+  { id: 'e349', series: 4, reps: 12 },                       // Hip Thrust con Banda
+  { id: 'e162', series: 3, reps: 10 },                       // Zancada Inversa a Peso Corporal
+  { id: 'e113', series: 3, reps: 12 },                       // Flexiones Inclinadas (Manos Elevadas)
+  { id: 'e104', series: 3, reps: 12 },                       // Remo con Banda
+  { id: 'e98', series: 3, reps: 12 },                        // Press de Hombro con Banda
+  { id: 'e72', series: 3, reps: 10 },                        // Dead Bug
+] };
+const _PI_CASA_C = { nombre: 'Cuerpo completo C', focus: ['gluteo'], ejercicios: [
+  { id: 'e73', series: 4, reps: 15 },                        // Puente de Glúteo
+  { id: 'e107', series: 3, reps: 12 },                       // Step-up a Peso Corporal
+  { id: 'e78', series: 3, reps: 12 },                        // Flexiones en Rodillas
+  { id: 'e146', series: 3, reps: 10 },                       // Remo Invertido en Mesa o Barra Baja
+  { id: 'e29', series: 3, reps: 12 },                        // Curl de Bíceps con Mancuernas
+  { id: 'e132', series: 3, reps: 12 },                       // Elevación de Piernas Tumbado
+] };
+const _PI_CORP_A = { nombre: 'Cuerpo completo A', focus: ['gluteo'], ejercicios: [
+  { id: 'e73', series: 4, reps: 15 },                        // Puente de Glúteo
+  { id: 'e80', series: 3, reps: 15 },                        // Sentadilla de Peso Corporal
+  { id: 'e113', series: 3, reps: 12 },                       // Flexiones Inclinadas (Manos Elevadas)
+  { id: 'e82', series: 3, reps: 10 },                        // Superman
+  { id: 'e157', series: 3, reps: 10 },                       // Toques de Hombro en Plancha
+  { id: 'e72', series: 3, reps: 10 },                        // Dead Bug
+] };
+const _PI_CORP_B = { nombre: 'Cuerpo completo B', focus: ['gluteo'], ejercicios: [
+  { id: 'e162', series: 3, reps: 12 },                       // Zancada Inversa a Peso Corporal
+  { id: 'e161', series: 3, reps: 15 },                       // Sentadilla Sumo a Peso Corporal
+  { id: 'e78', series: 3, reps: 12 },                        // Flexiones en Rodillas
+  { id: 'e148', series: 3, reps: 12 },                       // Patrón de Bisagra (Buenos Días sin Peso)
+  { id: 'e154', series: 3, reps: 10 },                       // Pike Push-up Inclinado
+  { id: 'e17', series: 3, reps: 30 },                        // Plancha Frontal (30 s)
+] };
+const _PI_CORP_C = { nombre: 'Cuerpo completo C', focus: ['gluteo'], ejercicios: [
+  { id: 'e130', series: 3, reps: 15 },                       // Patada de Glúteo en Cuadrupedia
+  { id: 'e107', series: 3, reps: 12 },                       // Step-up a Peso Corporal
+  { id: 'e152', series: 3, reps: 10 },                       // Flexión Cerrada Inclinada
+  { id: 'e149', series: 3, reps: 12 },                       // Nadador en Suelo
+  { id: 'e159', series: 3, reps: 15 },                       // Elevación de Talones a Peso Corporal
+  { id: 'e134', series: 3, reps: 10 },                       // Bird Dog (Perro de Caza)
+] };
+const _PI_PARQUE_A = { nombre: 'Cuerpo completo A', focus: ['gluteo'], ejercicios: [
+  { id: 'e162', series: 3, reps: 12 },                       // Zancada Inversa a Peso Corporal
+  { id: 'e107', series: 3, reps: 12 },                       // Step-up a Peso Corporal
+  { id: 'e146', series: 4, reps: 10 },                       // Remo Invertido en Mesa o Barra Baja
+  { id: 'e113', series: 3, reps: 12 },                       // Flexiones Inclinadas (Manos Elevadas)
+  { id: 'e154', series: 3, reps: 10 },                       // Pike Push-up Inclinado
+  { id: 'e132', series: 3, reps: 12 },                       // Elevación de Piernas Tumbado
+] };
+const _PI_PARQUE_B = { nombre: 'Cuerpo completo B', focus: ['gluteo'], ejercicios: [
+  { id: 'e73', series: 4, reps: 15 },                        // Puente de Glúteo
+  { id: 'e161', series: 3, reps: 15 },                       // Sentadilla Sumo a Peso Corporal
+  { id: 'e146', series: 3, reps: 10 },                       // Remo Invertido en Mesa o Barra Baja
+  { id: 'e78', series: 3, reps: 12 },                        // Flexiones en Rodillas
+  { id: 'e211', series: 3, reps: 20 },                       // Colgarse de la Barra (20 s)
+  { id: 'e17', series: 3, reps: 30 },                        // Plancha Frontal (30 s)
+] };
+const _PI_PARQUE_C = { nombre: 'Cuerpo completo C', focus: ['gluteo'], ejercicios: [
+  { id: 'e130', series: 3, reps: 15 },                       // Patada de Glúteo en Cuadrupedia
+  { id: 'e199', series: 3, reps: 12 },                       // Subida con Rodilla
+  { id: 'e146', series: 3, reps: 10 },                       // Remo Invertido en Mesa o Barra Baja
+  { id: 'e152', series: 3, reps: 10 },                       // Flexión Cerrada Inclinada
+  { id: 'e159', series: 3, reps: 15 },                       // Elevación de Talones a Peso Corporal
+  { id: 'e134', series: 3, reps: 10 },                       // Bird Dog (Perro de Caza)
+] };
 const PLANTILLAS_INICIO = {
   gym: {
     F: {
+      2: { id: 'inicio-gym-F-2', nombre: 'Inicio · mujer · gimnasio · 2 días', dias: [_PI_F_CC_A, _PI_F_CC_B] },
       3: { id: 'inicio-gym-F-3', nombre: 'Inicio · mujer · gimnasio · 3 días', dias: [_PI_GLUTEO, _PI_TREN_SUP, _PI_PIERNA] },
       4: { id: 'inicio-gym-F-4', nombre: 'Inicio · mujer · gimnasio · 4 días', dias: [_PI_GLUTEO, _PI_TREN_SUP, _PI_PIERNA, _PI_BRAZO_ABD] },
+      5: { id: 'inicio-gym-F-5', nombre: 'Inicio · mujer · gimnasio · 5 días', dias: [_PI_GLUTEO, _PI_TREN_SUP, _PI_PIERNA, _PI_BRAZO_ABD, _PI_GLUTEO_B] },
+    },
+    M: {
+      2: { id: 'inicio-gym-M-2', nombre: 'Inicio · hombre · gimnasio · 2 días', dias: [_PI_M_CC_A, _PI_M_CC_B] },
+      3: { id: 'inicio-gym-M-3', nombre: 'Inicio · hombre · gimnasio · 3 días', dias: [_PI_EMPUJE, _PI_TIRON, _PI_M_PIERNA] },
+      4: { id: 'inicio-gym-M-4', nombre: 'Inicio · hombre · gimnasio · 4 días', dias: [_PI_EMPUJE, _PI_TIRON, _PI_M_PIERNA, _PI_BRAZO_ABD] },
+      5: { id: 'inicio-gym-M-5', nombre: 'Inicio · hombre · gimnasio · 5 días', dias: [_PI_EMPUJE, _PI_TIRON, _PI_M_PIERNA, _PI_PECHO_ESPALDA, _PI_BRAZO_ABD] },
+    },
+  },
+  casa: {
+    F: {
+      2: { id: 'inicio-casa-F-2', nombre: 'Inicio · mujer · casa · 2 días', dias: [_PI_CASA_A, _PI_CASA_B] },
+      3: { id: 'inicio-casa-F-3', nombre: 'Inicio · mujer · casa · 3 días', dias: [_PI_CASA_A, _PI_CASA_B, _PI_CASA_C] },
+      4: { id: 'inicio-casa-F-4', nombre: 'Inicio · mujer · casa · 4 días', dias: [_PI_CASA_A, _PI_CASA_B, _PI_CASA_C, _PI_CASA_A] },
+      5: { id: 'inicio-casa-F-5', nombre: 'Inicio · mujer · casa · 5 días', dias: [_PI_CASA_A, _PI_CASA_B, _PI_CASA_C, _PI_CASA_A, _PI_CASA_B] },
+    },
+    M: {
+      2: { id: 'inicio-casa-M-2', nombre: 'Inicio · hombre · casa · 2 días', dias: [_PI_CASA_A, _PI_CASA_B] },
+      3: { id: 'inicio-casa-M-3', nombre: 'Inicio · hombre · casa · 3 días', dias: [_PI_CASA_A, _PI_CASA_B, _PI_CASA_C] },
+      4: { id: 'inicio-casa-M-4', nombre: 'Inicio · hombre · casa · 4 días', dias: [_PI_CASA_A, _PI_CASA_B, _PI_CASA_C, _PI_CASA_A] },
+      5: { id: 'inicio-casa-M-5', nombre: 'Inicio · hombre · casa · 5 días', dias: [_PI_CASA_A, _PI_CASA_B, _PI_CASA_C, _PI_CASA_A, _PI_CASA_B] },
+    },
+  },
+  corporal: {
+    F: {
+      2: { id: 'inicio-corporal-F-2', nombre: 'Inicio · mujer · peso corporal · 2 días', dias: [_PI_CORP_A, _PI_CORP_B] },
+      3: { id: 'inicio-corporal-F-3', nombre: 'Inicio · mujer · peso corporal · 3 días', dias: [_PI_CORP_A, _PI_CORP_B, _PI_CORP_C] },
+      4: { id: 'inicio-corporal-F-4', nombre: 'Inicio · mujer · peso corporal · 4 días', dias: [_PI_CORP_A, _PI_CORP_B, _PI_CORP_C, _PI_CORP_A] },
+      5: { id: 'inicio-corporal-F-5', nombre: 'Inicio · mujer · peso corporal · 5 días', dias: [_PI_CORP_A, _PI_CORP_B, _PI_CORP_C, _PI_CORP_A, _PI_CORP_B] },
+    },
+    M: {
+      2: { id: 'inicio-corporal-M-2', nombre: 'Inicio · hombre · peso corporal · 2 días', dias: [_PI_CORP_A, _PI_CORP_B] },
+      3: { id: 'inicio-corporal-M-3', nombre: 'Inicio · hombre · peso corporal · 3 días', dias: [_PI_CORP_A, _PI_CORP_B, _PI_CORP_C] },
+      4: { id: 'inicio-corporal-M-4', nombre: 'Inicio · hombre · peso corporal · 4 días', dias: [_PI_CORP_A, _PI_CORP_B, _PI_CORP_C, _PI_CORP_A] },
+      5: { id: 'inicio-corporal-M-5', nombre: 'Inicio · hombre · peso corporal · 5 días', dias: [_PI_CORP_A, _PI_CORP_B, _PI_CORP_C, _PI_CORP_A, _PI_CORP_B] },
+    },
+  },
+  parque: {
+    F: {
+      2: { id: 'inicio-parque-F-2', nombre: 'Inicio · mujer · parque · 2 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B] },
+      3: { id: 'inicio-parque-F-3', nombre: 'Inicio · mujer · parque · 3 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B, _PI_PARQUE_C] },
+      4: { id: 'inicio-parque-F-4', nombre: 'Inicio · mujer · parque · 4 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B, _PI_PARQUE_C, _PI_PARQUE_A] },
+      5: { id: 'inicio-parque-F-5', nombre: 'Inicio · mujer · parque · 5 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B, _PI_PARQUE_C, _PI_PARQUE_A, _PI_PARQUE_B] },
+    },
+    M: {
+      2: { id: 'inicio-parque-M-2', nombre: 'Inicio · hombre · parque · 2 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B] },
+      3: { id: 'inicio-parque-M-3', nombre: 'Inicio · hombre · parque · 3 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B, _PI_PARQUE_C] },
+      4: { id: 'inicio-parque-M-4', nombre: 'Inicio · hombre · parque · 4 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B, _PI_PARQUE_C, _PI_PARQUE_A] },
+      5: { id: 'inicio-parque-M-5', nombre: 'Inicio · hombre · parque · 5 días', dias: [_PI_PARQUE_A, _PI_PARQUE_B, _PI_PARQUE_C, _PI_PARQUE_A, _PI_PARQUE_B] },
     },
   },
 };
 
-// ¿Hay plantilla de inicio para esta persona? PURA. Solo Principiante; sin sexo declarado (cae a 'M')
-// y sin plantilla para la combinación → null y el generador sigue como siempre.
+// ¿Hay plantilla de inicio para esta persona? PURA. Vale para CUALQUIER nivel (v805, decisión del coach);
+// sin sexo declarado (cae a 'M') y sin plantilla para la combinación (p. ej. 1 día o 6) → null y el generador sigue como siempre.
 function plantillaInicioFor(place, sexKey, days, level, plantillas) {
-  if (level !== 'Principiante') return null;
   const t = (plantillas || PLANTILLAS_INICIO)[place];
   const s = t && t[sexKey];
   return (s && s[days]) || null;
@@ -3991,7 +4185,7 @@ function generarRutinas(client, lib, opts) {
     preferIds: new Set(opts.preferIds || []),   // ⭐ priorizados manuales (Fase C)
   };
 
-  // 📋 v746 · PLANTILLA DE INICIO: si hay una para (lugar, sexo, días) y la persona es Principiante, el
+  // 📋 v746 · PLANTILLA DE INICIO (v805: para cualquier nivel): si hay una para (lugar, sexo, días), el
   // plan ES la plantilla del coach (sin semilla ni rotación). `opts.plantillas` solo lo usan las pruebas;
   // `opts.sinPlantilla` fuerza el generador de siempre.
   let pl = opts.sinPlantilla ? null : plantillaInicioFor(place, sexKey, days, level, opts.plantillas);
@@ -4036,8 +4230,12 @@ function generarRutinas(client, lib, opts) {
         : (lim.detected || lim.cardiac)
         ? genLimitationNote(lim, opts.audience)
         : (opts.audience === 'client' ? '📋 Tu rutina de inicio. ' : '📋 Rutina de inicio (tu plantilla). ') + 'Las primeras semanas usa poco peso y sin llegar al fallo: la técnica primero; las cargas suben cuando el movimiento salga limpio.';
+      // v805: fuera del gimnasio un día se repite (A-B-C-A): la segunda vez sale «… A 2», como en el generador.
+      let nmPl = diasPl[idx].nombre;
+      nameCount[nmPl] = (nameCount[nmPl] || 0) + 1;
+      if (nameCount[nmPl] > 1) nmPl += ' ' + nameCount[nmPl];
       return {
-        id: idFn(), name: diasPl[idx].nombre, day: _genDays[idx] || ('Día ' + (idx + 1)), shift: null,
+        id: idFn(), name: nmPl, day: _genDays[idx] || ('Día ' + (idx + 1)), shift: null,
         note, why: client.goal || '', restSec: scheme.restSec, exercises: exs,
         createdAt: now, generated: true, reviewed: false, origen: 'plantilla-inicio', plantillaId: pl.id,
         needsReview: lim.detected || !!lim.cardiac || exs.length === 0,
