@@ -16632,11 +16632,13 @@ test('🔴 v572 · lo que la persona abrió sobrevive al repintado, y el repinta
   assert.match(cuerpo('gmMoveEx'), /_gmKeepAnchor\(/, 'reordenar repinta sin anclar');
   // 3) Y el ancla CANCELA el scroll diferido: ese era el salto que llegaba tarde.
   assert.match(cuerpo('_gmKeepAnchor'), /_gmScrollT/, 'sin cancelar el scroll diferido, la pantalla se sigue yendo sola');
-  // 4) 🔒 Un solo repintado por toque: con timer vivo lo hace gmRebuild (renderClientToday se
-  // abstiene a propósito); sin timer lo hace el render de «Hoy». Nunca los dos.
+  // 4) 🔒 Un solo repintado por toque, y es el render de «Hoy». v806: con timer vivo los relojes se
+  // paran ANTES de mover (`gmPararAntesDeCambiar`) para que ese render no se abstenga; `gmRebuild`
+  // encima pintaría dos veces (y hasta v805 pintaba la rutina VIEJA: ver la prueba de v806).
   const mv = cuerpo('gmMoveEx');
-  assert.match(mv, /_gmLiveTimer\(\)/, 'gmMoveEx ya no distingue el caso del timer vivo');
-  assert.match(mv, /if\(_live\)\s*gmRebuild\(\)/, 'gmRebuild incondicional = la lista se pinta dos veces por toque');
+  assert.ok(mv.indexOf('gmPararAntesDeCambiar()') > 0 && mv.indexOf('gmPararAntesDeCambiar()') < mv.indexOf('todayMoveEx(ei,dir)'),
+    'gmMoveEx tiene que parar los relojes ANTES de mover');
+  assert.ok(!/gmRebuild\(\)/.test(mv), 'gmRebuild en gmMoveEx = la lista se pinta dos veces por toque');
   // 5) 🔒 Y el HERMANO DE AL LADO: el botón 🔄 (sustituir) vive en la misma fila que ↑↓ y tenía
   // el mismo patrón viejo — 531 px de salto tardío medidos. Arreglar uno y dejar el otro es la
   // clase de defecto que vuelve por la puerta de al lado.
@@ -16645,7 +16647,54 @@ test('🔴 v572 · lo que la persona abrió sobrevive al repintado, y el repinta
   assert.ok(iS > 0, 'falta _applySubstitute');
   const sub = app4.slice(iS, app4.indexOf('\nfunction ', iS + 10));
   assert.match(sub, /_gmKeepAnchor/, 'sustituir un ejercicio repinta sin anclar');
-  assert.match(sub, /_live&&_gm/, 'sustituir vuelve a pintar la lista dos veces');
+  assert.ok(sub.indexOf('gmPararAntesDeCambiar()') > 0 && sub.indexOf('gmPararAntesDeCambiar()') < sub.indexOf('w.exercises[ei]={'),
+    'sustituir tiene que parar los relojes ANTES del cambio (v806)');
+  assert.ok(!/gmRebuild\(\)/.test(sub), 'sustituir vuelve a pintar la lista dos veces');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v806 · MOVER UN EJERCICIO FUNCIONA AL PRIMER TOQUE, AUNQUE CORRA EL DESCANSO
+// Reporte del PO (17-dic): «al intentar subirlo o bajarlo al primer intento nunca funciona y toca
+// intentar mínimo dos veces». Reproducido con el toque real («Más» → «Hacerlo después») con el
+// descanso corriendo: el cambio se guardaba en la copia de trabajo pero la pantalla repintaba el
+// orden VIEJO, porque `renderClientToday` se abstiene con un timer vivo y `gmRebuild` pinta
+// `CUR.activeRoutine`, que solo ese render re-deriva. El 2.º toque lo deshacía; el 3.º se veía.
+// Se EJECUTAN los cuerpos reales de gmMoveEx/gmPararAntesDeCambiar/_gmStopTimers; el entorno imita
+// lo que importa de app-4: el render de «Hoy» se abstiene con un timer vivo y es el que re-deriva.
+// ═════════════════════════════════════════════════════════════════════════════
+test('🔴 v806 · mover un ejercicio con el descanso corriendo se ve al primer toque', () => {
+  const fs = require('fs'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8').replace(/\r\n/g, '\n');
+  const cuerpo = f => { const i = src.indexOf('function ' + f + '('); assert.ok(i > 0, 'falta ' + f); return src.slice(i, src.indexOf('\nfunction ', i + 10)); };
+  const correr = (gmRebuild) => {
+    const GM = { restTimer: 7, hiit: null, holding: null, abiertos: [0] };
+    const work = { exercises: ['Prensa', 'Extensión', 'Curl'] };
+    const CUR = { activeRoutine: { exercises: work.exercises.slice() } };
+    const pantalla = { orden: CUR.activeRoutine.exercises.slice() };
+    const _gmLiveTimer = () => !!(GM.restTimer || GM.hiit || GM.holding);
+    const renderClientToday = () => {               // como app-4: con un timer vivo NO hace nada
+      if (_gmLiveTimer()) return;
+      CUR.activeRoutine = { exercises: work.exercises.slice() };
+      pantalla.orden = CUR.activeRoutine.exercises.slice();
+    };
+    const todayMoveEx = (ei, dir) => { const t = work.exercises[ei]; work.exercises[ei] = work.exercises[ei + dir]; work.exercises[ei + dir] = t; renderClientToday(); };
+    const env = { GM, CUR, _gmLiveTimer, renderClientToday, todayMoveEx, _gmIsEmbedded: () => true, _gmKeepAnchor: (a, fn) => fn(),
+      clearInterval: () => {}, relWake: () => {}, _gmEndHoldUI: () => { GM.holding = null; }, document: { getElementById: () => null },
+      gmRebuild: gmRebuild(() => CUR, pantalla, GM) };
+    const n = Object.keys(env);
+    new Function(...n, [cuerpo('_gmStopTimers'), cuerpo('gmPararAntesDeCambiar'), cuerpo('gmMoveEx'), 'gmMoveEx(0,1);'].join('\n'))(...n.map(k => env[k]));
+    return { pantalla: pantalla.orden, trabajo: work.exercises, reloj: _gmLiveTimer() };
+  };
+  // gmRebuild de verdad pinta CUR.activeRoutine tal como esté: si alguien vuelve a llamarlo «después de
+  // mover», pinta lo viejo.
+  const r = correr((cur, pantalla, GM) => () => { GM.restTimer = null; pantalla.orden = cur().activeRoutine.exercises.slice(); });
+  assert.deepStrictEqual(r.trabajo, ['Extensión', 'Prensa', 'Curl'], 'el movimiento no llegó a la copia de trabajo');
+  assert.deepStrictEqual(r.pantalla, ['Extensión', 'Prensa', 'Curl'], '🔴 el primer toque no se ve: la pantalla quedó con el orden viejo');
+  assert.strictEqual(r.reloj, false, 'el descanso sigue corriendo con los índices cambiados');
+  // El ánimo y el cambio de ejercicio paran los relojes ANTES de tocar el plan (misma clase).
+  const mood = cuerpo('gmPickMood');
+  assert.ok(mood.indexOf('gmPararAntesDeCambiar()') > 0 && mood.indexOf('gmPararAntesDeCambiar()') < mood.indexOf('pickMood(mood)'),
+    '🔴 cambiar el ánimo con el descanso corriendo deja el ánimo viejo en pantalla');
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

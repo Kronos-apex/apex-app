@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-17 — v806: mover un ejercicio funciona al primer toque
+- Reporte del dueño: subir o bajar un ejercicio «al primer intento nunca funciona». Pasaba solo con el DESCANSO corriendo (el caso normal: se marca la serie y ahí se decide cambiar el orden). Reproducido en local con el toque real antes de tocar código.
+- Causa raíz: el render de «Hoy» se abstiene con un timer vivo y es el ÚNICO que re-deriva la rutina activa; el guiado repintaba la vieja. Arreglo: parar los relojes ANTES de cambiar el plan (`gmPararAntesDeCambiar`), en mover, cambiar ejercicio y cambiar el ánimo.
+- Lección de pruebas: la prueba de v572 AFIRMABA el patrón defectuoso (`if(_live) gmRebuild()`) y el S8 del harness solo miraba que el guiado no se rompiera, no qué orden quedaba en pantalla. Mirar lo que se VE, no solo que no explote.
+
 ## 🔒 2026-12-17 — v805: las plantillas de inicio para todos
 - El coach aprobó el resto del borrador: ahora hay plantilla de 2 a 5 días en gimnasio (mujer y hombre), casa, peso corporal y parque, y llega a cualquier nivel (se quitó el filtro de Principiante). Solo el plan de 1 día sigue con el generador.
 - Cambios de datos: el bloque salió del JSON con un script (no a mano), sin alternativas; «Pecho y espalda» del hombre usa Lagartijas e83 en vez de Flexiones en Pared e77. Fuera del gimnasio el día repetido se numera («Cuerpo completo A 2»).

@@ -280,13 +280,30 @@ function _gmLiveTimer(){ return !!(GM.restTimer||GM.hiit||GM.holding); }
 // apuntando a un paso movido (el HIIT es el caso real: corre dentro de la tarjeta, con los
 // botones ↑↓ a la vista; los overlays de descanso/hold tapan la pantalla y no dejan reordenar
 // debajo). En la apertura embebida (openGuidedEmbedded) no hay timers vivos → no-op segura.
-function gmRebuild(){
-  const routine = CUR.activeRoutine; if(!routine) return;
+// Para los relojes del guiado (descanso, isométrico, HIIT) sin repintar nada.
+function _gmStopTimers(){
   if(GM.restTimer){ clearInterval(GM.restTimer); GM.restTimer = null; }
   if(GM.holding) _gmEndHoldUI();
   if(GM.hiit){ clearInterval(GM.hiit); GM.hiit = null; }
   relWake();
   const _ov = document.getElementById('gm-rest-overlay'); if(_ov) _ov.classList.add('hidden');
+}
+// 🔴 v806 · UN CAMBIO AL PLAN DE HOY CON UN TIMER VIVO: PRIMERO SE PARAN LOS RELOJES, DESPUÉS SE REPINTA.
+// `renderClientToday` se abstiene con un timer vivo (F2 sub-3) y es el ÚNICO que re-deriva la rutina
+// activa desde la copia de trabajo y le aplica el ánimo. Hasta v805 mover, cambiar un ejercicio o cambiar
+// el ánimo durante el descanso hacía al revés: cambiaba el dato, `renderClientToday` no repintaba y
+// `gmRebuild` pintaba `CUR.activeRoutine` VIEJA. Reporte del PO (17-dic): «al subir o bajar un ejercicio
+// el primer intento nunca funciona». Medido: el 1.er toque guardaba el cambio sin mostrarlo, cortaba el
+// descanso y la serie hecha aparecía en el otro ejercicio; el 2.º lo deshacía; el 3.º se veía.
+// Se llama ANTES de tocar el plan. Devuelve si había un timer vivo.
+function gmPararAntesDeCambiar(){
+  const live=_gmIsEmbedded()&&_gmLiveTimer();
+  if(live) _gmStopTimers();
+  return live;
+}
+function gmRebuild(){
+  const routine = CUR.activeRoutine; if(!routine) return;
+  _gmStopTimers();
   GM.routine = routine;
   GM.exercises = routine.exercises;
   // Orden de pasos respetando biseries (intercala A1,B1,A2,B2…). Sin biseries
@@ -320,14 +337,12 @@ function gmRebuild(){
 function gmMoveEx(ei,dir){
   GM.abiertos=[]; // v786 · los índices cambian: lo abierto a mano ya no apunta al mismo ejercicio
   _gmKeepAnchor('gm-ex-'+Math.min(ei,ei+dir),function(){
-    // 🔒 Con un timer VIVO (descanso/HIIT/isométrico) `renderClientToday` se abstiene a propósito
-    // (F2 sub-3: el poll no puede cortar una serie en curso) → ahí el repintado tiene que hacerlo
-    // `gmRebuild`, que además cancela ese timer porque los índices cambian. Sin timer, el render
-    // de «Hoy» ya re-embebe y reconstruye el guiado: llamar a `gmRebuild` encima era pintar la
-    // lista DOS veces por toque. Se mira ANTES de mover, que es cuando el timer aún vive.
-    const _live=_gmIsEmbedded()&&_gmLiveTimer();
+    // 🔒 v806 · Con un timer VIVO (descanso/HIIT/isométrico, `_gmLiveTimer()`) `renderClientToday` se
+    // abstiene a propósito (F2 sub-3). Los relojes se paran ANTES de mover (los índices cambian) y así
+    // el render de «Hoy» re-deriva la rutina desde la copia de trabajo y re-embebe el guiado: UN solo
+    // repintado, con el orden nuevo. Repintar con `gmRebuild` mostraba la rutina VIEJA (ver arriba).
+    gmPararAntesDeCambiar();
     if(typeof todayMoveEx==='function') todayMoveEx(ei,dir); // vive en app-4 (regla de módulos)
-    if(_live) gmRebuild();
   });
 }
 
@@ -975,6 +990,7 @@ function gmRender(){
 // corrió dropsets huérfanos si applyMood recortó series) y recalcula GM.currentStep con
 // su bucle de series hechas.
 function gmPickMood(mood){
+  gmPararAntesDeCambiar(); // v806: con el descanso corriendo, `pickMood` no repintaba y quedaba el ánimo viejo
   pickMood(mood);
   gmRebuild(); // sin re-lanzar la tarjeta de inicio (anotación de Lucas QA en v247)
   gmScrollTop(); // el ánimo va ARRIBA del guiado → subir al banner, NO saltar al ejercicio actual

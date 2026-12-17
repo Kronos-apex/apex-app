@@ -3000,6 +3000,9 @@ function todaySubstitute(ei){
 }
 function _applySubstitute(newEx){
   const w=_todayWork(); if(!w)return; const ei=CUR.subEi; const old=w.exercises[ei]; if(!old)return;
+  // 🔴 v806 · los relojes del guiado se paran ANTES del cambio: con un timer vivo `renderClientToday` se
+  // abstiene y el repintado salía con la rutina VIEJA (el cambio no se veía). Ver `gmPararAntesDeCambiar`.
+  if(typeof gmPararAntesDeCambiar==='function')gmPararAntesDeCambiar();
   // Conserva el VOLUMEN planeado (series/reps/descanso); cambia el movimiento.
   w.exercises[ei]={...newEx,sets:old.sets,reps:old.reps,restSec:old.restSec};
   // v746 · queda una línea para el coach: qué cambió por cuál y cuándo (sin tablas nuevas, viaja en el perfil).
@@ -3015,13 +3018,9 @@ function _applySubstitute(newEx){
   // v572: MISMO trato que el reorden — el botón 🔄 vive en la misma fila que ↑↓ y traía el patrón
   // viejo: dos repintados completos y el scroll diferido del re-embebido llevándose la pantalla
   // al ejercicio activo 120 ms después. Un repintado, anclado en la tarjeta que se sustituye.
-  // Con un timer vivo `renderClientToday` se abstiene a propósito → ahí repinta `gmRebuild`.
-  const _live=(typeof _gmIsEmbedded==='function'&&_gmIsEmbedded()&&typeof _gmLiveTimer==='function'&&_gmLiveTimer());
+  // v806: los relojes ya se pararon arriba, así que `renderClientToday` no se abstiene y re-embebe el guiado.
   const _pinta=function(){
     const c=DB.clients.find(x=>x.id===CUR.clientId); renderClientToday(c,CUR.todayOverride);
-    // Si el guiado está abierto encima (sustitución lanzada desde él), reconstruirlo también.
-    const _gm=document.getElementById('guided-mode');
-    if(_live&&_gm&&!_gm.classList.contains('hidden')&&typeof gmRebuild==='function')gmRebuild();
   };
   if(typeof _gmKeepAnchor==='function') _gmKeepAnchor('gm-ex-'+ei,_pinta); else _pinta();
   toast('🔄 Ejercicio cambiado');

@@ -222,6 +222,27 @@ try {
   check('S7 P3: la plancha bajó CON su serie hecha, su dropset y sus segundos; sin tarjeta extra', /lancha/.test(s.exAt2 || '') && s.d2 && s.drop2 === '1' && s.secs2 === '45' && !s.d1 && s.steps > 0 && s.embedded && !s.startCard, JSON.stringify(s));
   await clean();
 
+  // ── S7b: v806 · mover con el DESCANSO corriendo, con el toque REAL («Más» → «Hacerlo después») ──
+  // Reporte del PO (17-dic): «al primer intento nunca funciona». Hasta v805 el 1.er toque guardaba el
+  // cambio y la pantalla seguía con el orden viejo (y la serie hecha aparecía en el otro ejercicio).
+  // Se mira lo que se VE (el nombre en cada tarjeta, en orden), no solo GM.exercises.
+  log('\n=== S7b: mover con el descanso corriendo, al primer toque (v806) ===');
+  await setR('Mover Descanso Test', `({lib})=>{const a=lib('e36');a.sets=3;const b=lib('e37');b.sets=3;return [a,b];}`);
+  await sleep(600);
+  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await sleep(700);
+  const vista = `JSON.stringify({pantalla:[...document.querySelectorAll('#gm-body [id^="gm-ex-"]')].filter(e=>/^gm-ex-\\d+$/.test(e.id)).map(e=>{const n=(GM.exercises||[]).map(x=>x.name).find(nm=>e.textContent.includes(nm));return n||'?';}),gm:(GM.exercises||[]).map(e=>e.name),hecha1:isDone('rTest',1,0),hecha0:isDone('rTest',0,0),descanso:!!GM.restTimer,embedded:_gmIsEmbedded()})`;
+  const antes = JSON.parse(await ev(vista));
+  check('S7b v806: el descanso corre antes de mover (CONTROL del montaje)', antes.descanso && antes.hecha0, JSON.stringify(antes));
+  const toque = await ev(`(()=>{const b=[...document.querySelectorAll('#gm-ex-0 .gm-acc-btn')].find(x=>/gmEjMas\\(0\\)/.test(x.getAttribute('onclick')||''));if(!b)return 'sin «Más»';b.click();const o=[...document.querySelectorAll('#em-list .oc-op')].find(x=>/despues/.test(x.getAttribute('onclick')||''));if(!o)return 'sin «Hacerlo después»';o.click();return 'ok';})()`);
+  await sleep(700);
+  s = JSON.parse(await ev(vista));
+  log('    tras UN toque -> ' + JSON.stringify(s));
+  check('S7b v806: UN toque basta — la pantalla muestra el orden nuevo, con la serie hecha en su ejercicio', toque === 'ok'
+    && s.pantalla[0] === antes.pantalla[1] && s.pantalla[1] === antes.pantalla[0] && s.gm[0] === antes.gm[1]
+    && s.hecha1 && !s.hecha0 && !s.descanso && s.embedded, toque + ' ' + JSON.stringify(s));
+  await clean();
+
   // ── S8: P3 · reordenar la tarjeta HIIT MIENTRAS corre (timer no queda huérfano) ──
   log('\n=== S8: mover la tarjeta HIIT con el intervalo en curso (P3) ===');
   await setR('HIIT Reorden Test', `({lib,byTrack})=>{const h=lib('e189');h.sets=2;h.hiit={work:2,rest:1};const p=lib('e17');p.sets=2;return [h,p];}`);
