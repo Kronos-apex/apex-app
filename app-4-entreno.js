@@ -1993,10 +1993,17 @@ function otraCosaElegir(accion){
 // "Entrenar hoy": abre la rutina perdida como override — el plan guardado NO cambia (reusa startRoutineNow).
 function missTrainToday(rid){ if(typeof startRoutineNow==='function')startRoutineNow(rid); }
 // "Hoy no": mute de esa rutina por esta semana (caduca al cambiar de semana) + re-render.
+// 🔴 v809 · todo lo que cambia «Hoy» pasa por la compuerta del reloj (`gmAntesDeCambiar`, app-6): con el descanso
+// corriendo `renderClientToday` se abstiene y el botón decía «listo» sin que la pantalla cambiara (auditoría R25, H1).
+function _antesDeCambiarHoy(accion){
+  if(typeof gmAntesDeCambiar==='function') gmAntesDeCambiar(accion); else accion();
+}
 function missMute(rid){
-  const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c)return;
-  _missMuteSet(c.id,rid);
-  renderClientToday(c);
+  _antesDeCambiarHoy(function(){
+    const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c)return;
+    _missMuteSet(c.id,rid);
+    renderClientToday(c);
+  });
 }
 // "Mover a hoy en mi plan": SWAP de días — la perdida toma HOY; lo que ocupaba hoy toma el día
 // que ella dejó libre. Persiste + sincroniza por la MISMA vía sancionada que cualquier edición
@@ -2004,6 +2011,9 @@ function missMute(rid){
 // día ya pasado (porque el que dejó la perdida es pasado), lo muteamos esta semana: el asesorado
 // lo desplazó a propósito, no es un "olvido" que valga la pena volver a gritar.
 function missMoveToday(rid){
+  _antesDeCambiarHoy(function(){ _missMoveTodayAhora(rid); });
+}
+function _missMoveTodayAhora(rid){
   const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c)return;
   const routines=c.routines||[];
   const r=routines.find(x=>x.id===rid); if(!r)return;
@@ -2178,12 +2188,14 @@ function todayPickRestore(client){
   }catch(e){ return null; }
 }
 function startRoutineNow(routineId){
-  const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
-  const routine=routineId?((c.routines||[]).find(r=>r.id===routineId)||null):null;
-  const tabs=document.querySelectorAll('.cntab');
-  cnTab('cn-today',tabs[0]);
-  renderClientToday(c,routine);
-  document.getElementById('cn-today').scrollTop=0;
+  _antesDeCambiarHoy(function(){
+    const c=DB.clients.find(x=>x.id===CUR.clientId);if(!c)return;
+    const routine=routineId?((c.routines||[]).find(r=>r.id===routineId)||null):null;
+    const tabs=document.querySelectorAll('.cntab');
+    cnTab('cn-today',tabs[0]);
+    renderClientToday(c,routine);
+    document.getElementById('cn-today').scrollTop=0;
+  });
 }
 
 // ══════════════════════ BIBLIOTECA DE ENTRENAMIENTOS RÁPIDOS ══════════════════════
@@ -2352,6 +2364,9 @@ function qwStartCardio(exId){
 }
 function _qwGo(spec,cfg){ _qwRun(buildQuickRoutine(spec,cfg),spec.name); }
 function _qwRun(routine,nombre){
+  _antesDeCambiarHoy(function(){ _qwRunAhora(routine,nombre); });
+}
+function _qwRunAhora(routine,nombre){
   const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c)return;
   // La entrada vive dentro de "Hoy", así que ya estamos en esa pestaña: NO usamos cnTab (su
   // manejo de historial chocaría con el history.back que cierra la biblioteca). Solo renderizamos
@@ -2992,18 +3007,19 @@ function todayMoveEx(ei,dir){
 }
 function todaySubstitute(ei){
   const w=_todayWork(); if(!w)return; const ex=w.exercises[ei]; if(!ex)return;
-  CUR.subEi=ei; pickerTarget='substitute';
-  CUR.subFrom={id:ex.id,name:ex.name||''};   // v808: el que se cambia (el selector lo quita y busca su alternativa)
-  CUR.pkFilter=ex.muscle||'all'; CUR.pkEnv='all';
-  const es=document.getElementById('pk-env'); if(es)es.value='all';
-  if(typeof _pkResetQ==='function')_pkResetQ();
-  buildFilterBtns('pk-f',pkFilter,CUR.pkFilter); renderPickerForTarget(); om('m-picker');
+  // v809: con un cardio o un HIIT corriendo, se pregunta ANTES de abrir el selector (el descanso se para sin preguntar).
+  _antesDeCambiarHoy(function(){
+    CUR.subEi=ei; pickerTarget='substitute';
+    CUR.subFrom={id:ex.id,name:ex.name||''};   // v808: el que se cambia (el selector lo quita y busca su alternativa)
+    CUR.pkFilter=ex.muscle||'all'; CUR.pkEnv='all';
+    const es=document.getElementById('pk-env'); if(es)es.value='all';
+    if(typeof _pkResetQ==='function')_pkResetQ();
+    buildFilterBtns('pk-f',pkFilter,CUR.pkFilter); renderPickerForTarget(); om('m-picker');
+  });
 }
 function _applySubstitute(newEx){
   const w=_todayWork(); if(!w)return; const ei=CUR.subEi; const old=w.exercises[ei]; if(!old)return;
-  // 🔴 v806 · los relojes del guiado se paran ANTES del cambio: con un timer vivo `renderClientToday` se
-  // abstiene y el repintado salía con la rutina VIEJA (el cambio no se veía). Ver `gmPararAntesDeCambiar`.
-  if(typeof gmPararAntesDeCambiar==='function')gmPararAntesDeCambiar();
+  // v809 · los relojes ya se resolvieron al ABRIR el selector (`todaySubstitute` → `gmAntesDeCambiar`).
   // Conserva el VOLUMEN planeado (series/reps/descanso); cambia el movimiento.
   w.exercises[ei]={...newEx,sets:old.sets,reps:old.reps,restSec:old.restSec};
   // v746 · queda una línea para el coach: qué cambió por cuál y cuándo (sin tablas nuevas, viaja en el perfil).
@@ -3019,7 +3035,7 @@ function _applySubstitute(newEx){
   // v572: MISMO trato que el reorden — el botón 🔄 vive en la misma fila que ↑↓ y traía el patrón
   // viejo: dos repintados completos y el scroll diferido del re-embebido llevándose la pantalla
   // al ejercicio activo 120 ms después. Un repintado, anclado en la tarjeta que se sustituye.
-  // v806: los relojes ya se pararon arriba, así que `renderClientToday` no se abstiene y re-embebe el guiado.
+  // v806/v809: los relojes ya se resolvieron al abrir el selector, así que `renderClientToday` no se abstiene y re-embebe el guiado.
   const _pinta=function(){
     const c=DB.clients.find(x=>x.id===CUR.clientId); renderClientToday(c,CUR.todayOverride);
   };

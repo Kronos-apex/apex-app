@@ -243,6 +243,33 @@ try {
     && s.hecha1 && !s.hecha0 && !s.descanso && s.embedded, toque + ' ' + JSON.stringify(s));
   await clean();
 
+  // ── S7c: v809 · con un CARDIO vivo, mover un ejercicio PREGUNTA antes de cortarlo (toque real en «Más») ──
+  log('\n=== S7c: cardio corriendo + «Hacerlo después»: hoja, «Seguir» y «Cambiar igual» (v809) ===');
+  await setR('Cardio Cortar Test', `({lib,byTrack})=>{const c=byTrack('cardio');c.sets=1;c.reps='20';const a=lib('e36');a.sets=3;return [c,a];}`);
+  await sleep(600);
+  await ev(`document.getElementById('gm-cardio-btn-0').click()`);
+  await sleep(1300);
+  await ev(`gmMinimizeRest()`);
+  await sleep(300);
+  const ordenC = `JSON.stringify({gm:(GM.exercises||[]).map(e=>e.name),cardio:!!(GM.holding&&GM.holding.cardio),timer:!!GM.restTimer,hoja:document.getElementById('m-cortar').classList.contains('on'),embedded:_gmIsEmbedded()})`;
+  const masDespues = `(()=>{const b=[...document.querySelectorAll('#gm-ex-0 .gm-acc-btn')].find(x=>/gmEjMas\\(0\\)/.test(x.getAttribute('onclick')||''));if(!b)return 'sin «Más»';b.click();const o=[...document.querySelectorAll('#em-list .oc-op')].find(x=>/despues/.test(x.getAttribute('onclick')||''));if(!o)return 'sin «Hacerlo después»';o.click();return 'ok';})()`;
+  const c0 = JSON.parse(await ev(ordenC));
+  check('S7c v809: el cardio corre antes de mover (CONTROL del montaje)', c0.cardio && c0.timer && !c0.hoja, JSON.stringify(c0));
+  check('S7c v809: toque en «Más» → «Hacerlo después» con el cardio vivo', (await ev(masDespues)) === 'ok');
+  await sleep(500);
+  s = JSON.parse(await ev(ordenC));
+  check('S7c v809: abre la hoja «Tu cardio sigue corriendo» y NO mueve ni corta', s.hoja && s.cardio && s.timer && s.gm[0] === c0.gm[0], JSON.stringify(s));
+  await ev(`document.getElementById('co-seguir').click()`);
+  await sleep(400);
+  s = JSON.parse(await ev(ordenC));
+  check('S7c v809: «Seguir con el cardio» cierra la hoja y deja todo igual', !s.hoja && s.cardio && s.timer && s.gm[0] === c0.gm[0], JSON.stringify(s));
+  await ev(masDespues); await sleep(500);
+  await ev(`document.querySelector('#m-cortar .btn.bo').click()`);
+  await sleep(900);
+  s = JSON.parse(await ev(ordenC));
+  check('S7c v809: «Cambiar igual» para el cardio y mueve el ejercicio al primer toque', !s.hoja && !s.cardio && !s.timer && s.gm[0] === c0.gm[1] && s.embedded, JSON.stringify(s));
+  await clean();
+
   // ── S8: P3 · reordenar la tarjeta HIIT MIENTRAS corre (timer no queda huérfano) ──
   log('\n=== S8: mover la tarjeta HIIT con el intervalo en curso (P3) ===');
   await setR('HIIT Reorden Test', `({lib,byTrack})=>{const h=lib('e189');h.sets=2;h.hiit={work:2,rest:1};const p=lib('e17');p.sets=2;return [h,p];}`);
@@ -251,7 +278,12 @@ try {
   await sleep(500);
   s = JSON.parse(await ev(`JSON.stringify({hiitLive:!!GM.hiit})`));
   check('S8 P3: HIIT corriendo antes de reordenar', s.hiitLive, JSON.stringify(s));
+  // v809: con un HIIT corriendo mover PREGUNTA («Tu HIIT sigue corriendo»); «Cambiar igual» lo para y mueve.
   await ev(`gmMoveEx(0,1)`);
+  await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({hoja:document.getElementById('m-cortar').classList.contains('on'),titulo:(document.getElementById('co-t')||{}).textContent,vivo:!!GM.hiit})`));
+  check('S8 v809: con el HIIT corriendo, mover abre «Tu HIIT sigue corriendo» y no lo corta', s.hoja && /HIIT/.test(s.titulo) && s.vivo, JSON.stringify(s));
+  await ev(`document.querySelector('#m-cortar .btn.bo').click()`);
   await sleep(600);
   s = JSON.parse(await ev(`JSON.stringify({hiitCleared:!GM.hiit,steps:GM.steps.length,embedded:_gmIsEmbedded()})`));
   check('S8 P3: al reordenar el HIIT en curso, el intervalo se cancela y el guiado se reconstruye', s.hiitCleared && s.steps > 0 && s.embedded, JSON.stringify(s));

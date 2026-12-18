@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-17 — v809: preguntar antes de cortar un cardio o un HIIT
+- Auditoría R25 A1 (H1+H5) y decisión D1 del dueño: el descanso se para sin preguntar; un cardio o un HIIT preguntan en la hoja `#m-cortar` antes de cortarse. Los 4 botones de «Hoy» que no repintaban con el descanso corriendo ahora cambian al primer toque.
+- Compuerta única `gmAntesDeCambiar(accion)` (app-6) + `_antesDeCambiarHoy` (app-4). Antes/después medido con `e7/e9/e21` de la auditoría y con `_guiado-suite` (S7c nuevo, S8 adaptado).
+
 ## 🔒 2026-12-17 — v808: «Cambiar ejercicio»: primero la que escogió el coach
 - Auditoría R25 / decisión del dueño: la alternativa del coach se muestra a TODO el que tenga ese ejercicio (40 de 46 asesorados), arriba y en verde, sin repetir el ejercicio que se cambia.
 - Dato: `ALTERNATIVAS_COACH` (24 parejas del borrador de plantillas). Pura `alternativaCoach` respeta `exerciseContraindicated`. Maqueta aprobada en `DOCUMENTOS/maquetas/2026-12-17-cambiar-alternativa/`.

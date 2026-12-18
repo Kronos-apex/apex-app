@@ -802,6 +802,9 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .md-sheet-grip{width:40px;height:4px;border-radius:2px;background:var(--br2);margin:0 auto 16px}
 .oc-t{font-size:19px;font-weight:800;color:var(--t1);line-height:1.2}
 .oc-s{font-size:13.5px;color:var(--t2);margin:5px 0 8px;line-height:1.4}
+/* v809 · los dos botones de la hoja «Tu cardio sigue corriendo» (#m-cortar) */
+.co-btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.co-btns .btn{min-height:46px}
 .oc-op{display:flex;align-items:center;gap:13px;width:100%;min-height:64px;padding:12px 0;background:transparent;border:0;border-top:1px solid var(--br);text-align:left;cursor:pointer;color:var(--t1);font-family:inherit}
 .oc-ic{flex:0 0 40px;height:40px;border-radius:12px;background:var(--gl);color:var(--gt);display:flex;align-items:center;justify-content:center}
 .oc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}

@@ -287,19 +287,42 @@ function _gmStopTimers(){
   if(GM.hiit){ clearInterval(GM.hiit); GM.hiit = null; }
   relWake();
   const _ov = document.getElementById('gm-rest-overlay'); if(_ov) _ov.classList.add('hidden');
+  _gmRemoveRestMini();
 }
-// 🔴 v806 · UN CAMBIO AL PLAN DE HOY CON UN TIMER VIVO: PRIMERO SE PARAN LOS RELOJES, DESPUÉS SE REPINTA.
+// 🔴 v806/v809 · UN CAMBIO AL PLAN DE HOY CON UN RELOJ VIVO: PRIMERO SE RESUELVE EL RELOJ, DESPUÉS SE REPINTA.
 // `renderClientToday` se abstiene con un timer vivo (F2 sub-3) y es el ÚNICO que re-deriva la rutina
 // activa desde la copia de trabajo y le aplica el ánimo. Hasta v805 mover, cambiar un ejercicio o cambiar
 // el ánimo durante el descanso hacía al revés: cambiaba el dato, `renderClientToday` no repintaba y
 // `gmRebuild` pintaba `CUR.activeRoutine` VIEJA. Reporte del PO (17-dic): «al subir o bajar un ejercicio
 // el primer intento nunca funciona». Medido: el 1.er toque guardaba el cambio sin mostrarlo, cortaba el
 // descanso y la serie hecha aparecía en el otro ejercicio; el 2.º lo deshacía; el 3.º se veía.
-// Se llama ANTES de tocar el plan. Devuelve si había un timer vivo.
-function gmPararAntesDeCambiar(){
-  const live=_gmIsEmbedded()&&_gmLiveTimer();
-  if(live) _gmStopTimers();
-  return live;
+// v806 paraba los relojes en silencio, y eso mataba un cardio de 20 min o un HIIT sin avisar (auditoría R25, H5).
+// v809 (decisión del dueño, D1): el DESCANSO se para sin preguntar; un CARDIO o un HIIT corriendo PREGUNTAN antes
+// de cortarse (hoja `#m-cortar`). `accion` es lo que cambia el plan; solo corre cuando ya no hay reloj vivo.
+function gmAntesDeCambiar(accion){
+  if(typeof accion!=='function') return;
+  if(!(_gmIsEmbedded()&&_gmLiveTimer())){ accion(); return; }
+  const cardio=!!(GM.holding&&GM.holding.cardio), hiit=!!GM.hiit;
+  const m=document.getElementById('m-cortar');
+  if((!cardio&&!hiit)||!m){ _gmStopTimers(); accion(); return; }   // descanso (o plancha): se para sin preguntar
+  GM.cortarAccion=accion;
+  const set=(id,t)=>{ const e=document.getElementById(id); if(e) e.textContent=t; };
+  set('co-t',cardio?'Tu cardio sigue corriendo':'Tu HIIT sigue corriendo');
+  if(cardio){
+    const left=GM.restPaused?(GM.restFrozen||0):Math.max(0,Math.round(((GM.restEndAt||Date.now())-Date.now())/1000));
+    set('co-s','Quedan '+(left>=60?_gmFmtSec(left):left+' s')+'. Si cambias ahora, se detiene y esa serie no queda marcada.');
+  } else {
+    const r=GM.hiitRonda;
+    set('co-s',(r?'Vas en la ronda '+r.n+' de '+r.de+'. ':'')+'Si cambias ahora, se detiene y las rondas que faltan no quedan marcadas.');
+  }
+  set('co-seguir',cardio?'Seguir con el cardio':'Seguir con el HIIT');
+  om('m-cortar');
+}
+function gmCortarSeguir(){ GM.cortarAccion=null; cm('m-cortar'); }
+function gmCortarIgual(){
+  const a=GM.cortarAccion; GM.cortarAccion=null; cm('m-cortar');
+  _gmStopTimers();
+  if(typeof a==='function') a();
 }
 function gmRebuild(){
   const routine = CUR.activeRoutine; if(!routine) return;
@@ -335,14 +358,15 @@ function gmRebuild(){
 // Ahora: un solo repintado, el scroll diferido cancelado, y el par que se intercambia queda
 // anclado en el mismo punto de la pantalla.
 function gmMoveEx(ei,dir){
-  GM.abiertos=[]; // v786 · los índices cambian: lo abierto a mano ya no apunta al mismo ejercicio
-  _gmKeepAnchor('gm-ex-'+Math.min(ei,ei+dir),function(){
-    // 🔒 v806 · Con un timer VIVO (descanso/HIIT/isométrico, `_gmLiveTimer()`) `renderClientToday` se
-    // abstiene a propósito (F2 sub-3). Los relojes se paran ANTES de mover (los índices cambian) y así
-    // el render de «Hoy» re-deriva la rutina desde la copia de trabajo y re-embebe el guiado: UN solo
-    // repintado, con el orden nuevo. Repintar con `gmRebuild` mostraba la rutina VIEJA (ver arriba).
-    gmPararAntesDeCambiar();
-    if(typeof todayMoveEx==='function') todayMoveEx(ei,dir); // vive en app-4 (regla de módulos)
+  // 🔒 v806/v809 · Con un reloj VIVO (descanso/HIIT/cardio, `_gmLiveTimer()`) `renderClientToday` se abstiene a
+  // propósito (F2 sub-3). La compuerta resuelve el reloj ANTES de mover (los índices cambian): el descanso se para,
+  // un cardio o un HIIT preguntan. Así el render de «Hoy» re-deriva la rutina desde la copia de trabajo y re-embebe
+  // el guiado: UN solo repintado, con el orden nuevo. Repintar con `gmRebuild` mostraba la rutina VIEJA (ver arriba).
+  gmAntesDeCambiar(function(){
+    GM.abiertos=[]; // v786 · los índices cambian: lo abierto a mano ya no apunta al mismo ejercicio
+    _gmKeepAnchor('gm-ex-'+Math.min(ei,ei+dir),function(){
+      if(typeof todayMoveEx==='function') todayMoveEx(ei,dir); // vive en app-4 (regla de módulos)
+    });
   });
 }
 
@@ -990,10 +1014,12 @@ function gmRender(){
 // corrió dropsets huérfanos si applyMood recortó series) y recalcula GM.currentStep con
 // su bucle de series hechas.
 function gmPickMood(mood){
-  gmPararAntesDeCambiar(); // v806: con el descanso corriendo, `pickMood` no repintaba y quedaba el ánimo viejo
-  pickMood(mood);
-  gmRebuild(); // sin re-lanzar la tarjeta de inicio (anotación de Lucas QA en v247)
-  gmScrollTop(); // el ánimo va ARRIBA del guiado → subir al banner, NO saltar al ejercicio actual
+  // v806/v809: con un reloj vivo, `pickMood` no repintaba y quedaba el ánimo viejo; la compuerta lo resuelve antes.
+  gmAntesDeCambiar(function(){
+    pickMood(mood);
+    gmRebuild(); // sin re-lanzar la tarjeta de inicio (anotación de Lucas QA en v247)
+    gmScrollTop(); // el ánimo va ARRIBA del guiado → subir al banner, NO saltar al ejercicio actual
+  });
 }
 // v789 · la línea del ánimo arriba del guiado. Sin elegir: la pregunta y «Elegir». Elegido: su ícono, el ánimo y lo
 // que cambió en la rutina (`animoLinea`, avi-core) y «Cambiar»; con dolor, debajo, los consejos para cuidarse.
@@ -1579,6 +1605,7 @@ function gmStartHiit(ei, rounds, work, rest){
     phaseEl.textContent=phase==='work'?'🔥 TRABAJO':'😌 DESCANSO';
     phaseEl.style.color=phase==='work'?'var(--rdt)':'var(--gt)';
     roundsEl.textContent=`Ronda ${Math.min(round+1,rounds)} de ${rounds}`;
+    GM.hiitRonda={n:Math.min(round+1,rounds),de:rounds};   // v809: la hoja «Tu HIIT sigue corriendo» dice en cuál va
   };
   paint(); playRestTick();
   gmUpdateProgress(); updateClientProgress(GM.routine);

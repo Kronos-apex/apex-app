@@ -16632,12 +16632,12 @@ test('🔴 v572 · lo que la persona abrió sobrevive al repintado, y el repinta
   assert.match(cuerpo('gmMoveEx'), /_gmKeepAnchor\(/, 'reordenar repinta sin anclar');
   // 3) Y el ancla CANCELA el scroll diferido: ese era el salto que llegaba tarde.
   assert.match(cuerpo('_gmKeepAnchor'), /_gmScrollT/, 'sin cancelar el scroll diferido, la pantalla se sigue yendo sola');
-  // 4) 🔒 Un solo repintado por toque, y es el render de «Hoy». v806: con timer vivo los relojes se
-  // paran ANTES de mover (`gmPararAntesDeCambiar`) para que ese render no se abstenga; `gmRebuild`
+  // 4) 🔒 Un solo repintado por toque, y es el render de «Hoy». v806/v809: con reloj vivo la compuerta
+  // (`gmAntesDeCambiar`) resuelve el reloj ANTES de mover para que ese render no se abstenga; `gmRebuild`
   // encima pintaría dos veces (y hasta v805 pintaba la rutina VIEJA: ver la prueba de v806).
   const mv = cuerpo('gmMoveEx');
-  assert.ok(mv.indexOf('gmPararAntesDeCambiar()') > 0 && mv.indexOf('gmPararAntesDeCambiar()') < mv.indexOf('todayMoveEx(ei,dir)'),
-    'gmMoveEx tiene que parar los relojes ANTES de mover');
+  assert.ok(mv.indexOf('gmAntesDeCambiar(') > 0 && mv.indexOf('gmAntesDeCambiar(') < mv.indexOf('todayMoveEx(ei,dir)'),
+    'gmMoveEx tiene que pasar por la compuerta del reloj ANTES de mover');
   assert.ok(!/gmRebuild\(\)/.test(mv), 'gmRebuild en gmMoveEx = la lista se pinta dos veces por toque');
   // 5) 🔒 Y el HERMANO DE AL LADO: el botón 🔄 (sustituir) vive en la misma fila que ↑↓ y tenía
   // el mismo patrón viejo — 531 px de salto tardío medidos. Arreglar uno y dejar el otro es la
@@ -16647,8 +16647,10 @@ test('🔴 v572 · lo que la persona abrió sobrevive al repintado, y el repinta
   assert.ok(iS > 0, 'falta _applySubstitute');
   const sub = app4.slice(iS, app4.indexOf('\nfunction ', iS + 10));
   assert.match(sub, /_gmKeepAnchor/, 'sustituir un ejercicio repinta sin anclar');
-  assert.ok(sub.indexOf('gmPararAntesDeCambiar()') > 0 && sub.indexOf('gmPararAntesDeCambiar()') < sub.indexOf('w.exercises[ei]={'),
-    'sustituir tiene que parar los relojes ANTES del cambio (v806)');
+  assert.ok(!/gmPararAntesDeCambiar|_gmStopTimers/.test(sub), 'v809: _applySubstitute ya no para relojes por su cuenta: se resuelven al abrir el selector');
+  const tsub = app4.slice(app4.indexOf('function todaySubstitute'), iS);
+  assert.ok(tsub.indexOf('_antesDeCambiarHoy(') > 0 && tsub.indexOf('_antesDeCambiarHoy(') < tsub.indexOf('om(\'m-picker\')'),
+    'cambiar ejercicio tiene que preguntar por el reloj ANTES de abrir el selector (v809)');
   assert.ok(!/gmRebuild\(\)/.test(sub), 'sustituir vuelve a pintar la lista dos veces');
 });
 
@@ -16682,7 +16684,9 @@ test('🔴 v806 · mover un ejercicio con el descanso corriendo se ve al primer 
       clearInterval: () => {}, relWake: () => {}, _gmEndHoldUI: () => { GM.holding = null; }, document: { getElementById: () => null },
       gmRebuild: gmRebuild(() => CUR, pantalla, GM) };
     const n = Object.keys(env);
-    new Function(...n, [cuerpo('_gmStopTimers'), cuerpo('gmPararAntesDeCambiar'), cuerpo('gmMoveEx'), 'gmMoveEx(0,1);'].join('\n'))(...n.map(k => env[k]));
+    env._gmRemoveRestMini = () => {};
+    const n2 = Object.keys(env);
+    new Function(...n2, [cuerpo('_gmStopTimers'), cuerpo('gmAntesDeCambiar'), cuerpo('gmMoveEx'), 'gmMoveEx(0,1);'].join('\n'))(...n2.map(k => env[k]));
     return { pantalla: pantalla.orden, trabajo: work.exercises, reloj: _gmLiveTimer() };
   };
   // gmRebuild de verdad pinta CUR.activeRoutine tal como esté: si alguien vuelve a llamarlo «después de
@@ -16691,9 +16695,9 @@ test('🔴 v806 · mover un ejercicio con el descanso corriendo se ve al primer 
   assert.deepStrictEqual(r.trabajo, ['Extensión', 'Prensa', 'Curl'], 'el movimiento no llegó a la copia de trabajo');
   assert.deepStrictEqual(r.pantalla, ['Extensión', 'Prensa', 'Curl'], '🔴 el primer toque no se ve: la pantalla quedó con el orden viejo');
   assert.strictEqual(r.reloj, false, 'el descanso sigue corriendo con los índices cambiados');
-  // El ánimo y el cambio de ejercicio paran los relojes ANTES de tocar el plan (misma clase).
+  // El ánimo y el cambio de ejercicio pasan por la compuerta ANTES de tocar el plan (misma clase).
   const mood = cuerpo('gmPickMood');
-  assert.ok(mood.indexOf('gmPararAntesDeCambiar()') > 0 && mood.indexOf('gmPararAntesDeCambiar()') < mood.indexOf('pickMood(mood)'),
+  assert.ok(mood.indexOf('gmAntesDeCambiar(') > 0 && mood.indexOf('gmAntesDeCambiar(') < mood.indexOf('pickMood(mood)'),
     '🔴 cambiar el ánimo con el descanso corriendo deja el ánimo viejo en pantalla');
 });
 
@@ -31060,7 +31064,7 @@ test('🔴 v786 · el guiado deja abierto solo el ejercicio en el que vas', () =
   assert.ok(/\$\{esc\(ex\.name\)\}<\/span><span class="gmf-meta">\$\{esc\(guiadoLineaTexto\(/.test(app), '🔴 la línea plegada va sin esc()');
   assert.strictEqual((app.match(/_gmPasoSiguiente\(nextStep\)/g) || []).length, 2, '🔴 un camino de «serie hecha» no pasa por _gmPasoSiguiente');
   assert.ok(/if\(!nr\|\|_gmBloque\(st\.ei\)!==GM\.abiertosDe\) gmRender\(\);/.test(app), '🔴 al pasar a otro ejercicio no se repinta (el siguiente se queda plegado)');
-  assert.ok(/function gmMoveEx\(ei,dir\)\{\s*GM\.abiertos=\[\];/.test(app), '🔴 mover ejercicios deja abiertos índices viejos');
+  assert.ok(/function gmMoveEx\(ei,dir\)\{\s*gmAntesDeCambiar\(function\(\)\{\s*GM\.abiertos=\[\];/.test(app), '🔴 mover ejercicios deja abiertos índices viejos (v809: se vacía dentro de la compuerta, justo antes de mover)');
   assert.ok(/if\(GM\.abiertosDe!==bloque\)\{ GM\.abiertos=\[\]; GM\.abiertosDe=bloque; \}/.test(app), '🔴 lo abierto a mano no se cierra al cambiar de ejercicio');
   const css = rd('styles.css').replace(/\r/g, '');
   assert.ok(/\.gm-ex-fila\{[^}]*min-height:60px/.test(css) && /\.gm-ex-plegar\{min-height:36px/.test(css), '🔴 la línea o «Cerrar» quedaron por debajo del tamaño táctil');
@@ -31628,6 +31632,113 @@ test('🔴 v808 · el selector de «Cambiar ejercicio» quita el mismo ejercicio
   assert.match(rama, /Cuando no puedas hacer /, 'falta «Cuando no puedas hacer …»');
   assert.match(rama, /border:1\.5px solid '\+\(extra\?'var\(--g2\)'/, 'la fila del coach no va en verde');
   assert.match(rama, /if\(!_lista\.length&&!_alt\)/, 'el candado de «lista vacía» de Laura dejó de mirar la lista real');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v809 · CAMBIAR EL PLAN DE «HOY» CON UN RELOJ VIVO: EL DESCANSO SE PARA, UN CARDIO O UN HIIT PREGUNTAN
+// Auditoría R25 (A1): v806 paraba los relojes en silencio, y eso mataba un cardio de 20 min (15 personas lo usaron en
+// 30 días) o un HIIT al cambiar el ánimo o mover un ejercicio; y 4 botones de «Hoy» (startRoutineNow, missMoveToday,
+// missMute, _qwRun) decían «listo» con el descanso corriendo sin que la pantalla cambiara. Decisión del dueño (D1).
+// Se EJECUTAN los cuerpos reales de la compuerta y de gmMoveEx.
+// ═════════════════════════════════════════════════════════════════════════════
+const _t809Src = (arch) => require('fs').readFileSync(require('path').join(__dirname, arch), 'utf8').replace(/\r\n/g, '\n');
+const _t809Cuerpo = (src, f) => { const i = src.indexOf('function ' + f + '('); assert.ok(i > 0, 'falta ' + f); const j = src.indexOf('\nfunction ', i + 10); return src.slice(i, j < 0 ? undefined : j); };
+function _t809Gate(GM0) {
+  const src = _t809Src('app-6-extra.js');
+  const GM = Object.assign({ restTimer: null, hiit: null, holding: null, abiertos: [0] }, GM0);
+  const work = { exercises: ['Prensa', 'Extensión', 'Curl'] };
+  const hojas = {}, textos = {}; let abierta = null, pararon = 0, repintos = 0;
+  const document = { getElementById: id => (id === 'm-cortar' || /^co-/.test(id)) ? (hojas[id] || (hojas[id] = { id, set textContent(v) { textos[id] = v; }, get textContent() { return textos[id]; }, classList: { add() {}, remove() {} } })) : null };
+  const env = { GM, document, _gmIsEmbedded: () => true, clearInterval: () => { pararon++; }, relWake: () => {}, _gmEndHoldUI: () => { GM.holding = null; }, _gmRemoveRestMini: () => {},
+    om: id => { abierta = id; }, cm: id => { if (abierta === id) abierta = null; }, _gmKeepAnchor: (a, fn) => fn(),
+    todayMoveEx: (ei, dir) => { const t = work.exercises[ei]; work.exercises[ei] = work.exercises[ei + dir]; work.exercises[ei + dir] = t; repintos++; } };
+  const n = Object.keys(env);
+  const fns = ['_gmLiveTimer', '_gmFmtSec', '_gmStopTimers', 'gmAntesDeCambiar', 'gmCortarSeguir', 'gmCortarIgual', 'gmMoveEx'].map(f => _t809Cuerpo(src, f)).join('\n');
+  const api = new Function(...n, fns + '\nreturn { gmMoveEx, gmCortarSeguir, gmCortarIgual, gmAntesDeCambiar };')(...n.map(k => env[k]));
+  return { api, GM, work, textos, get abierta() { return abierta; }, get repintos() { return repintos; } };
+}
+
+test('🔴 v809 · con el DESCANSO corriendo mover funciona al primer toque y sin preguntar', () => {
+  const t = _t809Gate({ restTimer: 7 });
+  t.api.gmMoveEx(0, 1);
+  assert.deepStrictEqual(t.work.exercises, ['Extensión', 'Prensa', 'Curl']);
+  assert.strictEqual(t.GM.restTimer, null, 'el descanso tiene que pararse');
+  assert.strictEqual(t.abierta, null, 'el descanso se para SIN hoja');
+  assert.strictEqual(t.repintos, 1);
+  // CONTROL: sin reloj vivo no hay nada que resolver y también mueve.
+  const s = _t809Gate({});
+  s.api.gmMoveEx(0, 1);
+  assert.deepStrictEqual(s.work.exercises, ['Extensión', 'Prensa', 'Curl']);
+});
+
+test('🔴 v809 · con un CARDIO vivo mover NO mueve nada y abre «Tu cardio sigue corriendo»', () => {
+  const t = _t809Gate({ restTimer: 9, holding: { ei: 0, si: 0, cardio: true }, restEndAt: Date.now() + 357000 });
+  t.api.gmMoveEx(0, 1);
+  assert.deepStrictEqual(t.work.exercises, ['Prensa', 'Extensión', 'Curl'], '🔴 movió con el cardio vivo');
+  assert.strictEqual(t.abierta, 'm-cortar');
+  assert.ok(t.GM.restTimer && t.GM.holding, 'cortó el cardio sin preguntar');
+  assert.strictEqual(t.textos['co-t'], 'Tu cardio sigue corriendo');
+  assert.match(t.textos['co-s'], /^Quedan 5:5\d\. Si cambias ahora, se detiene y esa serie no queda marcada\.$/);
+  assert.strictEqual(t.textos['co-seguir'], 'Seguir con el cardio');
+  // «Seguir»: todo igual, el cardio sigue corriendo y la hoja se cierra.
+  t.api.gmCortarSeguir();
+  assert.deepStrictEqual(t.work.exercises, ['Prensa', 'Extensión', 'Curl']);
+  assert.ok(t.GM.restTimer && t.GM.holding && t.GM.holding.cardio, '«Seguir» tocó el cardio');
+  assert.strictEqual(t.abierta, null);
+  // «Cambiar igual»: para los relojes y mueve.
+  const u = _t809Gate({ restTimer: 9, holding: { ei: 0, si: 0, cardio: true }, restEndAt: Date.now() + 357000 });
+  u.api.gmMoveEx(0, 1); u.api.gmCortarIgual();
+  assert.deepStrictEqual(u.work.exercises, ['Extensión', 'Prensa', 'Curl']);
+  assert.strictEqual(u.GM.restTimer, null); assert.strictEqual(u.GM.holding, null);
+  assert.strictEqual(u.abierta, null);
+});
+
+test('🔴 v809 · con un HIIT vivo también pregunta, dice la ronda y «Seguir» lo deja corriendo', () => {
+  const t = _t809Gate({ hiit: 5, hiitRonda: { n: 2, de: 5 } });
+  t.api.gmMoveEx(0, 1);
+  assert.deepStrictEqual(t.work.exercises, ['Prensa', 'Extensión', 'Curl']);
+  assert.strictEqual(t.abierta, 'm-cortar');
+  assert.strictEqual(t.textos['co-t'], 'Tu HIIT sigue corriendo');
+  assert.match(t.textos['co-s'], /Vas en la ronda 2 de 5\./);
+  assert.strictEqual(t.textos['co-seguir'], 'Seguir con el HIIT');
+  t.api.gmCortarSeguir();
+  assert.strictEqual(t.GM.hiit, 5, '«Seguir» paró el HIIT');
+  const u = _t809Gate({ hiit: 5 });
+  u.api.gmMoveEx(0, 1); u.api.gmCortarIgual();
+  assert.strictEqual(u.GM.hiit, null); assert.deepStrictEqual(u.work.exercises, ['Extensión', 'Prensa', 'Curl']);
+});
+
+test('🔴 v809 · los 4 botones de «Hoy» y el cambio de ejercicio pasan por la compuerta del reloj', () => {
+  const a4 = sinComentarios(_t809Src('app-4-entreno.js'));
+  const a6 = sinComentarios(_t809Src('app-6-extra.js'));
+  // Estático: cada uno cambia «Hoy» DENTRO de la compuerta.
+  for (const f of ['startRoutineNow', 'missMoveToday', 'missMute', '_qwRun', 'todaySubstitute']) {
+    const c = _t809Cuerpo(a4, f);
+    assert.match(c, /_antesDeCambiarHoy\(/, f + ' cambia «Hoy» sin pasar por la compuerta del reloj');
+  }
+  assert.match(_t809Cuerpo(a6, 'gmPickMood'), /gmAntesDeCambiar\(/);
+  assert.ok(!/function gmPararAntesDeCambiar/.test(a6), 'la compuerta vieja que cortaba en silencio sigue viva');
+  // Ejecutado: missMute con un CARDIO vivo no repinta y abre la hoja; sin reloj repinta (CONTROL).
+  const correr = (GM0) => {
+    const g = _t809Gate(GM0), cuenta = { pinta: 0, mute: 0 };
+    const env = { gmAntesDeCambiar: g.api.gmAntesDeCambiar, DB: { clients: [{ id: 'cA' }] }, CUR: { clientId: 'cA' }, _missMuteSet: () => { cuenta.mute++; }, renderClientToday: () => { cuenta.pinta++; } };
+    const n = Object.keys(env);
+    new Function(...n, _t809Cuerpo(a4, '_antesDeCambiarHoy') + '\n' + _t809Cuerpo(a4, 'missMute') + "\nmissMute('r1');")(...n.map(k => env[k]));
+    return { g, cuenta };
+  };
+  const vivo = correr({ restTimer: 9, holding: { ei: 0, si: 0, cardio: true }, restEndAt: Date.now() + 60000 });
+  assert.strictEqual(vivo.cuenta.pinta, 0, '🔴 missMute cambió «Hoy» con el cardio corriendo, sin preguntar');
+  assert.strictEqual(vivo.g.abierta, 'm-cortar');
+  vivo.g.api.gmCortarIgual();
+  assert.deepStrictEqual(vivo.cuenta, { pinta: 1, mute: 1 }, '«Cambiar igual» no terminó la acción');
+  const libre = correr({});
+  assert.deepStrictEqual(libre.cuenta, { pinta: 1, mute: 1 }, 'CONTROL: sin reloj tiene que hacerlo de una');
+  const desc = correr({ restTimer: 7 });
+  assert.deepStrictEqual(desc.cuenta, { pinta: 1, mute: 1 }, 'con el descanso corriendo tiene que hacerlo al primer toque');
+  assert.strictEqual(desc.g.abierta, null);
+  // La hoja existe en la página con sus dos botones.
+  const html = _t809Src('index.html');
+  assert.match(html, /id="m-cortar"/); assert.match(html, /gmCortarSeguir\(\)/); assert.match(html, /gmCortarIgual\(\)/);
 });
 
 // ══════════════════════════════════════════════════════
