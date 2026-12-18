@@ -6111,6 +6111,112 @@ function submuscleVolume(sessions, group, windowDays, now, getSubregions) {
     .sort((a, b) => b.sets - a.sets || a.label.localeCompare(b.label));
 }
 
+// ── v815 · SERIES POR MÚSCULO para medir VOLUMEN (decisión del dueño, 18-dic; informe «Volumen, intensidad y
+// crecimiento muscular»: lo que mejor predice el crecimiento son las series por músculo a la semana).
+// `MM_EX` dice qué músculos trabaja cada ejercicio para DIBUJARLOS (p = principal, s = secundario). Contado tal
+// cual INFLA: el Clean & Press sumaba completo a hombro, glúteo y pierna; el bird dog sumaba glúteo; a una
+// asesorada le salían 26 series de hombro con 6 directas. Regla de VOLUMEN (no de dibujo):
+//  · 1 al músculo principal = el grupo del ejercicio; «piernas» se parte por sus principales del mapa
+//    (cuádriceps / femoral / pantorrilla / aductores; si no trae ninguno, su primer principal contable);
+//  · ½ a los OTROS principales del mapa y a los secundarios que AYUDAN MOVIENDO (`_VOL_AYUDA`: tríceps y hombro
+//    en el pecho, tríceps en el hombro, bíceps y hombro posterior en la espalda, glúteo en sentadillas y femorales,
+//    femoral en los de glúteo);
+//  · abdomen, lumbares, antebrazo y aductores nunca suman de rebote; los ejercicios de abdomen dan solo abdomen;
+//    los saltos (`VOL_SOLO_PRINCIPAL`) solo su principal;
+//  · `VOL_AJUSTES` manda sobre todo: ejercicio por ejercicio, lo decide el dueño (lista revisada con él).
+// El ½ es una convención (Pelland 2026 la usó porque fue la que mejor ajustó), no una constante medida.
+// Zona, una para todos (decisión del dueño): <6 poco · 6 a <10 justo · 10 a 20 en la zona · >20 mucho.
+const VOL_MUSCULOS = ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'cuadriceps', 'femoral', 'gluteo', 'pantorrilla', 'core'];
+const VOL_LABEL = { pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps',
+  cuadriceps: 'Cuádriceps', femoral: 'Femoral', gluteo: 'Glúteos', pantorrilla: 'Pantorrilla', core: 'Abdomen' };
+const _VOL_SUB = {
+  'chest-upper': 'pecho', 'chest-lower': 'pecho',
+  'lats-upper': 'espalda', 'lats-mid': 'espalda', 'lats-lower': 'espalda', 'traps-upper': 'espalda', 'traps-mid': 'espalda', 'traps-lower': 'espalda',
+  'lower-back-erectors': 'lumbar', 'shoulder-front': 'hombros', 'shoulder-side': 'hombros', 'deltoid-rear': 'hombros',
+  'biceps': 'biceps', 'brachialis': 'biceps', 'brachioradialis': 'antebrazo', 'brachioradialis-back': 'antebrazo',
+  'forearm': 'antebrazo', 'forearm-flexors': 'antebrazo', 'forearm-extensors': 'antebrazo',
+  'triceps-long': 'triceps', 'triceps-lateral': 'triceps', 'quads': 'cuadriceps', 'hamstrings': 'femoral', 'adductors': 'aductores',
+  'calves-gastroc': 'pantorrilla', 'calves-soleus': 'pantorrilla', 'gluteus-maximus': 'gluteo', 'gluteus-medius': 'gluteo',
+  'abs-upper': 'core', 'abs-lower': 'core', 'obliques': 'core', 'hip-flexor': 'core',
+};
+const _VOL_GRUPO = { pecho: 'pecho', espalda: 'espalda', hombros: 'hombros', biceps: 'biceps', triceps: 'triceps', gluteo: 'gluteo', core: 'core' };
+const _VOL_PIERNA = ['cuadriceps', 'femoral', 'pantorrilla', 'aductores'];
+const _VOL_AYUDA = { pecho: ['triceps', 'hombros'], hombros: ['triceps'], espalda: ['biceps', 'hombros'],
+  cuadriceps: ['gluteo'], femoral: ['gluteo'], gluteo: ['femoral'] };   // la sentadilla casi no crece el femoral (Kubo 2019): no se le da ½
+const _VOL_NO_REBOTE = ['core', 'lumbar', 'antebrazo', 'aductores'];
+// Saltos: cuentan solo su músculo principal (sin el ½ de rebote).
+const VOL_SOLO_PRINCIPAL = ['e184', 'e185', 'e186', 'e187', 'e191', 'e200', 'e205'];
+// Ejercicio por ejercicio (lista revisada con el dueño). {} = no suma a ningún músculo.
+const VOL_AJUSTES = {
+  e69: { hombros: 0.5, cuadriceps: 0.5, gluteo: 0.5 }, // Clean & Press: ½ a cada uno. La carga la limita la cargada; con 1 al hombro,
+                                                        //   a una asesorada 10 de sus 26,5 series de hombro salían de aquí
+  e81: {}, e202: {},                                    // escaladores y burpee completo: acondicionamiento
+  e34: { femoral: 1, gluteo: 0.5 }, e50: { femoral: 1, gluteo: 0.5 }, e68: { femoral: 1, gluteo: 0.5 },   // pesos muertos y bisagras:
+  e116: { femoral: 1, gluteo: 0.5 }, e148: { femoral: 1, gluteo: 0.5 }, e308: { femoral: 1, gluteo: 0.5 }, //   en el catálogo son «espalda»,
+  e309: { femoral: 1, gluteo: 0.5 }, e311: { femoral: 1, gluteo: 0.5 },                                   //   pero mueven femoral y glúteo
+  e139: { biceps: 0.5 }, e140: {}, e209: {}, e210: {}, e211: {}, e213: {},   // antebrazo y agarre: no son bíceps
+  e157: { core: 1 },                                                     // toques de hombro en plancha: abdomen
+  e82: {}, e166: {}, e167: {}, e172: {}, e175: {}, e195: {},             // estiramientos, movilidad y lumbares
+};
+function volumenEstado(v) {
+  const n = Number(v) || 0;
+  return n < 6 ? 'poco' : n < 10 ? 'justo' : n <= 20 ? 'zona' : 'mucho';
+}
+// Cuánto suma UNA serie de `ex` a cada músculo → { musculo: 1 | 0.5 }. `mapa` = la entrada de MM_EX ({p, s}) o null.
+function volumenCredito(ex, mapa) {
+  const id = ex && ex.id;
+  if (id && Object.prototype.hasOwnProperty.call(VOL_AJUSTES, id)) return Object.assign({}, VOL_AJUSTES[id]);
+  const g = ex && ex.muscle;
+  const subs = arr => [...new Set((arr || []).map(x => _VOL_SUB[x]).filter(Boolean))];
+  const P = subs(mapa && mapa.p), S = subs(mapa && mapa.s);
+  let princ;
+  if (g === 'piernas') {
+    if (!mapa) return { cuadriceps: 0.5, femoral: 0.5 };   // pierna sin mapa (ejercicio propio): no se sabe cuál
+    princ = P.filter(m => _VOL_PIERNA.indexOf(m) >= 0);
+    if (!princ.length) princ = P.filter(m => VOL_MUSCULOS.indexOf(m) >= 0 && m !== 'core').slice(0, 1);
+  } else if (_VOL_GRUPO[g]) princ = [_VOL_GRUPO[g]];
+  else return {};
+  const out = {};
+  princ.forEach(m => { out[m] = 1; });
+  if (g === 'core' || VOL_SOLO_PRINCIPAL.indexOf(id) >= 0) return out;
+  const medio = m => { if (out[m] == null && _VOL_NO_REBOTE.indexOf(m) < 0) out[m] = 0.5; };
+  P.forEach(medio);
+  S.filter(m => princ.some(p => (_VOL_AYUDA[p] || []).indexOf(m) >= 0)).forEach(medio);
+  return out;
+}
+// Series por músculo, PROMEDIO POR SEMANA de las últimas 4 semanas (28 días hasta `now`). Quien lleva menos de
+// 4 semanas entrenando se divide por las semanas que lleva (mínimo 1): no se le castiga por ser nuevo.
+// Solo cuentan las series hechas (`done`). `getMapa(ex)` → entrada de MM_EX (la UI resuelve por id o nombre).
+// Devuelve { semanas, entrenos, series, porMusculo:[{musculo,label,series,estado}] } en el orden de VOL_MUSCULOS.
+function volumenSemanal(sessions, now, getMapa) {
+  const ref = now != null ? new Date(now).getTime() : Date.now();
+  const desde = ref - 28 * MS_DAY;
+  const tot = {}; VOL_MUSCULOS.forEach(m => { tot[m] = 0; });
+  let primera = Infinity, entrenos = 0, series = 0;
+  (sessions || []).forEach(s => {
+    const t = new Date(s && s.date).getTime();
+    if (isNaN(t) || t > ref) return;
+    let hubo = false;
+    ((s && s.exercises) || []).forEach(ex => {
+      const n = (((ex && ex.sets) || []).filter(st => st && st.done)).length;
+      if (!n) return;
+      if (t < primera) primera = t;
+      if (t < desde) return;
+      hubo = true; series += n;
+      const c = volumenCredito(ex, getMapa ? getMapa(ex) : null);
+      Object.keys(c).forEach(m => { if (m in tot) tot[m] += n * c[m]; });
+    });
+    if (hubo) entrenos++;
+  });
+  const dias = primera === Infinity ? 0 : (ref - Math.max(primera, desde)) / MS_DAY;
+  const semanas = Math.min(4, Math.max(1, Math.ceil(dias / 7)));
+  const porMusculo = VOL_MUSCULOS.map(m => {
+    const v = Math.round(tot[m] / semanas * 2) / 2;
+    return { musculo: m, label: VOL_LABEL[m], series: v, estado: volumenEstado(v) };
+  });
+  return { semanas, entrenos, series, porMusculo };
+}
+
 // ── Orden de rutinas por día de la semana (Lunes primero, Libre al final) ──
 // El día se guarda como nombre en español (con o sin tilde, defensivo). Cualquier
 // valor desconocido va al final. Empieza en LUNES (no domingo) porque así lo lee
@@ -16652,6 +16758,7 @@ if (typeof module !== 'undefined' && module.exports) {
     SUBMUSCLE_GROUP,
     SUBMUSCLE_LABEL,
     submuscleVolume,
+    VOL_MUSCULOS, VOL_LABEL, VOL_AJUSTES, VOL_SOLO_PRINCIPAL, volumenEstado, volumenCredito, volumenSemanal,
     errReportGate,
     cloudWriteSealed,
     repsOutlier,

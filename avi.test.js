@@ -32069,6 +32069,98 @@ test('🔴 v814 · tocar «hecho» con la casilla de reps vacía NO marca la ser
   assert.ok(/@media \(prefers-reduced-motion:no-preference\)\{\.gm-sinput\.gm-falta\{animation:gmFalta/.test(css), 'el temblor respeta «reducir movimiento»');
 });
 
+// ════════════════════════════════════════════════════════════════════════
+// 🔴 v815 · SERIES POR MÚSCULO (volumen) en la ficha del coach (decisión del dueño, 18-dic; informe «Volumen,
+// intensidad y crecimiento muscular»). El mapa MM_EX es para DIBUJAR: contado tal cual inflaba (Clean & Press completo
+// a hombro, glúteo y pierna; bird dog a glúteo; 26 series de hombro con 6 directas). Regla propia de VOLUMEN.
+// ════════════════════════════════════════════════════════════════════════
+test('🔴 v815 · volumenCredito: 1 al músculo que trabaja el ejercicio, ½ al que ayuda moviendo; abdomen, saltos y cardio sin rebote', () => {
+  const { MM_EX } = require('./exercise-muscles.js');
+  const ex = id => { const e = _LIB_REAL.find(x => x.id === id); assert.ok(e, 'no está ' + id); return e; };
+  const cr = id => core.volumenCredito(ex(id), MM_EX[id]);
+  assert.deepStrictEqual(cr('e1'), { pecho: 1, hombros: 0.5, triceps: 0.5 }, 'press de banca');
+  assert.deepStrictEqual(cr('e6'), { espalda: 1, biceps: 0.5, hombros: 0.5 }, 'jalón al pecho');
+  assert.deepStrictEqual(cr('e23'), { hombros: 1, triceps: 0.5 }, 'press militar');
+  assert.deepStrictEqual(cr('e13'), { cuadriceps: 1, gluteo: 0.5 }, '🔴 sentadilla: la pierna se parte; sin ½ a femoral (Kubo 2019)');
+  assert.deepStrictEqual(cr('e42'), { gluteo: 1, femoral: 0.5 }, 'hip thrust');
+  assert.deepStrictEqual(cr('e15'), { femoral: 1 }, 'curl femoral');
+  assert.deepStrictEqual(cr('e16'), { pantorrilla: 1 }, 'talones');
+  assert.deepStrictEqual(cr('e134'), { core: 1 }, '🔴 bird dog: abdomen, NO suma glúteo');
+  // Los de abdomen dan SOLO abdomen aunque su mapa traiga otro principal (sin esa regla: plancha a flexión ½ hombro,
+  // sprawl ½ cuádriceps, oruga ½ femoral, caminata del oso ½ hombro, círculos de cadera ½ glúteo).
+  for (const id of ['e201', 'e203', 'e176', 'e194', 'e170']) assert.deepStrictEqual(cr(id), { core: 1 }, '🔴 ' + id + ' (abdomen) sumó de rebote a otro músculo');
+  assert.deepStrictEqual(cr('e184'), { cuadriceps: 1 }, '🔴 sentadilla con salto: solo su principal');
+  assert.deepStrictEqual(cr('e69'), { hombros: 0.5, cuadriceps: 0.5, gluteo: 0.5 }, '🔴 Clean & Press: ½ a cada uno (con 1 al hombro inflaba el hombro)');
+  assert.deepStrictEqual(cr('e34'), { femoral: 1, gluteo: 0.5 }, 'peso muerto: femoral y glúteo, aunque el catálogo diga espalda');
+  assert.deepStrictEqual(cr('e74'), {}, 'el HIIT no suma a ningún músculo');
+  assert.deepStrictEqual(cr('e81'), {}, 'escaladores: acondicionamiento');
+  // CONTROL: el mapa crudo SÍ le daba al bird dog glúteo y al Clean & Press hombro + glúteo + cuádriceps completos.
+  assert.ok((MM_EX.e134.s || []).some(x => /gluteus/.test(x)), 'CONTROL: el mapa de dibujo pone glúteo en el bird dog');
+  // Ejercicio propio sin mapa: en pierna no se sabe cuál → ½ y ½; en el resto, su grupo.
+  assert.deepStrictEqual(core.volumenCredito({ id: 'cx9', muscle: 'piernas' }, null), { cuadriceps: 0.5, femoral: 0.5 });
+  assert.deepStrictEqual(core.volumenCredito({ id: 'cx8', muscle: 'pecho' }, null), { pecho: 1 });
+  // Catálogo ENTERO: solo pesos 1 y ½; todo ejercicio de fuerza tiene un principal (salvo los ajustes {}); nadie suma ½ a abdomen.
+  const raros = [];
+  for (const e of _LIB_REAL) {
+    const r = core.volumenCredito(e, MM_EX[e.id]); const v = Object.values(r);
+    if (v.some(x => x !== 1 && x !== 0.5)) raros.push(e.id + ' peso raro');
+    if (['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'gluteo', 'core', 'piernas'].includes(e.muscle) && !(e.id in core.VOL_AJUSTES) && !v.includes(1) && !(e.muscle === 'piernas' && r.aductores === undefined && !MM_EX[e.id])) raros.push(e.id + ' sin principal ' + JSON.stringify(r));
+    if (r.core === 0.5) raros.push(e.id + ' ½ a abdomen');
+    if (Object.keys(r).some(m => !core.VOL_MUSCULOS.includes(m) && m !== 'aductores')) raros.push(e.id + ' músculo fuera de la lista');
+  }
+  assert.deepStrictEqual(raros, [], raros.join(' | '));
+  // Todo ajuste y todo salto apunta a un ejercicio que existe.
+  [...Object.keys(core.VOL_AJUSTES), ...core.VOL_SOLO_PRINCIPAL].forEach(id => assert.ok(_LIB_REAL.some(e => e.id === id), 'ajuste huérfano ' + id));
+});
+
+test('🔴 v815 · volumenSemanal: promedio por semana de 4 semanas (o de las que lleva), solo series hechas, y la zona 6/10/20', () => {
+  const MSD = 864e5, now = Date.parse('2026-12-15T12:00:00Z');
+  const ses = (diasAtras, ejercicios) => ({ date: new Date(now - diasAtras * MSD).toISOString(), exercises: ejercicios });
+  const banca = (hechas, total) => ({ id: 'e1', muscle: 'pecho', sets: Array.from({ length: total || hechas }, (_, i) => ({ done: i < hechas })) });
+  const mapa = ex => require('./exercise-muscles.js').MM_EX[ex.id] || null;
+  const v = (sesiones) => core.volumenSemanal(sesiones, now, mapa);
+  const fila = (r, m) => r.porMusculo.find(x => x.musculo === m);
+  // 8 sesiones en 4 semanas, 4 series de banca cada una → 32 series de pecho / 4 = 8 por semana; tríceps 16/4 = 4.
+  const ocho = Array.from({ length: 8 }, (_, i) => ses(1 + i * 3, [banca(4)]));
+  ocho.push(ses(40, [banca(4)]));   // vieja: ya entrenaba antes → divide por 4
+  let r = v(ocho);
+  assert.strictEqual(r.semanas, 4); assert.strictEqual(r.entrenos, 8);
+  assert.deepStrictEqual([fila(r, 'pecho').series, fila(r, 'triceps').series, fila(r, 'hombros').series], [8, 4, 4]);
+  assert.strictEqual(fila(r, 'pecho').estado, 'justo'); assert.strictEqual(fila(r, 'triceps').estado, 'poco');
+  // Solo las series HECHAS: 2 de 4 marcadas → la mitad.
+  r = v(Array.from({ length: 8 }, (_, i) => ses(1 + i * 3, [banca(2, 4)])).concat([ses(40, [banca(1)])]));
+  assert.strictEqual(fila(r, 'pecho').series, 4, '🔴 contó series sin marcar');
+  // Nueva (empezó hace 10 días): divide por 2 semanas, no por 4.
+  r = v([ses(10, [banca(6)]), ses(3, [banca(6)])]);
+  assert.strictEqual(r.semanas, 2, '🔴 a la persona nueva se le divide por 4 semanas que no ha entrenado');
+  assert.strictEqual(fila(r, 'pecho').series, 6);
+  // Una sola sesión de hoy: 1 semana.
+  assert.strictEqual(v([ses(0.1, [banca(3)])]).semanas, 1);
+  // Sin sesiones en la ventana: entrenos 0 (la tarjeta no sale).
+  r = v([ses(40, [banca(4)])]); assert.strictEqual(r.entrenos, 0); assert.ok(r.porMusculo.every(x => x.series === 0));
+  // Redondeo a ½ y orden fijo de los 10 músculos.
+  assert.deepStrictEqual(core.volumenSemanal([], now, mapa).porMusculo.map(x => x.musculo), core.VOL_MUSCULOS);
+  // Zona: <6 poco · 6 a <10 justo · 10 a 20 en la zona · >20 mucho.
+  assert.deepStrictEqual([0, 5.5, 6, 9.5, 10, 20, 20.5, 40].map(core.volumenEstado), ['poco', 'poco', 'justo', 'justo', 'zona', 'zona', 'mucho', 'mucho']);
+});
+
+test('🔴 v815 · la tarjeta «Series por músculo» sale en la ficha del coach (pestaña Entreno) y en ningún lado del asesorado', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+  const a3 = sinComentarios(_t809Src('app-3-coach.js'));
+  const ent = html.slice(html.indexOf('<section class="dt-sec" data-dt="entreno"'), html.indexOf('</section>', html.indexOf('<section class="dt-sec" data-dt="entreno"')));
+  assert.ok(/<div id="d-volmus" style="display:none;margin-bottom:16px"><\/div>/.test(ent), '🔴 el lugar de la tarjeta no está en la pestaña Entreno');
+  assert.match(a3, /renderCoachClientHistory\(id\);renderCoachVolumen\(id\);/, '🔴 la ficha no pinta la tarjeta');
+  const f = _t809Cuerpo(a3, 'renderCoachVolumen');
+  assert.ok(/volumenSemanal\(sessions,Date\.now\(\),_volMapaDe\(\)\)/.test(f), 'usa la regla pura');
+  assert.ok(/if\(!v\.entrenos\)\{ el\.style\.display='none';/.test(f), 'sin entrenos no sale');
+  assert.ok(/esc\(m\.label\)/.test(f) && /esc\(bajos\.join/.test(f), 'los textos pasan por esc()');
+  // El asesorado no la ve: ningún módulo del asesorado la llama.
+  for (const arch of ['app-4-entreno.js', 'app-5-salud.js', 'app-6-extra.js']) assert.ok(!/renderCoachVolumen|d-volmus/.test(_t809Src(arch)), arch + ' pinta la tarjeta del coach');
+  // Letra grande: la barra baja a su propia línea (medido a 360 px con xl: sin desbordes).
+  const css = require('fs').readFileSync(require('path').join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/html\[data-fs="lg"\] \.vm-row,html\[data-fs="xl"\] \.vm-row\{grid-template-columns:1fr auto auto;grid-template-areas:"mn num chip" "bar bar bar"/.test(css), '🔴 con letra grande la fila se corta');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

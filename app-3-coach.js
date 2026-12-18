@@ -2469,7 +2469,7 @@ async function openDetail(id,_silent){
   renderCoachFoodLogCard(c);
   renderCoachPRsCard(c);
   renderStoryCard(c);
-  renderDetailRoutines(c);renderDetailMsgs(id);renderCoachClientHistory(id);renderCoachExProgress(id);renderNutritionCoach(id);renderMedidasCoach(id);renderPhotosCoach(id);
+  renderDetailRoutines(c);renderDetailMsgs(id);renderCoachClientHistory(id);renderCoachVolumen(id);renderCoachExProgress(id);renderNutritionCoach(id);renderMedidasCoach(id);renderPhotosCoach(id);
   renderDetailMembership(id);
   renderDetailSummary(c);   // v707 · va al final: lee lo que las tarjetas de arriba decidieron mostrar
   gp('p-detail',null,'Detalle',_silent);document.querySelectorAll('.sbi').forEach(s=>s.classList.remove('on'));document.getElementById('sbi-clients').classList.add('on');
@@ -3875,6 +3875,45 @@ function renderCoachPRsCard(c){
       <div style="font-size:12px;color:var(--t2);line-height:1.55;margin-bottom:4px">De aquí sale el peso que la app le sugiere. Si una marca quedó mal anotada, corrígela y la sugerencia se corrige con ella.</div>
       ${visibles.map(fila).join('')}
       ${toggle}
+    </div></div>`;
+}
+
+// v815 · «SERIES POR MÚSCULO» en la ficha (pestaña Entreno). SOLO el coach (decisión del dueño, 18-dic): promedio por
+// semana de las últimas 4 semanas con la regla de VOLUMEN de `volumenCredito` (1 al músculo que trabaja el ejercicio,
+// ½ al que ayuda moviendo) y la zona de `volumenEstado` (<6 poco · 6-10 justo · 10-20 en la zona · >20 mucho).
+// Sin entrenos en esas 4 semanas la tarjeta no sale (el historial de abajo ya lo dice).
+function _volMapaDe(){
+  const porNombre={};
+  return ex=>{
+    if(typeof MM_EX==='undefined'||!ex) return null;
+    if(ex.id&&MM_EX[ex.id]) return MM_EX[ex.id];
+    const nm=(typeof _normExName==='function')?_normExName(ex.name):String(ex.name||'').trim().toLowerCase();
+    if(!nm) return null;
+    if(!(nm in porNombre)){ const hit=(DB.exercises||[]).find(e=>e&&e.id&&MM_EX[e.id]&&((typeof _normExName==='function')?_normExName(e.name):String(e.name||'').trim().toLowerCase())===nm); porNombre[nm]=hit?MM_EX[hit.id]:null; }
+    return porNombre[nm];
+  };
+}
+function renderCoachVolumen(clientId){
+  const el=document.getElementById('d-volmus'); if(!el) return;
+  const sessions=(DB.history&&DB.history[clientId])||[];
+  const v=volumenSemanal(sessions,Date.now(),_volMapaDe());
+  if(!v.entrenos){ el.style.display='none'; el.innerHTML=''; return; }
+  const MAX=32, pct=n=>Math.min(n,MAX)/MAX*100, num=n=>String(n).replace('.',',');
+  const CHIP={poco:'Poco',justo:'Justo',zona:'En la zona',mucho:'Mucho'};
+  const filas=v.porMusculo.map(m=>`<div class="vm-row"><div class="vm-mn">${esc(m.label)}</div>`+
+    `<div class="vm-bar" aria-hidden="true"><div class="vm-band" style="left:${pct(10)}%;width:${pct(20)-pct(10)}%"></div><div class="vm-min" style="left:${pct(6)}%"></div>`+
+    `<div class="vm-fill ${m.estado}" style="width:${m.series?Math.max(pct(m.series),1.5):0}%"></div></div>`+
+    `<div class="vm-num">${num(m.series)}</div><div class="vm-chip ${m.estado}">${CHIP[m.estado]}</div></div>`).join('');
+  const bajos=v.porMusculo.filter(m=>m.estado==='poco').map(m=>m.label.toLowerCase());
+  const ico=(n,f)=>typeof aviIcon==='function'?aviIcon(n,14):f;
+  el.style.display='';
+  el.innerHTML=`<div style="font-size:14px;font-weight:700;margin-bottom:9px">${ico('dumbbell','💪')} Series por músculo</div>
+    <div class="card vm-card"><div class="cb">
+      <div class="vm-sub">Promedio por semana · ${v.semanas===1?'última semana':'últimas '+v.semanas+' semanas'} · ${v.entrenos} ${v.entrenos===1?'entreno':'entrenos'}</div>
+      <div class="vm-leg"><span><i class="vm-lb"></i>zona que más rinde: 10 a 20</span><span><i class="vm-lm"></i>mínimo: 6</span></div>
+      ${filas}
+      ${bajos.length?`<div class="vm-aviso">${ico('alert','⚠️')} Por debajo de 6 series: <b>${esc(bajos.join(', '))}</b></div>`:''}
+      <div class="vm-pie">Cuenta 1 el músculo que trabaja el ejercicio y ½ el que ayuda (el tríceps en el press de pecho). Abdomen, cardio y saltos no suman de rebote.</div>
     </div></div>`;
 }
 // Cuántos récords se ven al abrir la ficha, y de quién está desplegada la lista. En memoria y por

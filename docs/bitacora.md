@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 📊 2026-12-18 — v815: «Series por músculo» en la ficha del coach
+- Pedido del dueño tras el informe de volumen. Regla propia de volumen (`volumenCredito`/`volumenSemanal`/`volumenEstado`): el mapa `MM_EX` es de dibujo y contado tal cual inflaba. Zona única 6 / 10-20.
+- Probado: suite rápida 1821/1835 (+3), 4 sabotajes cazados, capturas 360 px claro/oscuro/lg/xl. Pendiente: que el dueño revise la lista de ejercicios dudosos (`VOL_AJUSTES`) antes de publicar.
+
 ## 🔒 2026-12-18 — v814: la casilla de reps nace en blanco; sin el número la serie no se marca
 - Decisión del dueño (18-dic) tras ver que la gente marcaba con el número que traía la casilla. Se fue `gmRepsDefault`; `_gmPideReps` + `repsFaltan` cortan el ✓ y el botón grande sin reps escritas. Kilos sin tocar (v772).
 - Probado: suite rápida 1818/1832 (+1), 3 sabotajes cazados, `_guiado-suite` TODO OK con S8f nuevo. Medir en 2 semanas: % de ejercicios con todas las series iguales (hoy 81 %).
