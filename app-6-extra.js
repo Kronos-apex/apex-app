@@ -312,8 +312,8 @@ function gmAntesDeCambiar(accion){
     const left=GM.restPaused?(GM.restFrozen||0):Math.max(0,Math.round(((GM.restEndAt||Date.now())-Date.now())/1000));
     set('co-s','Quedan '+(left>=60?_gmFmtSec(left):left+' s')+'. Si cambias ahora, se detiene y esa serie no queda marcada.');
   } else {
-    const r=GM.hiitRonda;
-    set('co-s',(r?'Vas en la ronda '+r.n+' de '+r.de+'. ':'')+'Si cambias ahora, se detiene y las rondas que faltan no quedan marcadas.');
+    const r=GM.hiitRun;
+    set('co-s',(r?'Vas en la ronda '+Math.min(r.round+1,r.rounds)+' de '+r.rounds+'. ':'')+'Si cambias ahora, se detiene y las rondas que faltan no quedan marcadas.');
   }
   set('co-seguir',cardio?'Seguir con el cardio':'Seguir con el HIIT');
   om('m-cortar');
@@ -1574,62 +1574,70 @@ function gmHoldYa(){
 // Tarjeta de intervalos HIIT dentro del modo guiado (trabajo/descanso × rondas).
 // IDs propios `gm-hiit-*` para NO chocar con la tarjeta HIIT del flujo clásico que
 // vive detrás del overlay (ambas con el mismo ei → getElementById tomaba la oculta).
+// 🔴 v810 · EL HIIT VIVE EN `GM.hiitRun`, NO EN LA TARJETA. Auditoría R25 (A1, H2): con el HIIT corriendo, cualquier
+// `gmRender` (abrir otro ejercicio, «Me duele», calentamiento, barra, RIR, plegar) recreaba la tarjeta en «Listo para
+// empezar · ▶ Iniciar HIIT» y el reloj seguía pintando en los nodos VIEJOS; tocar «Iniciar» borraba las rondas hechas.
+// Ahora la fase, la ronda y el fin de fase viven en `GM.hiitRun` (válido solo mientras `GM.hiit` corre), la tarjeta se
+// pinta DESDE ahí y el tick busca los nodos por id cada vez. «Iniciar» no existe mientras corre.
 function gmRenderHiit(setsEl, ei, ex, sets){
   const cfg=hiitCfg(ex);
   const done=Array.from({length:sets},(_,si)=>isDone(GM.routine.id,ei,si)).filter(Boolean).length;
+  const run=(GM.hiit&&GM.hiitRun&&GM.hiitRun.ei===ei)?GM.hiitRun:null;
+  const left=run?Math.max(0,Math.round((run.phaseEnd-Date.now())/1000)):0;
   const card=document.createElement('div');
   card.style.cssText='padding:16px;text-align:center;background:var(--bg);border-radius:12px';
   card.innerHTML=`
     <div style="font-size:12px;color:var(--t2);margin-bottom:10px;font-family:'JetBrains Mono',monospace">${cfg.work}s 🔥 · ${cfg.rest}s 😌 · ${sets} rondas</div>
-    <div id="gm-hiit-disp-${ei}" style="font-size:46px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1">${done>=sets?'✓':cfg.work}</div>
-    <div id="gm-hiit-phase-${ei}" style="font-size:14px;font-weight:700;margin:4px 0;color:var(--t3)">${done>=sets?'¡Completado!':'Listo para empezar'}</div>
-    <div id="gm-hiit-rounds-${ei}" style="font-size:12px;color:var(--t2);margin-bottom:12px">Ronda ${Math.min(done+1,sets)} de ${sets}</div>
-    <button class="btn bp" id="gm-hiit-btn-${ei}" style="width:100%">${done>=sets?'▶ Reiniciar':'▶ Iniciar HIIT'}</button>`;
+    <div id="gm-hiit-disp-${ei}" style="font-size:46px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1">${run?String(left).padStart(2,'0'):(done>=sets?'✓':cfg.work)}</div>
+    <div id="gm-hiit-phase-${ei}" style="font-size:14px;font-weight:700;margin:4px 0;color:${run?(run.phase==='work'?'var(--rdt)':'var(--gt)'):'var(--t3)'}">${run?(run.phase==='work'?'🔥 TRABAJO':'😌 DESCANSO'):(done>=sets?'¡Completado!':'Listo para empezar')}</div>
+    <div id="gm-hiit-rounds-${ei}" style="font-size:12px;color:var(--t2);margin-bottom:12px">Ronda ${run?Math.min(run.round+1,run.rounds):Math.min(done+1,sets)} de ${run?run.rounds:sets}</div>
+    <button class="btn bp" id="gm-hiit-btn-${ei}" style="width:100%">${run?'⏹ Detener':(done>=sets?'▶ Reiniciar':'▶ Iniciar HIIT')}</button>`;
   setsEl.appendChild(card);
-  card.querySelector(`#gm-hiit-btn-${ei}`).onclick=()=>gmStartHiit(ei,sets,cfg.work,cfg.rest);
+  card.querySelector(`#gm-hiit-btn-${ei}`).onclick=run?(()=>gmStopHiit()):(()=>gmStartHiit(ei,sets,cfg.work,cfg.rest));
+}
+// Pinta el HIIT en curso DESDE `GM.hiitRun`, buscando los nodos por id cada vez (la tarjeta puede haberse recreado).
+function _gmHiitPintar(){
+  const r=GM.hiitRun; if(!r) return;
+  const disp=document.getElementById(`gm-hiit-disp-${r.ei}`), phaseEl=document.getElementById(`gm-hiit-phase-${r.ei}`);
+  const roundsEl=document.getElementById(`gm-hiit-rounds-${r.ei}`), btn=document.getElementById(`gm-hiit-btn-${r.ei}`);
+  if(disp) disp.textContent=String(r.left).padStart(2,'0');
+  if(phaseEl){ phaseEl.textContent=r.phase==='work'?'🔥 TRABAJO':'😌 DESCANSO'; phaseEl.style.color=r.phase==='work'?'var(--rdt)':'var(--gt)'; }
+  if(roundsEl) roundsEl.textContent=`Ronda ${Math.min(r.round+1,r.rounds)} de ${r.rounds}`;
+  if(btn){ btn.textContent='⏹ Detener'; btn.onclick=()=>gmStopHiit(); }
 }
 function gmStartHiit(ei, rounds, work, rest){
+  if(GM.hiit&&GM.hiitRun&&GM.hiitRun.ei===ei) return;   // v810: corriendo, «Iniciar» no reinicia ni borra las rondas
   if(GM.hiit){ clearInterval(GM.hiit); GM.hiit=null; }
   for(let s=0;s<rounds;s++) setDone(GM.routine.id,ei,s,false);
   reqWake();
-  const disp=document.getElementById(`gm-hiit-disp-${ei}`);
-  const phaseEl=document.getElementById(`gm-hiit-phase-${ei}`);
-  const roundsEl=document.getElementById(`gm-hiit-rounds-${ei}`);
-  const btn=document.getElementById(`gm-hiit-btn-${ei}`);
-  if(!disp) return;
-  if(btn){ btn.textContent='⏹ Detener'; btn.onclick=()=>gmStopHiit(); }
-  let round=0, phase='work', left=work;
-  let phaseEnd=Date.now()+work*1000; // fin de la fase actual por timestamp (robusto a iOS bloqueado)
-  const paint=()=>{
-    disp.textContent=String(left).padStart(2,'0');
-    phaseEl.textContent=phase==='work'?'🔥 TRABAJO':'😌 DESCANSO';
-    phaseEl.style.color=phase==='work'?'var(--rdt)':'var(--gt)';
-    roundsEl.textContent=`Ronda ${Math.min(round+1,rounds)} de ${rounds}`;
-    GM.hiitRonda={n:Math.min(round+1,rounds),de:rounds};   // v809: la hoja «Tu HIIT sigue corriendo» dice en cuál va
-  };
-  paint(); playRestTick();
+  if(!document.getElementById(`gm-hiit-disp-${ei}`)) return;
+  // fin de la fase actual por timestamp (robusto a iOS bloqueado)
+  GM.hiitRun={ei,rounds,work,rest,round:0,phase:'work',left:work,phaseEnd:Date.now()+work*1000};
+  _gmHiitPintar(); playRestTick();
   gmUpdateProgress(); updateClientProgress(GM.routine);
   GM.hiit=setInterval(()=>{
-    left=Math.max(0,Math.round((phaseEnd-Date.now())/1000));
-    if(left>0&&left<=3) playRestTick();
-    if(left<=0){
-      if(phase==='work'){
-        setDone(GM.routine.id,ei,round,true); round++;
+    const r=GM.hiitRun; if(!r) return;
+    r.left=Math.max(0,Math.round((r.phaseEnd-Date.now())/1000));
+    if(r.left>0&&r.left<=3) playRestTick();
+    if(r.left<=0){
+      if(r.phase==='work'){
+        setDone(GM.routine.id,ei,r.round,true); r.round++;
         gmUpdateProgress(); updateClientProgress(GM.routine);
-        if(round>=rounds){
-          disp.textContent='✓'; phaseEl.textContent='¡Completado!'; phaseEl.style.color='var(--gt)';
-          roundsEl.textContent=`${rounds}/${rounds} rondas`;
-          clearInterval(GM.hiit); GM.hiit=null; relWake(); playRestEndBeep();
+        if(r.round>=rounds){
+          const d=document.getElementById(`gm-hiit-disp-${ei}`), p=document.getElementById(`gm-hiit-phase-${ei}`), q=document.getElementById(`gm-hiit-rounds-${ei}`);
+          if(d) d.textContent='✓'; if(p){ p.textContent='¡Completado!'; p.style.color='var(--gt)'; } if(q) q.textContent=`${rounds}/${rounds} rondas`;
+          clearInterval(GM.hiit); GM.hiit=null; GM.hiitRun=null; relWake(); playRestEndBeep();
           gmAfterHiit(ei); return;
         }
-        phase='rest'; left=rest; phaseEnd=Date.now()+rest*1000; playRestEndBeep();
-      } else { phase='work'; left=work; phaseEnd=Date.now()+work*1000; playRestEndBeep(); }
+        r.phase='rest'; r.left=rest; r.phaseEnd=Date.now()+rest*1000; playRestEndBeep();
+      } else { r.phase='work'; r.left=work; r.phaseEnd=Date.now()+work*1000; playRestEndBeep(); }
     }
-    paint();
+    _gmHiitPintar();
   },1000);
 }
 function gmStopHiit(){
   if(GM.hiit){ clearInterval(GM.hiit); GM.hiit=null; }
+  GM.hiitRun=null;
   relWake();
   gmRender(); // vuelve la tarjeta al estado actual
 }
@@ -1656,6 +1664,18 @@ function gmRenderCardio(setsEl, ei, ex, sets){
   const g=f=>getLog(rid,ei,0,f);
   const card=document.createElement('div');
   card.style.cssText='padding:16px;text-align:center;background:var(--bg);border-radius:12px';
+  // 🔴 v810 · con ESTE cardio corriendo (minimizado), la tarjeta lo dice y su botón vuelve a abrir la pantalla del
+  // cardio; antes seguía con «▶ Empezar» y tocarlo lo REINICIABA (14:56 → 19:59; auditoría R25, H4).
+  if(GM.holding&&GM.holding.cardio&&GM.holding.ei===ei&&GM.restTimer){
+    const left=GM.restPaused?(GM.restFrozen||0):Math.max(0,Math.round(((GM.restEndAt||Date.now())-Date.now())/1000));
+    card.innerHTML=`
+    <div style="font-size:12px;color:var(--t2);margin-bottom:6px">🚴 Tu cardio está en marcha</div>
+    <div id="gm-cardio-left-${ei}" style="font-size:40px;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1">${_gmFmtSec(left)}</div>
+    <div style="font-size:12px;color:var(--t2);margin:4px 0 12px">te avisamos al llegar a 0</div>
+    <button class="btn bp" id="gm-cardio-btn-${ei}" style="width:100%" onclick="gmExpandRest()">Ver el cardio</button>`;
+    setsEl.appendChild(card);
+    return;
+  }
   card.innerHTML=`
     <div style="display:flex;gap:10px;justify-content:center;margin-bottom:12px">
       <div style="flex:1;max-width:110px"><input id="gm-cardio-min-${ei}" class="gm-sinput" type="number" min="1" inputmode="numeric" placeholder="min" value="${g('min')||ex.reps||20}" ${done>=sets?'readonly':''} oninput="setLog('${rid}',${ei},0,'min',this.value)"><div class="gm-sinput-label">MINUTOS</div></div>
@@ -1716,6 +1736,7 @@ function gmCardioTimer(ei, mins, sets){
     _gmSetSec(secEl,left);
     arc.style.strokeDashoffset=C*((GM.restTotal-left)/GM.restTotal);
     const _ms=document.getElementById('gm-rest-mini-sec'); if(_ms)_ms.textContent=_gmFmtSec(left);
+    const _cl=document.getElementById(`gm-cardio-left-${ei}`); if(_cl)_cl.textContent=_gmFmtSec(left);   // v810: la tarjeta del cardio minimizado
     if(left>0&&left<=5) playRestTick();
     if(left<=0){
       clearInterval(GM.restTimer); GM.restTimer=null;
@@ -2032,8 +2053,10 @@ function gmSkipRest(){
   _ov.classList.remove('gm-rest-paused');
   _ov.classList.add('hidden');
   if(GM.holding){ // cancelar el crono isométrico: NO marca la serie ni lanza "siguiente"
+    const _cei=GM.holding.cardio?GM.holding.ei:null;
     _gmEndHoldUI();   // el candado ya lo solto la salida comun de arriba
     toast('⏹ Cronómetro cancelado — la serie no se marcó');
+    if(_cei!=null) _gmKeepAnchor('gm-ex-'+_cei,gmRender);   // v810: la tarjeta del cardio vuelve a «▶ Empezar»
     return;
   }
   const next=GM.steps[GM.currentStep];

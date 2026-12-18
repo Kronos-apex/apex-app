@@ -255,6 +255,10 @@ try {
   const masDespues = `(()=>{const b=[...document.querySelectorAll('#gm-ex-0 .gm-acc-btn')].find(x=>/gmEjMas\\(0\\)/.test(x.getAttribute('onclick')||''));if(!b)return 'sin «Más»';b.click();const o=[...document.querySelectorAll('#em-list .oc-op')].find(x=>/despues/.test(x.getAttribute('onclick')||''));if(!o)return 'sin «Hacerlo después»';o.click();return 'ok';})()`;
   const c0 = JSON.parse(await ev(ordenC));
   check('S7c v809: el cardio corre antes de mover (CONTROL del montaje)', c0.cardio && c0.timer && !c0.hoja, JSON.stringify(c0));
+  // v810 (H4): repintar el guiado con el cardio minimizado NO deja «▶ Empezar»: la tarjeta dice que va corriendo.
+  await ev(`gmRender()`); await sleep(300);
+  s = JSON.parse(await ev(`JSON.stringify({txt:(document.getElementById('gm-ex-0')||{}).textContent||'',empezar:!!document.getElementById('gm-cardio-btn-0')&&/Empezar/.test(document.getElementById('gm-cardio-btn-0').textContent),timer:!!GM.restTimer})`));
+  check('S7c v810: con el cardio minimizado la tarjeta dice «Tu cardio está en marcha» y NO «Empezar»', /Tu cardio está en marcha/.test(s.txt) && !s.empezar && s.timer, JSON.stringify(s).slice(0, 200));
   check('S7c v809: toque en «Más» → «Hacerlo después» con el cardio vivo', (await ev(masDespues)) === 'ok');
   await sleep(500);
   s = JSON.parse(await ev(ordenC));
@@ -290,6 +294,20 @@ try {
   await sleep(2500);
   s = JSON.parse(await ev(`JSON.stringify({hiitStillNull:!GM.hiit})`));
   check('S8 P3: pasados 2.5s el intervalo viejo no revivió ni marcó rondas fantasma', s.hiitStillNull, JSON.stringify(s));
+  await clean();
+
+  // ── S8b: v810 (H2) · con el HIIT corriendo, repintar el guiado no lo deja huérfano ni borra las rondas ──
+  log('\n=== S8b: HIIT corriendo + repintar el guiado (v810) ===');
+  await setR('HIIT Repintar Test', `({lib,byTrack})=>{const h=lib('e189');h.sets=3;h.hiit={work:2,rest:1};const p=lib('e17');p.sets=2;return [h,p];}`);
+  await sleep(600);
+  await ev(`document.getElementById('gm-hiit-btn-0').click()`);
+  await sleep(2400);   // 1.ª ronda hecha (trabajo 2 s) y ya en descanso
+  const antesH = JSON.parse(await ev(`JSON.stringify({hechas:[0,1,2].filter(i=>isDone(GM.routine.id,0,i)).length,vivo:!!GM.hiit})`));
+  await ev(`(()=>{gmAbrirEj(1);})()`); await sleep(500);
+  s = JSON.parse(await ev(`JSON.stringify({btn:(document.getElementById('gm-hiit-btn-0')||{}).textContent,fase:(document.getElementById('gm-hiit-phase-0')||{}).textContent,hechas:[0,1,2].filter(i=>isDone(GM.routine.id,0,i)).length,vivo:!!GM.hiit})`));
+  check('S8b v810: tras repintar, la tarjeta sigue «Detener» (no «Iniciar HIIT») y el reloj vivo', /Detener/.test(s.btn) && !/Listo para empezar/.test(s.fase) && s.vivo, JSON.stringify(s));
+  check('S8b v810: las rondas hechas siguen hechas', s.hechas >= antesH.hechas && antesH.hechas >= 1, JSON.stringify({ antesH, s }));
+  await ev(`gmStopHiit()`); await sleep(300);   // no dejar el HIIT vivo: frenaría el repintado de las secciones que siguen
   await clean();
 
   // ── S9: P4 · lastre (peso añadido) para peso corporal ──

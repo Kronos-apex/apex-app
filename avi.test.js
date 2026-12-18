@@ -31694,7 +31694,7 @@ test('🔴 v809 · con un CARDIO vivo mover NO mueve nada y abre «Tu cardio sig
 });
 
 test('🔴 v809 · con un HIIT vivo también pregunta, dice la ronda y «Seguir» lo deja corriendo', () => {
-  const t = _t809Gate({ hiit: 5, hiitRonda: { n: 2, de: 5 } });
+  const t = _t809Gate({ hiit: 5, hiitRun: { ei: 0, rounds: 5, round: 1 } });
   t.api.gmMoveEx(0, 1);
   assert.deepStrictEqual(t.work.exercises, ['Prensa', 'Extensión', 'Curl']);
   assert.strictEqual(t.abierta, 'm-cortar');
@@ -31739,6 +31739,92 @@ test('🔴 v809 · los 4 botones de «Hoy» y el cambio de ejercicio pasan por l
   // La hoja existe en la página con sus dos botones.
   const html = _t809Src('index.html');
   assert.match(html, /id="m-cortar"/); assert.match(html, /gmCortarSeguir\(\)/); assert.match(html, /gmCortarIgual\(\)/);
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v810 · EL HIIT Y EL CARDIO NO SE REINICIAN SOLOS (auditoría R25, A1 H2 y H4: la tarjeta repintada no sabe que su reloj sigue vivo)
+// H2: con el HIIT corriendo, cualquier `gmRender` dejaba la tarjeta en «Listo para empezar · ▶ Iniciar HIIT» y tocar «Iniciar»
+// borraba las rondas. H4: con el cardio minimizado la tarjeta seguía en «▶ Empezar» y tocarlo lo reiniciaba (14:56 → 19:59).
+// Se EJECUTAN los cuerpos reales de las dos tarjetas contra un DOM mínimo.
+// ═════════════════════════════════════════════════════════════════════════════
+function _t810Tarjeta(f, GM, args, extra) {
+  const src = _t809Src('app-6-extra.js');
+  let card = null; const nodos = {};
+  const setsEl = { appendChild: c => { card = c; } };
+  const mk = () => ({ innerHTML: '', style: {}, querySelector(sel) { return nodos[sel] || (nodos[sel] = { onclick: null }); } });
+  const document = { createElement: () => mk() };
+  const env = Object.assign({ GM, document, hiitCfg: () => ({ work: 30, rest: 10 }), isDone: () => false, getLog: () => '', esc: s => s, _gmFmtSec: s => (s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(s)),
+    gmStopHiit: () => 'stop', gmStartHiit: () => 'start', gmCardioTimer: () => 'cardio', gmExpandRest: () => 'expand' }, extra || {});
+  const n = Object.keys(env);
+  new Function(...n, _t809Cuerpo(src, f) + '\n' + f + '(...arguments[arguments.length-1]);').apply(null, n.map(k => env[k]).concat([args]));
+  return { card, nodos };
+}
+
+test('🔴 v810 · H2: con el HIIT corriendo la tarjeta repintada dice la fase y la ronda, y NO ofrece «Iniciar»', () => {
+  const run = { ei: 0, rounds: 5, work: 30, rest: 10, round: 2, phase: 'work', left: 12, phaseEnd: Date.now() + 12000 };
+  let c = null; const v = _t810Tarjeta('gmRenderHiit', { routine: { id: 'r1' }, hiit: 7, hiitRun: run }, [{ appendChild: x => { c = x; } }, 0, {}, 5]);
+  assert.ok(c, 'no pintó la tarjeta');
+  assert.match(c.innerHTML, /TRABAJO/); assert.match(c.innerHTML, /Ronda 3 de 5/); assert.match(c.innerHTML, /⏹ Detener/);
+  assert.ok(!/Iniciar HIIT|Listo para empezar/.test(c.innerHTML), '🔴 la tarjeta repintada vuelve a ofrecer «Iniciar HIIT» con el reloj corriendo');
+  // CONTROL: sin HIIT corriendo es la tarjeta de siempre.
+  let k = null; _t810Tarjeta('gmRenderHiit', { routine: { id: 'r1' }, hiit: null, hiitRun: null }, [{ appendChild: x => { k = x; } }, 0, {}, 5]);
+  assert.match(k.innerHTML, /▶ Iniciar HIIT/); assert.match(k.innerHTML, /Listo para empezar/); assert.match(k.innerHTML, /Ronda 1 de 5/);
+  // Otro ejercicio con HIIT corriendo en el 0: la del 1 sigue ofreciendo iniciar (el estado es por ejercicio).
+  let o = null; _t810Tarjeta('gmRenderHiit', { routine: { id: 'r1' }, hiit: 7, hiitRun: run }, [{ appendChild: x => { o = x; } }, 1, {}, 5]);
+  assert.match(o.innerHTML, /▶ Iniciar HIIT/);
+});
+
+test('🔴 v810 · H2: «Iniciar» con el HIIT corriendo no borra las rondas, y el reloj pinta en las tarjetas NUEVAS', () => {
+  const src = _t809Src('app-6-extra.js');
+  const GM = { routine: { id: 'r1' }, hiit: 7, hiitRun: { ei: 0, rounds: 5, work: 30, rest: 10, round: 2, phase: 'work', left: 12, phaseEnd: Date.now() + 12000 } };
+  let borradas = 0; let nodos = {};
+  const document = { getElementById: id => nodos[id] || (nodos[id] = { id, textContent: '', style: {}, onclick: null }) };
+  const env = { GM, document, setDone: () => { borradas++; }, reqWake: () => {}, playRestTick: () => {}, gmUpdateProgress: () => {}, updateClientProgress: () => {}, clearInterval: () => {}, setInterval: () => 99, relWake: () => {}, playRestEndBeep: () => {}, gmAfterHiit: () => {}, gmStopHiit: () => {} };
+  const n = Object.keys(env);
+  const api = new Function(...n, ['_gmHiitPintar', 'gmStartHiit'].map(f => _t809Cuerpo(src, f)).join('\n') + '\nreturn { gmStartHiit, _gmHiitPintar };')(...n.map(k => env[k]));
+  api.gmStartHiit(0, 5, 30, 10);
+  assert.strictEqual(borradas, 0, '🔴 «Iniciar» con el HIIT corriendo borró las rondas hechas');
+  assert.strictEqual(GM.hiitRun.round, 2, 'reinició la ronda');
+  // El tick busca los nodos por id cada vez: la tarjeta se recreó (nodos nuevos) y el reloj los pinta.
+  api._gmHiitPintar();
+  nodos = {};   // gmRender recreó la tarjeta
+  GM.hiitRun.left = 7;
+  api._gmHiitPintar();
+  assert.strictEqual(nodos['gm-hiit-disp-0'].textContent, '07', '🔴 el reloj pinta en los nodos viejos de la tarjeta que ya no existe');
+  assert.match(nodos['gm-hiit-rounds-0'].textContent, /Ronda 3 de 5/);
+  // CONTROL: sin HIIT corriendo «Iniciar» sí limpia las rondas y arranca.
+  GM.hiit = null; GM.hiitRun = null; nodos = {};
+  api.gmStartHiit(0, 5, 30, 10);
+  assert.strictEqual(borradas, 5); assert.ok(GM.hiitRun && GM.hiitRun.round === 0);
+  // Estático: el estado vive en GM, no en variables de cierre de gmStartHiit.
+  const cuerpoStart = sinComentarios(_t809Cuerpo(src, 'gmStartHiit'));
+  assert.ok(!/let round=0, phase=/.test(cuerpoStart), 'el estado del HIIT volvió a vivir en variables locales del cierre');
+});
+
+test('🔴 v810 · H4: con el cardio minimizado la tarjeta dice que va corriendo y su botón NO lo reinicia', () => {
+  const cvivo = { routine: { id: 'r1' }, holding: { ei: 1, si: 0, cardio: true }, restTimer: 5, restEndAt: Date.now() + 896000 };
+  let c = null; _t810Tarjeta('gmRenderCardio', cvivo, [{ appendChild: x => { c = x; } }, 1, { reps: 20 }, 1]);
+  assert.ok(c);
+  assert.match(c.innerHTML, /Tu cardio está en marcha/); assert.match(c.innerHTML, /1[45]:\d\d/); assert.match(c.innerHTML, /Ver el cardio/);
+  assert.match(c.innerHTML, /onclick="gmExpandRest\(\)"/);
+  assert.ok(!/▶ Empezar/.test(c.innerHTML), '🔴 la tarjeta del cardio que corre sigue diciendo «▶ Empezar» (tocarlo lo reinicia)');
+  assert.ok(!/gm-cardio-min-1/.test(c.innerHTML), 'ofrece cambiar los minutos con el cardio corriendo');
+  // En pausa muestra lo que quedaba congelado.
+  let p = null; _t810Tarjeta('gmRenderCardio', Object.assign({}, cvivo, { restPaused: true, restFrozen: 125 }), [{ appendChild: x => { p = x; } }, 1, { reps: 20 }, 1]);
+  assert.match(p.innerHTML, /2:05/);
+  // CONTROL: sin cardio corriendo, o con el de OTRO ejercicio, sigue el «▶ Empezar» de siempre.
+  let k = null; _t810Tarjeta('gmRenderCardio', { routine: { id: 'r1' }, holding: null, restTimer: null }, [{ appendChild: x => { k = x; } }, 1, { reps: 20 }, 1]);
+  assert.match(k.innerHTML, /▶ Empezar/); assert.ok(!/Tu cardio está en marcha/.test(k.innerHTML));
+  let o = null; _t810Tarjeta('gmRenderCardio', cvivo, [{ appendChild: x => { o = x; } }, 0, { reps: 20 }, 1]);
+  assert.match(o.innerHTML, /▶ Empezar/);
+});
+
+test('🔴 v810 · H4: el cardio actualiza su tarjeta en el tick y la vuelve a «Empezar» al cancelarlo', () => {
+  const src = sinComentarios(_t809Src('app-6-extra.js'));
+  const tm = _t809Cuerpo(src, 'gmCardioTimer');
+  assert.match(tm, /gm-cardio-left-\$\{ei\}/, 'el tick no actualiza la cuenta de la tarjeta del cardio');
+  const sk = _t809Cuerpo(src, 'gmSkipRest');
+  assert.match(sk, /_gmKeepAnchor\('gm-ex-'\+_cei,gmRender\)/, 'cancelar el cardio no repinta su tarjeta');
 });
 
 // ══════════════════════════════════════════════════════

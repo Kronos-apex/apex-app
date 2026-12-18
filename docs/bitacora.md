@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-18 — v810: el HIIT y el cardio no se reinician solos
+- Auditoría R25 A1 (H2+H4): repintar el guiado con un HIIT o un cardio minimizado corriendo dejaba la tarjeta en «Iniciar»/«Empezar» y tocarla reiniciaba el reloj (el HIIT además borraba las rondas hechas).
+- Raíz: el estado del HIIT vive en `GM.hiitRun` (la tarjeta se pinta desde ahí y el tick busca los nodos por id); la tarjeta del cardio que corre dice «Tu cardio está en marcha» y «Ver el cardio». Probado con `_guiado-suite` (S7c y S8b).
+
 ## 🔒 2026-12-17 — v809: preguntar antes de cortar un cardio o un HIIT
 - Auditoría R25 A1 (H1+H5) y decisión D1 del dueño: el descanso se para sin preguntar; un cardio o un HIIT preguntan en la hoja `#m-cortar` antes de cortarse. Los 4 botones de «Hoy» que no repintaban con el descanso corriendo ahora cambian al primer toque.
 - Compuerta única `gmAntesDeCambiar(accion)` (app-6) + `_antesDeCambiarHoy` (app-4). Antes/después medido con `e7/e9/e21` de la auditoría y con `_guiado-suite` (S7c nuevo, S8 adaptado).
