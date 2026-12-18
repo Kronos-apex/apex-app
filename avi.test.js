@@ -32161,6 +32161,79 @@ test('🔴 v815 · la tarjeta «Series por músculo» sale en la ficha del coach
   assert.ok(/html\[data-fs="lg"\] \.vm-row,html\[data-fs="xl"\] \.vm-row\{grid-template-columns:1fr auto auto;grid-template-areas:"mn num chip" "bar bar bar"/.test(css), '🔴 con letra grande la fila se corta');
 });
 
+// ── v816 · Lo que el asesorado cambia en su plan SUBE, rutina por rutina, y el pago del coach no se va ──
+test('v816 · rutinas fusionadas RUTINA POR RUTINA: cada lado conserva lo suyo', () => {
+  const R = (id, day, ex) => ({ id, name: id, day, exercises: ex.map(e => ({ id: e, sets: 3 })) });
+  const base = [R('r1', 'Lunes', ['e1']), R('r2', 'Miércoles', ['e3', 'e18']), R('r3', 'Viernes', ['e5'])];
+  const dias = a => a.map(r => r.id + '@' + r.day + ':' + r.exercises.map(e => e.id).join('+')).join(' ');
+  // El asesorado movió r1 a hoy; el coach cambió el full body (r2): los DOS se quedan.
+  const tel = [R('r1', 'Viernes', ['e1']), base[1], R('r3', 'Lunes', ['e5'])];
+  const nube = [base[0], R('r2', 'Miércoles', ['e3', 'e52']), base[2]];
+  assert.strictEqual(dias(core.mergeRoutines3(base, tel, nube)), 'r1@Viernes:e1 r2@Miércoles:e3+e52 r3@Lunes:e5', '🔴 un lado se llevó lo del otro');
+  // CONTROL: decidir el arreglo ENTERO (lo de antes) pierde el remo del coach — la prueba distingue.
+  assert.ok(!/e52/.test(dias(core.mergeProfile3({ r: base }, { r: tel }, { r: nube }).r)), 'control: el arreglo entero sí pierde el remo');
+  assert.ok(/e52/.test(dias(core.mergeOwnRow3({ profile: {}, routines: base }, { profile: {}, routines: tel }, { profile: {}, routines: nube }).routines)), '🔴 mergeOwnRow3 no usa la fusión por rutina');
+  // Lo que el coach borró no vuelve; lo que el asesorado borró tampoco (aunque la nube no la tocara).
+  assert.ok(/r3@Lunes/.test(dias(core.mergeRoutines3(base, tel, [base[0], base[1]]))), '🔴 r3 la tocaron los dos (el coach la borró, el asesorado la movió): se queda la cambiada');
+  assert.ok(!/r3/.test(dias(core.mergeRoutines3(base, [base[0], R('r2', 'Martes', ['e3', 'e18'])], base))), '🔴 la rutina que el asesorado borró volvió');
+  assert.ok(/r3@Viernes:e5\+e52/.test(dias(core.mergeRoutines3(base, [base[0], base[1]], [base[0], base[1], R('r3', 'Viernes', ['e5', 'e52'])]))), '🔴 el asesorado borró la rutina que el coach acababa de cambiar y el cambio se perdió');
+  assert.ok(!/r3/.test(dias(core.mergeRoutines3(base, [R('r1', 'Martes', ['e1']), base[1], base[2]], [base[0], base[1]]))), '🔴 la rutina que el coach borró volvió');
+  // Lo nuevo de cada lado se queda.
+  const ambos = core.mergeRoutines3(base, base.concat([R('r5', 'Sábado', ['e9'])]), base.concat([R('r4', 'Martes', ['e83'])]));
+  assert.deepStrictEqual(ambos.map(r => r.id), ['r1', 'r2', 'r3', 'r4', 'r5']);
+  // La MISMA rutina, campos distintos: el día del asesorado y los ejercicios del coach.
+  const m = core.mergeRoutines3(base, [base[0], R('r2', 'Sábado', ['e3', 'e18']), base[2]], [base[0], R('r2', 'Miércoles', ['e3', 'e52']), base[2]]);
+  assert.strictEqual(dias([m[1]]), 'r2@Sábado:e3+e52', '🔴 en la misma rutina se perdió el campo del otro lado');
+  // Sin ids no se puede emparejar: se decide el arreglo entero (como antes), sin romperse.
+  const sinId = core.mergeRoutines3([{ n: 1 }], [{ n: 2 }], [{ n: 1 }]);
+  assert.deepStrictEqual(sinId, [{ n: 2 }]);
+  assert.deepStrictEqual(core.mergeRoutines3(base, base, base).map(r => r.id), ['r1', 'r2', 'r3']);
+});
+
+test('v816 · EJECUTADO: «Mover a hoy» (cambio EN SITIO) sube, con lo del coach, y el respaldo avanza antes que la base', () => {
+  const src = _srcApp1();
+  const cortar = (nombre, kw) => { const i = src.indexOf(kw + ' ' + nombre + '('); return src.slice(i, src.indexOf('\n}', i) + 2).replace('async function', 'function').replace(/\bawait /g, ''); };
+  const orden = [];
+  const ls = {};
+  const rut = [{ id: 'r1', day: 'Lunes', exercises: [{ id: 'e1' }] }, { id: 'r2', day: 'Miércoles', exercises: [{ id: 'e3' }, { id: 'e18' }] }];
+  const ctx = { DB: { clients: [{ id: 'u1', name: 'Luisa', payments: [{ d: 1 }], routines: rut }], prs: { u1: {} } },
+    _authUid: 'u1', localStorage: { getItem: k => ls[k] || null, setItem: (k, v) => { ls[k] = v; orden.push(k); }, removeItem: k => { delete ls[k]; } },
+    clientToRow: core.clientToRow, mergeOwnRow3: core.mergeOwnRow3, canonJSON: core.canonJSON, applyPrTombs: core.applyPrTombs };
+  // La nube: el coach registró un pago y le puso el remo al full body (r2).
+  ctx.UD = { readClientCol: () => ({ estado: 'ok', row: { profile: { name: 'Luisa', payments: [{ d: 1 }, { d: 2 }] },
+    routines: [{ id: 'r1', day: 'Lunes', exercises: [{ id: 'e1' }] }, { id: 'r2', day: 'Miércoles', exercises: [{ id: 'e3' }, { id: 'e52' }] }] } }) };
+  ctx._foldOwnPrTombs = () => {};
+  ctx._refreshAuthCache = () => { orden.push('respaldo'); ctx.__respaldo = JSON.parse(JSON.stringify(ctx.DB.clients[0])); };
+  require('vm').runInNewContext('var _authBase=null,_authBaseUid=null;\n'
+    + ['_authBaseKey', '_authBaseGet', '_authBaseSet', '_applyOwnRow'].map(n => cortar(n, 'function')).join('\n')
+    + cortar('_mergeOwnWithCloud', 'async function') + '\nthis.mg=_mergeOwnWithCloud; this.setBase=_authBaseSet;', ctx);
+  // Como el arranque: la base es la MISMA lista que la ficha (rowToClient no la copia).
+  ctx.setBase({ profile: { name: 'Luisa', payments: [{ d: 1 }] }, routines: rut });
+  // «Mover a hoy»: cambia el día EN SITIO.
+  rut[0].day = 'Viernes';
+  orden.length = 0;
+  const r = ctx.mg('u1');
+  assert.strictEqual(r.sendRoutines, true, '🔴 el cambio en sitio no sube (la base era la misma lista)');
+  const c = ctx.DB.clients[0];
+  assert.strictEqual(c.routines.find(x => x.id === 'r1').day, 'Viernes', '🔴 se perdió el día que movió');
+  assert.ok(c.routines.find(x => x.id === 'r2').exercises.some(e => e.id === 'e52'), '🔴 lo que sube se lleva el remo del coach');
+  // El respaldo local se escribe ANTES que la base, y ya trae el pago: si el teléfono muere ahí, no se pierde.
+  assert.ok(orden.indexOf('respaldo') >= 0 && orden.indexOf('respaldo') < orden.indexOf('ax_udbase_u1'), '🔴 la base avanzó antes que el respaldo: ' + orden.join(','));
+  assert.strictEqual(ctx.__respaldo.payments.length, 2, '🔴 el respaldo no trae el pago del coach');
+  // Un cambio en sitio DESPUÉS ya no mueve la base (es una copia).
+  c.routines[0].day = 'Domingo';
+  assert.strictEqual(JSON.parse(ls['ax_udbase_u1']).routines[0].day !== 'Domingo', true);
+});
+
+test('v816 · CABLEADO: la base es copia y la fusión del teléfono manda la fusión por rutina', () => {
+  const app1 = sinComentarios(_srcApp1());
+  const bs = app1.slice(app1.indexOf('function _authBaseSet('), app1.indexOf('function _authBaseSet(') + 400);
+  assert.ok(/_authBase=s\?JSON\.parse\(s\):null;/.test(bs), '🔴 la base volvió a guardar la referencia');
+  const mw = app1.slice(app1.indexOf('async function _mergeOwnWithCloud('), app1.indexOf('async function _persistAuthUser('));
+  assert.ok(/_applyOwnRow\(client,m\.profile,tocoRutinas\?m\.routines:null\);/.test(mw), '🔴 lo que sube ya no es la fusión por rutina');
+  assert.ok(mw.indexOf('_refreshAuthCache()') > 0 && mw.indexOf('_refreshAuthCache()') < mw.indexOf('_authBaseSet({profile:nube.profile'), '🔴 la base avanza antes que el respaldo');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

@@ -1425,7 +1425,8 @@ function flushAuthDebounced(){
 // que se sube —y el respaldo local— ya las lleve. Sin respuesta de la nube, no toca nada.
 // ⏱️ Cuesta una lectura de bytes antes de escribir. Si al cerrar la app eso deja la escritura sin
 //    terminar, no se pierde nada: el respaldo local queda «sucio» y el arranque fusiona con
-//    `mergeAuthRow`, que ya une las lápidas de los dos lados.
+//    `mergeAuthRow`, que ya une las lápidas de los dos lados. (Para el PERFIL eso solo vale si el
+//    respaldo y la base avanzan juntos: ver `_mergeOwnWithCloud`, v816.)
 async function _foldOwnPrTombs(id){
   if(!_authUid||typeof foldPrTombs!=='function'||!UD.readPrTombs)return;
   const client=(DB.clients||[]).find(c=>c&&c.id===id)||(DB.clients&&DB.clients[0]); if(!client)return;
@@ -1455,9 +1456,13 @@ function _authBaseGet(){
   _authBaseUid=_authUid;
   return _authBase;
 }
+// 🔴 v816 · La base se guarda como COPIA. Hasta aquí guardaba el MISMO arreglo de rutinas que la ficha
+//    (`rowToClient` no lo copia): «Mover a hoy», el reorden guardado y ajustar series lo cambian EN SITIO,
+//    la base cambiaba con él y `tocoRutinas` comparaba la lista consigo misma → nunca subía (desde v623).
 function _authBaseSet(b){
-  _authBase=b||null; _authBaseUid=_authUid; if(!_authUid)return;
-  try{ if(b)localStorage.setItem(_authBaseKey(_authUid),JSON.stringify(b)); else localStorage.removeItem(_authBaseKey(_authUid)); }catch(e){}
+  const s=b?JSON.stringify(b):null;
+  _authBase=s?JSON.parse(s):null; _authBaseUid=_authUid; if(!_authUid)return;
+  try{ if(s)localStorage.setItem(_authBaseKey(_authUid),s); else localStorage.removeItem(_authBaseKey(_authUid)); }catch(e){}
 }
 // Deja la ficha en memoria igual a un perfil ya fusionado. Una clave que la fusión quitó se quita
 // (la nube la borró y este lado no la tocó); `id` y `password` no viven en el perfil y no se tocan.
@@ -1485,10 +1490,16 @@ async function _mergeOwnWithCloud(id){
   const base=_authBaseGet()||{profile:nube.profile,routines:local.routines};
   const m=mergeOwnRow3(base,{profile:local.profile,routines:local.routines},nube);
   const tocoRutinas=canonJSON(local.routines)!==canonJSON(base.routines);
-  _applyOwnRow(client,m.profile,null);
+  // v816 · Si este aparato tocó las rutinas, lo que sube es la FUSIÓN rutina por rutina (lo del coach en
+  //    las otras rutinas se queda). Si no las tocó, no se cambian aquí: las adopta el refresco en vivo.
+  _applyOwnRow(client,m.profile,tocoRutinas?m.routines:null);
   if(DB.prs&&DB.prs[id]&&m.profile.prTombs&&typeof applyPrTombs==='function'){
     const t=applyPrTombs(DB.prs[id],m.profile.prTombs); if(t.removed) DB.prs[id]=t.prs;
   }
+  // 🔴 v816 · El respaldo local y la base avanzan JUNTOS, sin un `await` en medio. Si la base adelanta
+  //    (ya trae el pago que el coach acaba de registrar) y el teléfono muere antes de subir, al reabrir
+  //    el respaldo viejo —sin el pago— parecía «la persona lo borró» y el pago se iba de la nube.
+  if(typeof _refreshAuthCache==='function')_refreshAuthCache();
   _authBaseSet({profile:nube.profile,routines:tocoRutinas?nube.routines:base.routines});
   return {sendRoutines:tocoRutinas};
 }

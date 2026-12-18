@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔀 2026-12-18 — v816: lo del asesorado sube rutina por rutina y el pago del coach no se borra
+- R26 (sincronización). Medido: 45 días de respaldos sin pérdidas, pero «Mover a hoy», el reorden y ajustar series no subían desde v623 (la base compartía el arreglo con la ficha). Base como copia + fusión por rutina (`mergeRoutines3`) + respaldo antes que la base.
+- Probado: arnés de S2 (antes/después), suite rápida 1824/1838 (+3), 6 sabotajes rojos. Pendiente: v817, el panel del coach que sube columnas enteras con ficha vieja.
+
 ## 📊 2026-12-18 — v815: «Series por músculo» en la ficha del coach
 - Pedido del dueño tras el informe de volumen. Regla propia de volumen (`volumenCredito`/`volumenSemanal`/`volumenEstado`): el mapa `MM_EX` es de dibujo y contado tal cual inflaba. Zona única 6 / 10-20.
 - Probado: suite rápida 1821/1835 (+3), 4 sabotajes cazados, capturas 360 px claro/oscuro/lg/xl. Pendiente: que el dueño revise la lista de ejercicios dudosos (`VOL_AJUSTES`) antes de publicar.

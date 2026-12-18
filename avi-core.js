@@ -4954,13 +4954,47 @@ function mergeProfile3(base, local, cloud) {
 }
 // El perfil y las rutinas de una fila, juntos. Las rutinas van como UNA clave (el plan se edita
 // entero). Las lápidas de récords (v620/v621) no siguen la regla de «uno manda»: se UNEN siempre.
+// 🔀 v816 · Las rutinas se fusionan RUTINA POR RUTINA (por su id), no el arreglo entero. Con el arreglo
+//    entero, el lado que había tocado UNA rutina mandaba todas: el asesorado movía su pierna a hoy y se
+//    llevaba el remo que el coach acababa de poner en el full body (y al revés). Cada rutina se decide
+//    sola: la que tocó un solo lado viene de ese lado; la que tocaron los dos se une campo por campo
+//    (en el mismo campo manda quien escribe, como en el perfil); la que un lado borró y el otro cambió
+//    se queda (perder trabajo es peor que ver una rutina de más). Sin ids no hay cómo emparejar: se
+//    decide el arreglo entero, como antes.
+function mergeRoutines3(base, local, cloud) {
+  const B = Array.isArray(base) ? base : [], L = Array.isArray(local) ? local : [], C = Array.isArray(cloud) ? cloud : [];
+  const conId = a => a.every(r => r && typeof r === 'object' && r.id != null && r.id !== '');
+  if (!conId(B) || !conId(L) || !conId(C)) {
+    const r = mergeProfile3({ r: base }, { r: local }, { r: cloud }).r;
+    return Array.isArray(r) ? r : L;
+  }
+  const mapa = a => { const m = new Map(); a.forEach(r => m.set(String(r.id), r)); return m; };
+  const mb = mapa(B), ml = mapa(L), mc = mapa(C);
+  const igual = (x, y) => canonJSON(x === undefined ? null : x) === canonJSON(y === undefined ? null : y);
+  const elegir = id => {
+    const b = mb.get(id), l = ml.get(id), c = mc.get(id);
+    const tocoL = !igual(l, b), tocoC = !igual(c, b);
+    if (!tocoL) return tocoC ? c : l;
+    if (!tocoC) return l;          // solo la tocó este lado (si la borró, se va)
+    if (!l) return c;              // los dos: borrada aquí y cambiada allá → se queda la cambiada
+    if (!c) return l;
+    if (igual(l, c)) return l;
+    return mergeProfile3(b || {}, l, c);
+  };
+  const out = [], visto = new Set();
+  C.concat(L).forEach(r => {
+    const id = String(r.id); if (visto.has(id)) return; visto.add(id);
+    const v = elegir(id); if (v) out.push(v);
+  });
+  return out;
+}
+
 function mergeOwnRow3(base, local, cloud) {
   const B = base || {}, L = local || {}, C = cloud || {};
   let profile = mergeProfile3(B.profile, L.profile, C.profile);
   const tombs = prTombsMerge(L.profile && L.profile.prTombs, C.profile && C.profile.prTombs);
   if (Object.keys(tombs).length) profile = Object.assign({}, profile, { prTombs: tombs });
-  const r = mergeProfile3({ r: B.routines }, { r: L.routines }, { r: C.routines }).r;
-  return { profile, routines: Array.isArray(r) ? r : (Array.isArray(L.routines) ? L.routines : []) };
+  return { profile, routines: mergeRoutines3(B.routines, L.routines, C.routines) };
 }
 
 function mergeAuthRow(localRow, cloudRow) {
@@ -16828,7 +16862,7 @@ if (typeof module !== 'undefined' && module.exports) {
     foldPrTombs,
     canonJSON,
     mergeProfile3,
-    mergeOwnRow3,
+    mergeOwnRow3, mergeRoutines3,
     PR_TOMB_DAYS,
     coachQueueDropClient,
     COACH_Q_MAX_ENTRY,
