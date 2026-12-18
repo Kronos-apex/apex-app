@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-17 — v807: la plantilla ya no deja dos días iguales seguidos
+- Primer hallazgo arreglado de la auditoría R25 (`docs/auditoria-relojes-y-primera-semana-2026-12-17/`): 4 días fuera del gimnasio, registro de martes a viernes → «A 2» y «A» idénticas en días seguidos. Hoy sin víctimas (las 2 altas con esa configuración son anteriores a v805); el dueño: «dale, arregla lo de los días seguidos».
+- Clase cerrada: el reparto de días ahora sabe de sesiones iguales además de días de pierna (`genSepararPiernas(dias, piernas, iguales)`).
+
 ## 🔒 2026-12-17 — v806: mover un ejercicio funciona al primer toque
 - Reporte del dueño: subir o bajar un ejercicio «al primer intento nunca funciona». Pasaba solo con el DESCANSO corriendo (el caso normal: se marca la serie y ahí se decide cambiar el orden). Reproducido en local con el toque real antes de tocar código.
 - Causa raíz: el render de «Hoy» se abstiene con un timer vivo y es el ÚNICO que re-deriva la rutina activa; el guiado repintaba la vieja. Arreglo: parar los relojes ANTES de cambiar el plan (`gmPararAntesDeCambiar`), en mover, cambiar ejercicio y cambiar el ánimo.

@@ -27766,6 +27766,38 @@ test('v746 · días de pierna NO seguidos: la plantilla y el generador, para cua
   assert.deepStrictEqual(core.genSepararPiernas(['Lunes', 'Martes'], [true, true]), ['Lunes', 'Martes'], 'con 2 días no hay qué separar');
 });
 
+// 🔴 v807 · auditoría R25 (17-dic): las plantillas de 4 días fuera del gimnasio son A-B-C-A y quien arrancaba de
+// martes a viernes quedaba con «Cuerpo completo A 2» y «A» —los mismos ejercicios— en días seguidos.
+test('🔴 v807 · la plantilla nunca deja dos días IGUALES pegados, y el día de hoy no se mueve', () => {
+  const ORD = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  const pegados = rs => {
+    const firma = r => r.exercises.map(e => e.id).join(',');
+    return rs.some(a => rs.some(b => a !== b && firma(a) === firma(b) && ORD.indexOf(b.day) - ORD.indexOf(a.day) === 1));
+  };
+  // CONTROL: con la regla vieja (sin «iguales») el martes SÍ deja A 2 el lunes, pegado a A del martes.
+  const crudo = core.genWeekDays(4, 1);
+  assert.deepStrictEqual(crudo, ['Martes', 'Miércoles', 'Viernes', 'Lunes']);
+  assert.deepStrictEqual(core.genSepararPiernas(crudo, [false, false, false, false]), crudo, 'CONTROL: sin «iguales» nada se mueve');
+  const sep = core.genSepararPiernas(crudo, [false, false, false, false], ['A', 'B', 'C', 'A']);
+  assert.strictEqual(sep[0], 'Martes', 'el día de hoy no se mueve');
+  assert.ok(Math.abs(ORD.indexOf(sep[3]) - ORD.indexOf(sep[0])) !== 1, 'A 2 quedó pegado a A: ' + sep.join(', '));
+  // Lo que ya cuadra no se toca.
+  assert.deepStrictEqual(core.genSepararPiernas(['Lunes', 'Martes', 'Jueves', 'Viernes'], [false, false, false, false], ['A', 'B', 'C', 'A']), ['Lunes', 'Martes', 'Jueves', 'Viernes']);
+  // La matriz real: los 3 lugares con días repetidos × los 2 sexos × 4 y 5 días × lunes a viernes.
+  let casos = 0, conRepetido = 0;
+  for (const place of ['casa', 'corporal', 'parque']) for (const sex of ['F', 'M']) for (const days of [4, 5]) for (const start of ORD.slice(0, 5)) {
+    const c = _t_mujer('ig' + casos, { sex, days, place });
+    const g = core.generarRutinas(c, _LIB_REAL, { seed: 1, now: _T_NOW, idFn: () => 'r', place, startDay: start, audience: 'client' });
+    assert.ok(g.routines.every(r => r.origen === 'plantilla-inicio'), 'no salió de la plantilla: ' + place + sex + days);
+    assert.strictEqual(g.routines[0].day, start, 'el día 1 tiene que seguir siendo hoy');
+    if (g.routines.some(r => / \d+$/.test(r.name))) conRepetido++;
+    assert.strictEqual(pegados(g.routines), false, place + ' ' + sex + days + ' desde ' + start + ': ' + g.routines.map(r => r.day + '=' + r.name).join(', '));
+    casos++;
+  }
+  assert.strictEqual(casos, 60);
+  assert.strictEqual(conRepetido, 60, 'CONTROL de cobertura: todas estas semanas traen un día repetido');
+});
+
 test('v746 · el ejercicio del correctivo está RESERVADO: el relleno no se lo come y el correctivo sale con su explicación', () => {
   // e359 (puente con banda) no pasa en gimnasio; su relleno natural es e73 (puente de glúteo), que ES el correctivo del aductor.
   const mini = { gym: { F: { 3: { id: 'res', nombre: 'p', dias: [0, 1, 2].map(() => ({ nombre: 'D', focus: ['gluteo'], ejercicios: [

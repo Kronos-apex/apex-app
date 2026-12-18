@@ -212,29 +212,42 @@ function genWeekDays(n, startIdx) {
 // orden (`dias[0]` es el de hoy y NO se mueve), `piernas` = si ese puesto es de pierna/glúteo. Reordena
 // SOLO los demás entre los mismos días de la semana, con el menor número de cambios, para que dos días de
 // pierna no queden pegados (lunes-martes sí cuenta; viernes-lunes no). Sin solución, devuelve lo mismo.
-function genSepararPiernas(dias, piernas) {
+// 🔴 v807 · Y DOS DÍAS IGUALES TAMPOCO. `iguales` (opcional) = una clave por puesto; dos puestos con la misma
+// clave son la MISMA sesión y no pueden quedar pegados. Las plantillas de 4 días fuera del gimnasio son
+// A-B-C-A: quien arrancaba de martes a viernes quedaba con «Cuerpo completo A 2» y «A» —idénticas— en días
+// seguidos (auditoría R25, 17-dic: casa/peso corporal/parque, 4 de 7 días de arranque). Si no se pueden
+// cumplir las dos reglas a la vez, manda la de los días iguales (un día igual pegado también repite pierna).
+function genSepararPiernas(dias, piernas, iguales) {
   const n = (dias || []).length;
-  if (n < 3 || !piernas || piernas.filter(Boolean).length < 2) return (dias || []).slice();
+  const conPiernas = !!piernas && piernas.filter(Boolean).length >= 2;
+  const conIguales = Array.isArray(iguales) && iguales.some((k, i) => k != null && iguales.indexOf(k) !== i);
+  if (n < 3 || (!conPiernas && !conIguales)) return (dias || []).slice();
   const ix = d => GEN_WEEK_DAYS.indexOf(d);
-  const valida = arr => {
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++)
-      if (piernas[i] && piernas[j] && Math.abs(ix(arr[i]) - ix(arr[j])) === 1) return false;
+  const valida = (arr, p, q) => {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (Math.abs(ix(arr[i]) - ix(arr[j])) !== 1) continue;
+      if (p && piernas[i] && piernas[j]) return false;
+      if (q && iguales[i] != null && iguales[i] === iguales[j]) return false;
+    }
     return true;
   };
   const resto = dias.slice(1);
-  let mejor = null, mejorCosto = Infinity;
-  const permutar = (acc, libres) => {
-    if (!libres.length) {
-      const arr = [dias[0]].concat(acc);
-      if (!valida(arr)) return;
-      const costo = acc.reduce((t, d, k) => t + (d === resto[k] ? 0 : 1), 0);
-      if (costo < mejorCosto) { mejorCosto = costo; mejor = arr; }
-      return;
-    }
-    libres.forEach((d, k) => permutar(acc.concat(d), libres.slice(0, k).concat(libres.slice(k + 1))));
+  const buscar = (p, q) => {
+    let mejor = null, mejorCosto = Infinity;
+    const permutar = (acc, libres) => {
+      if (!libres.length) {
+        const arr = [dias[0]].concat(acc);
+        if (!valida(arr, p, q)) return;
+        const costo = acc.reduce((t, d, k) => t + (d === resto[k] ? 0 : 1), 0);
+        if (costo < mejorCosto) { mejorCosto = costo; mejor = arr; }
+        return;
+      }
+      libres.forEach((d, k) => permutar(acc.concat(d), libres.slice(0, k).concat(libres.slice(k + 1))));
+    };
+    permutar([], resto);
+    return mejor;
   };
-  permutar([], resto);
-  return mejor || dias.slice();
+  return buscar(conPiernas, conIguales) || (conIguales && buscar(false, true)) || (conPiernas && buscar(true, false)) || dias.slice();
 }
 
 // ── FESTIVOS DE COLOMBIA ─────────────────────────────────────────────────────────────
@@ -4198,7 +4211,10 @@ function generarRutinas(client, lib, opts) {
   // el coach espera al generar desde su panel.
   const _startIdx = opts.startDay ? Math.max(0, GEN_WEEK_DAYS.indexOf(opts.startDay)) : 0;
   const _legs = pl ? pl.dias.map(d => !!d.piernas) : codes.map(c => !!(GEN_DAYS[c] || {}).legs);
-  const _genDays = genSepararPiernas(genWeekDays(codes.length, _startIdx), _legs);
+  // v807: en la plantilla un día que se repite (A-B-C-A) es la MISMA sesión → no va pegado a su gemelo. En el
+  // generador los días que se llaman igual («Full Body», «Full Body 2») traen ejercicios distintos: no se marcan.
+  const _iguales = pl ? pl.dias.map(d => d.nombre) : null;
+  const _genDays = genSepararPiernas(genWeekDays(codes.length, _startIdx), _legs, _iguales);
   const nameCount = {};
   const _nowTs = Date.parse(now) || Date.now();
   const _bloquea = painCareActive(client.painCare, _nowTs).some(p => p && p.level === 3);
