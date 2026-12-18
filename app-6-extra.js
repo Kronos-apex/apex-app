@@ -894,6 +894,19 @@ function gmRender(){
         setsEl.appendChild(sh);
       }
     }
+    // 🔴 v812 · sin línea de plan (primer entreno, primera vez con el ejercicio, adaptación) la tarjeta dice la META en ese mismo
+    // lugar: «Haz de 7 a 10 repeticiones». Antes callaba y las casillas venían en el mínimo del rango sin que nadie supiera el tope.
+    if(!setsEl.firstChild&&typeof metaRepsTexto==='function'){
+      const _c=(typeof _curClient==='function')?_curClient():null;
+      const _meta=metaRepsTexto(ex,(_c&&typeof repsFloorOf==='function')?repsFloorOf(_c,Date.now()):0);
+      if(_meta){
+        const sh=document.createElement('div');
+        sh.id='gm-meta-'+ei;
+        sh.style.cssText='font-size:11.5px;font-weight:700;color:var(--gt);margin:2px 0 4px';
+        sh.textContent='🎯 '+_meta;
+        setsEl.appendChild(sh);
+      }
+    }
     const gmTrack = exTrack(ex);
     // Lastre (peso añadido) para peso corporal — paridad con la clásica (plan unificación P4).
     // Estado por ejercicio en lastre_<rid>_<ei> (compartido con la clásica: reusa lastreOn/

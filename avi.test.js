@@ -31872,6 +31872,66 @@ test('🔴 v811 · el aviso se acomoda al crearse, al cambiar de pestaña y cada
   assert.match(_t809Cuerpo(a4, 'cnTab'), /_gmPosRestMini\(\)/, 'cambiar de pestaña no lo acomoda');
 });
 
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v812 · «HAZ DE 7 A 10 REPETICIONES» EN EL EJERCICIO QUE TOCA (auditoría R25, A2-2; decisión del dueño, D2)
+// En el primer entreno, la primera vez con cada ejercicio y en la adaptación no hay línea de plan y la tarjeta no decía la meta.
+// ═════════════════════════════════════════════════════════════════════════════
+test('🔴 v812 · metaRepsTexto: la meta en palabras para cada tipo de ejercicio', () => {
+  const m = core.metaRepsTexto;
+  assert.strictEqual(m({ id: 'e1', reps: '10' }), 'Haz de 7 a 10 repeticiones', '🔴 el caso de la auditoría: casillas en 7 y nadie dice el tope');
+  assert.strictEqual(m({ id: 'e1', reps: '12' }), 'Haz de 8 a 12 repeticiones');
+  assert.strictEqual(m({ id: 'e1', reps: '8-12' }), 'Haz de 8 a 12 repeticiones', 'un rango escrito se respeta');
+  assert.strictEqual(m({ id: 'e1', reps: '1' }), 'Haz 1 repetición', 'rango de un solo número, en singular');
+  assert.strictEqual(m({ id: 'e1', reps: '5-5' }), 'Haz 5 repeticiones', 'si el mínimo es el tope: «Haz N»');
+  // El piso de salud sube el mínimo.
+  assert.strictEqual(m({ id: 'e1', reps: '12' }, 8), 'Haz de 8 a 12 repeticiones');
+  assert.strictEqual(m({ id: 'e1', reps: '6' }, 8), 'Haz de 8 a 12 repeticiones', 'el piso 8 corre el rango entero');
+  // Por pierna / por brazo / por lado salen de la misma fuente que la casilla; en los de conteo total no hay sufijo.
+  assert.strictEqual(m({ id: 'e35', reps: '12' }), 'Haz de 8 a 12 repeticiones por pierna');
+  assert.strictEqual(m({ id: 'e25', reps: '12' }), 'Haz de 8 a 12 repeticiones por brazo');
+  assert.strictEqual(m({ id: 'e72', reps: '12' }), 'Haz de 8 a 12 repeticiones por lado');
+  assert.strictEqual(m({ id: 'e62', reps: '12' }), 'Haz de 8 a 12 repeticiones');
+  // Los pasos y los volteos no son «repeticiones».
+  assert.strictEqual(m({ id: 'e136', reps: '30' }), 'Haz de 20 a 30 pasos');
+  assert.strictEqual(m({ id: 'e382', reps: '10' }), 'Haz de 7 a 10 volteos');
+  // Isométricos: segundos.
+  assert.strictEqual(m({ id: 'e81', reps: '20' }), 'Aguanta 30 segundos', 'la copia vieja de un ejercicio que pasó a segundos usa los segundos del catálogo');
+  assert.strictEqual(m({ id: 'x', track: 'tiempo', holdSecs: 45 }), 'Aguanta 45 segundos');
+  assert.strictEqual(m({ id: 'x', track: 'tiempo', holdSecs: 1 }), 'Aguanta 1 segundo');
+  // Cardio, HIIT y nada: sin frase.
+  assert.strictEqual(m({ id: 'x', track: 'cardio', reps: '20' }), null);
+  assert.strictEqual(m({ id: 'x', track: 'hiit', reps: '10' }), null);
+  assert.strictEqual(m(null), null);
+  assert.strictEqual(m({ id: 'e1', reps: 'abc' }), null);
+});
+
+test('🔴 v812 · la meta sale para todo ejercicio real de peso o de repeticiones, y nunca habla de cardio ni de HIIT (catálogo entero)', () => {
+  let con = 0, sin = 0;
+  _LIB_REAL.forEach(e => {
+    const ex = Object.assign({}, e, { reps: e.reps || '10' });
+    const t = core.exTrack(ex), txt = core.metaRepsTexto(ex);
+    if (t === 'cardio' || t === 'hiit') assert.strictEqual(txt, null, e.id + ' (' + t + ') no cuenta repeticiones');
+    else if (t === 'tiempo') assert.match(txt, /^Aguanta \d+ segundos?$/, e.id);
+    else { assert.match(txt || '', /^Haz (de \d+ a \d+ )?\d*\s?(repeticiones|repetición|pasos|volteos)/, e.id + ': ' + txt); }
+    txt ? con++ : sin++;
+  });
+  assert.ok(con > 300, 'casi todo el catálogo tiene meta (' + con + ')');
+});
+
+test('🔴 v812 · la tarjeta del guiado pinta la meta SOLO cuando no hay línea de plan', () => {
+  const a6 = sinComentarios(_t809Src('app-6-extra.js'));
+  const g = a6.slice(a6.indexOf('const gmInfo=(typeof _progressInfo'), a6.indexOf('const gmTrack = exTrack(ex);'));
+  assert.ok(g.length > 500, 'no encontré el bloque de la tarjeta');
+  const iMeta = g.indexOf('metaRepsTexto('), iPlan = g.indexOf('if(gmSug){'), iHint = g.indexOf('deloadLoadHint(');
+  assert.ok(iMeta > iPlan && iMeta > iHint, 'la meta tiene que ir DESPUÉS de las líneas del plan y de la descarga');
+  assert.match(g, /if\(!setsEl\.firstChild&&typeof metaRepsTexto==='function'\)/, '🔴 la meta se pinta aunque ya haya otra línea de plan');
+  assert.match(g, /textContent='🎯 '\+_meta/, 'la meta no lleva el 🎯 de las demás líneas');
+  assert.match(g, /repsFloorOf\(_c,Date\.now\(\)\)/, 'la meta no respeta el piso de salud');
+  // Las casillas SIGUEN naciendo en el mínimo (v752): esta versión no toca `gmRepsDefault`.
+  const rd = _t809Cuerpo(a6, 'gmRepsDefault');
+  assert.match(rd, /return \{valor:d\.min,meta:d\.min\}/);
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

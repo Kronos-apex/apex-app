@@ -14171,6 +14171,30 @@ function repsLadoCorto(ex, n) {
   return (k > 0 && k % 2 === 0) ? (k / 2) + ' por lado' : 'en total';
 }
 
+// 🔴 v812 · LA META DEL EJERCICIO CUANDO NO HAY LÍNEA DE PLAN (auditoría R25, A2-2; decisión del dueño, D2).
+// En el primer entreno, la primera vez con cada ejercicio y en la fase de adaptación `progressionPlan` no habla (no hay
+// historial ni récord) y la tarjeta del ejercicio de turno no decía cuántas repeticiones buscar: las casillas venían en
+// el mínimo del rango (7) y nadie sabía que la meta era 7-10. Esto da la frase que va en ese mismo lugar:
+//   «Haz de 7 a 10 repeticiones» · «Haz 12 repeticiones» (rango de un solo número) · «… por pierna» / «… por brazo» / «… por lado»
+//   (la misma fuente que la casilla: `repsPorLadoTxt`) · «Haz de 20 a 30 pasos» · «Aguanta 30 segundos» (isométricos).
+// Cardio y HIIT no cuentan repeticiones: null. Las casillas siguen naciendo en el MÍNIMO (la regla de la doble progresión, v752).
+// `piso` = el mínimo de repeticiones que una condición de salud exige (`repsFloorOf`); el rango nunca baja de ahí.
+function metaRepsTexto(ex, piso) {
+  if (!ex) return null;
+  const t = exTrack(ex);
+  if (t === 'tiempo') {
+    const n = parseInt(holdSecsOf(ex));
+    return n > 0 ? 'Aguanta ' + n + (n === 1 ? ' segundo' : ' segundos') : null;
+  }
+  if (t !== 'peso_reps' && t !== 'reps') return null;
+  const rg = repRangeOf(ex, piso);
+  if (!rg) return null;
+  const u = repsUnitOf(ex), nombre = u === 'reps' ? 'repeticiones' : u;
+  const uno = rg.max === 1 ? (u === 'reps' ? 'repetición' : u.replace(/s$/, '')) : nombre;
+  const lado = repsPorLadoTxt(ex);
+  return rg.min >= rg.max ? 'Haz ' + rg.max + ' ' + uno + lado : 'Haz de ' + rg.min + ' a ' + rg.max + ' ' + nombre + lado;
+}
+
 // 🔴 v811 · DÓNDE VA EL AVISO DEL DESCANSO CUANDO LA PESTAÑA ES «MENSAJES» (auditoría R25, A1 H3).
 // El aviso flotante (`#gm-rest-mini`) vive a `bottom:76px`, justo sobre la barra de pestañas, y en «Mensajes» ahí están la
 // caja de escribir y las respuestas rápidas: tapaba los controles. Si `topBloque` (el borde de arriba del primer control del
@@ -16540,6 +16564,7 @@ if (typeof module !== 'undefined' && module.exports) {
     repsLadoCorto,
     repsRotulo,
     restMiniBottom,
+    metaRepsTexto,
     EX_SEGUNDOS,
     lastreApplies,
     prFromSets,

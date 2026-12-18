@@ -341,6 +341,20 @@ try {
   await ev(`_gmStopTimers()`); await sleep(200);
   await clean();
 
+  // ── S8d: v812 · sin línea de plan la tarjeta dice la META («Haz de 7 a 10 repeticiones»); con plan, no ──
+  log('\n=== S8d: meta del ejercicio sin línea de plan (v812) ===');
+  await setR('Meta Reps Test', `({lib,byTrack})=>{const a=lib('e1');a.sets=3;a.reps='10';const c=byTrack('cardio');c.sets=1;return [a,c];}`);
+  await sleep(600);
+  await ev(`(()=>{window.__pi=window._progressInfo;window._progressInfo=()=>null;GM._rd={};gmRender();})()`); await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({meta:(document.getElementById('gm-meta-0')||{}).textContent||null,cardio:!!document.getElementById('gm-meta-1'),r0:(document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]')||{}).value})`));
+  check('S8d v812: sin plan, el primer ejercicio dice «🎯 Haz de 7 a 10 repeticiones» y el cardio no dice nada', s.meta === '🎯 Haz de 7 a 10 repeticiones' && !s.cardio, JSON.stringify(s));
+  check('S8d v812: las casillas siguen naciendo en el mínimo del rango (7), no en el tope', String(s.r0) === '7', JSON.stringify(s));
+  await ev(`(()=>{window._progressInfo=()=>({sug:50,pr:null,reps:10,plan:{estado:'repite',kg:50,reps:8,rango:{min:7,max:10},hechas:[8],texto:'50 kg · rango 7-10 · hoy busca 8 reps',saltoGrande:false,avisoCoach:''},deload:false});gmRender();})()`); await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({meta:!!document.getElementById('gm-meta-0'),txt:((document.querySelector('#gm-ex-0 .gm-sets')||{}).textContent||'').slice(0,60)})`));
+  check('S8d v812 CONTROL: con línea de plan la meta NO se repite', !s.meta && /rango 7-10/.test(s.txt), JSON.stringify(s));
+  await ev(`window._progressInfo=window.__pi`);
+  await clean();
+
   // ── S9: P4 · lastre (peso añadido) para peso corporal ──
   log('\n=== S9: lastre para peso corporal (P4) ===');
   await setR('Corporal Test', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
