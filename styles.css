@@ -1782,6 +1782,10 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .gm-sinput::-webkit-outer-spin-button,.gm-sinput::-webkit-inner-spin-button{-webkit-appearance:none}
 .gm-sinput:focus{outline:none;border-color:var(--g2)}
 .gm-sinput[readonly]{background:transparent;border-color:transparent;color:var(--t2)}
+/* v814 · reps sin escribir al tocar «hecho»: borde rojo y un temblor corto (sin movimiento si lo pide el sistema) */
+html .gm-sinput.gm-falta:not([readonly]){border-color:var(--rd);background:var(--rdl)} /* `html` + :not: gana a las reglas de tema oscuro (0,2,1) */
+@keyframes gmFalta{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:no-preference){.gm-sinput.gm-falta{animation:gmFalta .28s ease-out 2}}
 .gm-sinput-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t3);text-align:center;margin-top:2px;line-height:1.25;text-wrap:balance}
 /* v714 · debajo de KG, el total con la barra («75 kg con barra»); vacío no ocupa lugar. Las dos casillas
    se alinean arriba para que REPS no baje cuando aparece. */

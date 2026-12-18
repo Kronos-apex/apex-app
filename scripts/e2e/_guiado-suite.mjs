@@ -44,6 +44,8 @@ await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
 const results = [];
+// v814 · la persona ESCRIBE las reps antes de tocar ✓ (sin número la serie no se marca). Devuelve código para la página.
+const conReps = (ei, si, n = 8) => `{const _r=document.querySelector('#gm-set-${ei}-${si} .gm-sinput[data-field="reps"]');if(_r&&!_r.value){_r.value='${n}';_r.dispatchEvent(new Event('input'));}}`;
 const check = (name, cond, extra = '') => { const line = (cond ? 'OK ' : 'FAIL ') + name + (extra ? ' — ' + extra : ''); results.push(line); log('  ' + line); };
 
 async function freshLogin() {
@@ -229,7 +231,7 @@ try {
   log('\n=== S7b: mover con el descanso corriendo, al primer toque (v806) ===');
   await setR('Mover Descanso Test', `({lib})=>{const a=lib('e36');a.sets=3;const b=lib('e37');b.sets=3;return [a,b];}`);
   await sleep(600);
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`(()=>{${conReps(0,0)}document.getElementById('gm-chk-0-0').click();})()`);
   await sleep(700);
   const vista = `JSON.stringify({pantalla:[...document.querySelectorAll('#gm-body [id^="gm-ex-"]')].filter(e=>/^gm-ex-\\d+$/.test(e.id)).map(e=>{const n=(GM.exercises||[]).map(x=>x.name).find(nm=>e.textContent.includes(nm));return n||'?';}),gm:(GM.exercises||[]).map(e=>e.name),hecha1:isDone('rTest',1,0),hecha0:isDone('rTest',0,0),descanso:!!GM.restTimer,embedded:_gmIsEmbedded()})`;
   const antes = JSON.parse(await ev(vista));
@@ -314,7 +316,7 @@ try {
   log('\n=== S8c: aviso del descanso sobre «Mensajes» a 360/390 px y con letra grande (v811) ===');
   await setR('Aviso Mensajes Test', `({lib})=>{const a=lib('e1');a.sets=3;const b=lib('e2');b.sets=3;return [a,b];}`);
   await sleep(600);
-  await ev(`document.getElementById('gm-chk-0-0').click()`); await sleep(700);
+  await ev(`(()=>{${conReps(0,0)}document.getElementById('gm-chk-0-0').click();})()`); await sleep(700);
   await ev(`gmMinimizeRest()`); await sleep(400);
   const cajas = `JSON.stringify((()=>{const m=document.getElementById('gm-rest-mini');if(!m)return {sinAviso:true};const r=m.getBoundingClientRect();
     const ctl=[...document.querySelectorAll('#cn-msg-quick button,#cn-msg-composer button,#cn-msg-composer textarea')].filter(x=>x.offsetParent!==null).map(x=>x.getBoundingClientRect());
@@ -345,10 +347,10 @@ try {
   log('\n=== S8d: meta del ejercicio sin línea de plan (v812) ===');
   await setR('Meta Reps Test', `({lib,byTrack})=>{const a=lib('e1');a.sets=3;a.reps='10';const c=byTrack('cardio');c.sets=1;return [a,c];}`);
   await sleep(600);
-  await ev(`(()=>{window.__pi=window._progressInfo;window._progressInfo=()=>null;GM._rd={};gmRender();})()`); await sleep(400);
-  s = JSON.parse(await ev(`JSON.stringify({meta:(document.getElementById('gm-meta-0')||{}).textContent||null,cardio:!!document.getElementById('gm-meta-1'),r0:(document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]')||{}).value})`));
+  await ev(`(()=>{window.__pi=window._progressInfo;window._progressInfo=()=>null;gmRender();})()`); await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({meta:(document.getElementById('gm-meta-0')||{}).textContent||null,cardio:!!document.getElementById('gm-meta-1'),r0:(document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]')||{}).value,ph0:(document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]')||{}).placeholder})`));
   check('S8d v812: sin plan, el primer ejercicio dice «🎯 Haz de 7 a 10 repeticiones» y el cardio no dice nada', s.meta === '🎯 Haz de 7 a 10 repeticiones' && !s.cardio, JSON.stringify(s));
-  check('S8d v812: las casillas siguen naciendo en el mínimo del rango (7), no en el tope', String(s.r0) === '7', JSON.stringify(s));
+  check('S8d v814: la casilla de reps nace EN BLANCO (la meta va arriba, no dentro)', s.r0 === '' && s.ph0 === '', JSON.stringify(s));
   await ev(`(()=>{window._progressInfo=()=>({sug:50,pr:null,reps:10,plan:{estado:'repite',kg:50,reps:8,rango:{min:7,max:10},hechas:[8],texto:'50 kg · rango 7-10 · hoy busca 8 reps',saltoGrande:false,avisoCoach:''},deload:false});gmRender();})()`); await sleep(400);
   s = JSON.parse(await ev(`JSON.stringify({meta:!!document.getElementById('gm-meta-0'),txt:((document.querySelector('#gm-ex-0 .gm-sets')||{}).textContent||'').slice(0,60)})`));
   check('S8d v812 CONTROL: con línea de plan la meta NO se repite', !s.meta && /rango 7-10/.test(s.txt), JSON.stringify(s));
@@ -362,11 +364,36 @@ try {
   await ev(`(()=>{const ex=GM.exercises[0];window.__ia=window.isInAdaptation;window.isInAdaptation=()=>false;
     const h=(DB.history[CUR.clientId]=DB.history[CUR.clientId]||[]);
     h.push({__v813:1,date:new Date(Date.now()-86400000).toISOString(),exercises:[{id:ex.id,name:ex.name,sets:[8,8,7].map(r=>({kg:'',reps:String(r),done:true}))}]});
-    GM._rd={};gmRender();})()`); await sleep(400);
+    gmRender();})()`); await sleep(400);
   s = JSON.parse(await ev(`JSON.stringify({track:exTrack(GM.exercises[0]),linea:((document.querySelector('#gm-ex-0 .gm-sets')||{}).textContent||'').slice(0,70),ph:(document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]')||{}).placeholder,val:(document.querySelector('#gm-set-0-2 .gm-sinput[data-field="reps"]')||{}).value})`));
   check('S8e v813: el peso del cuerpo con historial 8-8-7 dice «🎯 rango 7-10 · hoy busca 8 reps»', /🎯 rango 7-10 · hoy busca 8 reps/.test(s.linea) && s.track === 'reps', JSON.stringify(s));
-  check('S8e v813: la casilla trae la meta de placeholder (8) y lo que hizo la última vez de valor (7 en la 3.ª)', s.ph === '8' && s.val === '7', JSON.stringify(s));
+  check('S8e v814: con historial la casilla de reps también nace en blanco (sin la meta ni lo de la última vez)', s.ph === '' && s.val === '', JSON.stringify(s));
   await ev(`(()=>{window.isInAdaptation=window.__ia;DB.history[CUR.clientId]=DB.history[CUR.clientId].filter(x=>!x.__v813);})()`);
+  await clean();
+
+  // ── S8f: v814 · sin reps escritas la serie NO se marca (✓ y botón grande); con el número, sí y se guarda ESE número ──
+  log('\n=== S8f: casilla de reps en blanco: sin número no marca (v814) ===');
+  await setR('Reps Blanco Test', `({lib,byTrack})=>{const a=lib('e1');a.sets=3;a.reps='10';const r=byTrack('reps');r.sets=2;r.reps='12';return [a,r];}`);
+  await sleep(600);
+  const _f814 = `JSON.stringify((()=>{const i=document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]');return {done0:isDone('rTest',0,0),val:i&&i.value,ph:i&&i.placeholder,rojo:!!(i&&i.classList.contains('gm-falta')),foco:document.activeElement===i,toast:((document.getElementById('toast')||{}).textContent||'')};})())`;
+  s = JSON.parse(await ev(_f814));
+  check('S8f v814: la casilla de reps nace vacía y sin número de referencia', s.val === '' && s.ph === '' && !s.done0, JSON.stringify(s));
+  await ev(`document.getElementById('gm-chk-0-0').click()`); await sleep(300);
+  s = JSON.parse(await ev(_f814));
+  check('S8f v814: tocar ✓ sin reps NO marca: enfoca la casilla, la pone en rojo y pide el número', !s.done0 && s.rojo && s.foco && /Escribe cuántas repeticiones hiciste/.test(s.toast), JSON.stringify(s));
+  await ev(`gmActionBtn()`); await sleep(300);
+  s = JSON.parse(await ev(`JSON.stringify({done0:isDone('rTest',0,0),paso:GM.currentStep,descanso:!!GM.restTimer})`));
+  check('S8f v814: el botón grande «Completar serie» tampoco marca sin reps (ni avanza ni abre descanso)', !s.done0 && s.paso === 0 && !s.descanso, JSON.stringify(s));
+  await ev(`(()=>{const i=document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]');i.value='9';i.dispatchEvent(new Event('input'));})()`); await sleep(150);
+  s = JSON.parse(await ev(_f814));
+  check('S8f v814: al escribir se quita el rojo', !s.rojo && s.val === '9', JSON.stringify(s));
+  await ev(`gmActionBtn()`); await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({done0:isDone('rTest',0,0),reps:getLog('rTest',0,0,'reps'),otra:(document.querySelector('#gm-set-0-1 .gm-sinput[data-field="reps"]')||{}).value})`));
+  check('S8f v814: con el número escrito se marca y se guarda ESE número (9); la serie siguiente sigue en blanco', s.done0 && s.reps === '9' && s.otra === '', JSON.stringify(s));
+  await ev(`(()=>{if(GM.restTimer)gmSkipRest();gmAbrirEj&&gmAbrirEj(1);document.getElementById('gm-chk-1-0').click();})()`); await sleep(300);
+  s = JSON.parse(await ev(`JSON.stringify({done:isDone('rTest',1,0),ph:(document.querySelector('#gm-set-1-0 .gm-sinput[data-field="reps"]')||{}).placeholder})`));
+  check('S8f v814: con el peso del cuerpo, igual: sin reps no se marca y la casilla no trae número', !s.done && s.ph === '', JSON.stringify(s));
+  await ev(`_gmStopTimers()`); await sleep(200);
   await clean();
 
   // ── S9: P4 · lastre (peso añadido) para peso corporal ──
@@ -411,11 +438,11 @@ try {
   await sleep(500);
   s = JSON.parse(await ev(`JSON.stringify((()=>{const g=document.getElementById('guided-mode');const con=document.getElementById('cn-today-body');return {inTab:!!(con&&con.contains(g)),embedded:g.classList.contains('gm-embedded'),hidden:g.classList.contains('hidden'),body:!!document.getElementById('gm-body'),cards:document.querySelectorAll('#gm-body .gm-ex-card,#gm-body .gm-ex-fila').length};})())`));
   check('S13: "Hoy" muestra el guiado embebido (dentro del tab, con tarjetas)', s.inTab && s.embedded && !s.hidden && s.body && s.cards >= 1, JSON.stringify(s));
-  await ev(`(()=>{const chk=document.getElementById('gm-chk-0-0');if(chk)chk.click();})()`);
+  await ev(`(()=>{${conReps(0,0)}const chk=document.getElementById('gm-chk-0-0');if(chk)chk.click();})()`);
   await sleep(300);
   s = JSON.parse(await ev(`JSON.stringify({done:isDone('rTest',0,0),embedded:_gmIsEmbedded()})`));
   check('S13: marcar una serie desde el embebido funciona y sigue embebido', s.done && s.embedded, JSON.stringify(s));
-  await ev(`(()=>{if(GM.restTimer)gmSkipRest();const chk=document.getElementById('gm-chk-0-1');if(chk)chk.click();})()`);
+  await ev(`(()=>{if(GM.restTimer)gmSkipRest();${conReps(0,1)}const chk=document.getElementById('gm-chk-0-1');if(chk)chk.click();})()`);
   await sleep(700);
   s = JSON.parse(await ev(`JSON.stringify({allDone:isDone('rTest',0,0)&&isDone('rTest',0,1),hidden:document.getElementById('guided-mode').classList.contains('hidden'),embedded:_gmIsEmbedded(),btnHidden:(document.getElementById('gm-action-btn')||{style:{}}).style.display==='none'})`));
   check('S13: al completar TODO el embebido no se oculta (queda en el tab) y el botón "Cerrar" desaparece', s.allDone && !s.hidden && s.embedded && s.btnHidden, JSON.stringify(s));
@@ -456,7 +483,7 @@ try {
   s = JSON.parse(await ev(`JSON.stringify({closed:_aviCloseTopOverlay(),embedded:_gmIsEmbedded(),hidden:document.getElementById('guided-mode').classList.contains('hidden')})`));
   check('S15 F3: atrás NO cierra el guiado embebido (es un tab, no un overlay)', s.closed === false && s.embedded && !s.hidden, JSON.stringify(s));
   // Descanso REAL abierto (marcar una serie lo lanza) → atrás lo MINIMIZA a banner (v288)
-  await ev(`(()=>{const chk=document.getElementById('gm-chk-0-0');if(chk)chk.click();})()`);
+  await ev(`(()=>{${conReps(0,0)}const chk=document.getElementById('gm-chk-0-0');if(chk)chk.click();})()`);
   await sleep(600);
   s = JSON.parse(await ev(`JSON.stringify({restOpen:!document.getElementById('gm-rest-overlay').classList.contains('hidden'),timer:!!GM.restTimer})`));
   check('S15 v288: marcar una serie abre el descanso fullscreen', s.restOpen && s.timer, JSON.stringify(s));

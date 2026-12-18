@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-18 — v814: la casilla de reps nace en blanco; sin el número la serie no se marca
+- Decisión del dueño (18-dic) tras ver que la gente marcaba con el número que traía la casilla. Se fue `gmRepsDefault`; `_gmPideReps` + `repsFaltan` cortan el ✓ y el botón grande sin reps escritas. Kilos sin tocar (v772).
+- Probado: suite rápida 1818/1832 (+1), 3 sabotajes cazados, `_guiado-suite` TODO OK con S8f nuevo. Medir en 2 semanas: % de ejercicios con todas las series iguales (hoy 81 %).
+
 ## 🔒 2026-12-18 — v813: «hoy busca +1» en los ejercicios con el peso del cuerpo
 - Auditoría R25 A2-3 y decisión D3 del dueño: los ejercicios de peso corporal (casa/parque) nunca progresaban; ahora usan la doble progresión de v752 en repeticiones.
 - `progressionPlanReps` (avi-core) + rama `reps` de `_progressInfo` (app-4) + la tarjeta pinta la línea sin kilos (app-6). Con kilos, idéntico. Casillas: placeholder = meta, valor = lo hecho (v752). Probado con `_guiado-suite` S8e.

@@ -18437,43 +18437,39 @@ test('🔴 v752 · la TABLA aprobada se respeta EXACTA: el generador guarda el m
   assert.ok(algun && algun.repsMin === 12 && algun.reps === 15, 'perder grasa · aislado se guarda 12-15: ' + JSON.stringify([algun && algun.repsMin, algun && algun.reps]));
 });
 
-test('🔴 v752 · la casilla de REPS no trae el tope: trae lo que hizo la última vez; tocar «hecho» sin editar no fabrica progreso', () => {
+test('🔴 v814 · la casilla de REPS nace EN BLANCO, sin número de referencia (antes v752: traía lo de la última vez); los kilos siguen igual', () => {
   const fs = require('fs'), path = require('path');
-  const src = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
-  const i = src.indexOf('function gmRepsDefault'), j = src.indexOf('// Registra los inputs (cualquier modalidad)');
+  const src = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8').replace(/\r\n/g, '\n');
+  const i = src.indexOf('function gmSetCellsHTML'), j = src.indexOf('// v814 · ¿falta escribir las reps');
   assert.ok(i > 0 && j > i, 'no se encontró gmSetCellsHTML');
-  const armar = hist => new Function('core', 'hist', `
-    var GM={routine:{id:'r1'}}; const getLog=()=>''; const esc=s=>String(s); const fmtMiles=core.fmtMiles; const repsUnitOf=core.repsUnitOf;
-    const barTotalLabel=core.barTotalLabel; const holdSecsOf=()=>30; const repRangeOf=core.repRangeOf; const repsFloorOf=core.repsFloorOf;
+  const armar = (hist, logReps) => new Function('core', 'hist', 'logReps', `
+    var GM={routine:{id:'r1'}}; const getLog=(r,ei,si,f)=>f==='reps'?(logReps||''):''; const esc=s=>String(s); const fmtMiles=core.fmtMiles; const repsUnitOf=core.repsUnitOf;
+    const barTotalLabel=core.barTotalLabel; const holdSecsOf=()=>30; const repRangeOf=core.repRangeOf; const repsFloorOf=core.repsFloorOf; const kgSugeridoGris=core.kgSugeridoGris;
     const _curClient=()=>({id:'c1',level:'Intermedio',startDate:'2026-01-01'});
     const _progressInfo=ex=>({plan:core.progressionPlan(hist,ex,{})});
     ${src.slice(i, j)}
-    return {cells:gmSetCellsHTML,def:gmRepsDefault};`)(core, hist);
+    return {cells:gmSetCellsHTML};`)(core, hist, logReps);
   const reps = (html) => { const m = /data-field="reps"[^>]*placeholder="([^"]*)"[^>]*value="([^"]*)"/.exec(html); assert.ok(m, 'no hay casilla de reps'); return { ph: m[1], val: m[2] }; };
-  // (1) Repite: 50×8 cuatro sesiones → trae lo que hizo (8), la meta de hoy (9) solo de placeholder; JAMÁS el tope (12).
+  // Ningún caso trae número, ni de valor ni de placeholder: repite (50×8), sube de peso, primera vez, peso del cuerpo y con lastre.
   const rep4 = armar(_hs(Array.from({ length: 4 }, () => ({ kg: 50, reps: [8, 8, 8, 8] }))));
-  for (let si = 0; si < 4; si++) {
-    const r = reps(rep4.cells('peso_reps', _EX_BARRA, 0, si, false, 50, false, null));
-    assert.strictEqual(r.val, '8', 'serie ' + si + ' trae lo que hizo la última vez');
-    assert.strictEqual(r.ph, '9', 'y la meta de hoy va de placeholder');
-  }
-  // Con series distintas la última vez, cada serie trae la suya.
-  const mixto = armar(_hs([{ kg: 50, reps: [10, 9, 8, 8] }]));
-  assert.deepStrictEqual([0, 1, 2, 3].map(si => reps(mixto.cells('peso_reps', _EX_BARRA, 0, si, false, 50, false, null)).val), ['10', '9', '8', '8']);
-  // (2) Sube de peso: con las reps de ARRANQUE calculadas (10), no con el tope.
   const sube = armar(_hs([{ kg: 50, reps: [12, 12, 12, 12] }, { kg: 50, reps: [12, 12, 12, 12] }]));
-  assert.strictEqual(reps(sube.cells('peso_reps', _EX_BARRA, 0, 0, false, 52.5, false, null)).val, '10');
-  // (3) Primera vez, sin historial: el MÍNIMO del rango (8), nunca el tope (12).
   const nueva = armar([]);
-  assert.strictEqual(reps(nueva.cells('peso_reps', _EX_BARRA, 0, 0, false, null, false, null)).val, '8');
-  // (4) El peso sugerido se ve con coma, sin tilde.
-  const kg = /data-field="kg"[^>]*placeholder="([^"]*)"/.exec(sube.cells('peso_reps', _EX_BARRA, 0, 0, false, 52.5, false, null));
+  const casos = [rep4.cells('peso_reps', _EX_BARRA, 0, 0, false, 50, false, null), rep4.cells('peso_reps', _EX_BARRA, 0, 3, false, 50, false, null),
+    sube.cells('peso_reps', _EX_BARRA, 0, 0, false, 52.5, false, null), nueva.cells('peso_reps', _EX_BARRA, 0, 0, false, null, false, null),
+    nueva.cells('peso_reps', _EX_BARRA, 0, 0, false, null, false, 15), nueva.cells('reps', { id: 'e9', reps: '10' }, 0, 0, false, null, false, null),
+    nueva.cells('reps', { id: 'e9', reps: '10' }, 0, 0, false, null, true, null)];
+  casos.forEach((h, k) => assert.deepStrictEqual(reps(h), { ph: '', val: '' }, '🔴 caso ' + k + ': la casilla de reps trae un número'));
+  // CONTROL: lo que la persona ya escribió (o quedó guardado) SÍ se ve.
+  assert.deepStrictEqual(reps(armar([], '9').cells('peso_reps', _EX_BARRA, 0, 0, false, null, false, null)), { ph: '', val: '9' });
+  // Los kilos NO cambian (v772): el sugerido sigue de placeholder y en data-sug.
+  const kg = /data-field="kg"[^>]*placeholder="([^"]*)"/.exec(casos[2]);
   assert.strictEqual(kg[1], '52,5');
-  // (5) Y «hecho» sin editar (casilla vacía) anota lo mismo, no el tope: el cable de gmLogRow.
+  assert.ok(/data-sug="52\.5"/.test(casos[2]), 'CONTROL: el kilo sugerido sigue viajando en data-sug');
+  // gmLogRow ya no rellena las reps vacías, y el número de antes no existe.
   const sc = sinComentarios(src);
   const logRow = sc.slice(sc.indexOf('function gmLogRow'), sc.indexOf('function gmLogCardio'));
-  assert.match(logRow, /gmRepsDefault\(ex,ei,si\)/, '🔴 gmLogRow volvió a anotar el tope cuando la casilla está vacía');
-  assert.ok(!/v=ex\.reps/.test(logRow));
+  assert.ok(!/field==='reps'/.test(logRow) && !/ex\.reps/.test(logRow), '🔴 gmLogRow volvió a inventar las reps de una casilla vacía');
+  assert.ok(!/gmRepsDefault/.test(sc), '🔴 volvió el número de referencia de la casilla (gmRepsDefault)');
 });
 
 test('🔴 v752 · «llegó al tope» exige TODAS las series del plan anotadas y en el tope', () => {
@@ -24882,8 +24878,8 @@ test('🔒 v714 · en el guiado: KG siempre, total solo con la barra ELEGIDA, y 
   // Ejecutar las celdas de verdad: con barra elegida (15) y 60 anotados → KG + «75 kg con barra»; sin barra → KG solo.
   const fnSrc = (e6.match(/function gmSetCellsHTML\([\s\S]*?\n\}/) || [])[0];
   assert.ok(fnSrc, 'CONTROL: encontré gmSetCellsHTML');
-  const mk = new Function('GM', 'getLog', 'esc', 'barTotalLabel', 'repsUnitOf', 'gmRepsDefault', 'fmtMiles', 'return (' + fnSrc + ')');
-  const pinta = mk({ routine: { id: 'r1' } }, (r, ei, si, f) => (f === 'kg' ? '60' : '10'), s => String(s), core.barTotalLabel, () => 'reps', ex => ({ valor: ex.reps, meta: ex.reps }), core.fmtMiles);
+  const mk = new Function('GM', 'getLog', 'esc', 'barTotalLabel', 'repsUnitOf', 'fmtMiles', 'return (' + fnSrc + ')');
+  const pinta = mk({ routine: { id: 'r1' } }, (r, ei, si, f) => (f === 'kg' ? '60' : '10'), s => String(s), core.barTotalLabel, () => 'reps', core.fmtMiles);
   const conBarra = pinta('peso_reps', { reps: '10' }, 0, 0, false, null, false, 15);
   assert.ok(/>KG</.test(conBarra) && /<div class="gm-bar-total">75 kg con barra<\/div>/.test(conBarra) && /data-bar="15"/.test(conBarra), conBarra);
   assert.strictEqual((conBarra.match(/class="gm-scell-top"/g) || []).length, 2, 'las dos casillas se alinean arriba');
@@ -30046,11 +30042,11 @@ test('🔴 v772 · el guiado guarda el sugerido al anotar la serie: la casilla l
   const caso = (kgValue, sug) => {
     const kg = mk('kg', kgValue, sug != null ? { sug: String(sug) } : {}), reps = mk('reps', '10');
     const guardado = {};
-    const f = new Function('core', 'GM', 'document', 'setLog', 'gmRepsDefault', 'exTrack', 'gmLogCardio', 'gmBarTotal',
+    const f = new Function('core', 'GM', 'document', 'setLog', 'exTrack', 'gmLogCardio', 'gmBarTotal',
       'const kgAGuardar = core.kgAGuardar;\n' + tomar('gmLogRow', a6raw) + '\nreturn gmLogRow;')(
       core, { exercises: [{ id: 'e1' }], routine: { id: 'r1' } },
       { getElementById: () => ({ querySelectorAll: () => [kg, reps] }) },
-      (rid, ei, si, campo, v) => { guardado[campo] = v; }, () => ({ valor: '10' }), () => 'peso_reps', () => {}, () => {});
+      (rid, ei, si, campo, v) => { guardado[campo] = v; }, () => 'peso_reps', () => {}, () => {});
     f(0, 0);
     return { guardado, kg };
   };
@@ -31927,9 +31923,7 @@ test('🔴 v812 · la tarjeta del guiado pinta la meta SOLO cuando no hay línea
   assert.match(g, /if\(!setsEl\.firstChild&&typeof metaRepsTexto==='function'\)/, '🔴 la meta se pinta aunque ya haya otra línea de plan');
   assert.match(g, /textContent='🎯 '\+_meta/, 'la meta no lleva el 🎯 de las demás líneas');
   assert.match(g, /repsFloorOf\(_c,Date\.now\(\)\)/, 'la meta no respeta el piso de salud');
-  // Las casillas SIGUEN naciendo en el mínimo (v752): esta versión no toca `gmRepsDefault`.
-  const rd = _t809Cuerpo(a6, 'gmRepsDefault');
-  assert.match(rd, /return \{valor:d\.min,meta:d\.min\}/);
+  // (v814: la casilla ya no trae número —ni el mínimo—; lo fija su propia prueba.)
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -32030,8 +32024,49 @@ test('🔴 v813 · la tarjeta del guiado pinta la línea de plan en repeticiones
   const a6 = sinComentarios(_t809Src('app-6-extra.js'));
   const g = a6.slice(a6.indexOf('const gmInfo=(typeof _progressInfo'), a6.indexOf('const gmTrack = exTrack(ex);'));
   assert.match(g, /if\(gmSug\|\|\(gmInfo&&gmInfo\.soloReps&&gmInfo\.plan&&!gmDeload\)\)\{/, '🔴 sin kilos la tarjeta no pinta la línea del plan en reps');
-  // El número de las casillas sigue siendo lo que la persona HIZO (placeholder = la meta): tocar «hecho» sin editar no fabrica progreso (v752).
-  assert.match(_t809Cuerpo(a6, 'gmRepsDefault'), /estado==='repite'&&h\.length/);
+  // (v814: la meta vive en esta línea; la casilla de reps nace en blanco.)
+});
+
+// ════════════════════════════════════════════════════════════════════════
+// 🔴 v814 · SIN REPS ESCRITAS LA SERIE NO SE MARCA (decisión del dueño, 18-dic: «prefiero que cada quien apunte sus
+// reps y el espacio quede en blanco sin números de referencia»). Datos 17-nov→17-dic: 81 % de los ejercicios con 3+
+// series tenía las mismas reps en todas; parte venía de tocar «hecho» con el número que traía la casilla.
+// ════════════════════════════════════════════════════════════════════════
+test('🔴 v814 · tocar «hecho» con la casilla de reps vacía NO marca la serie: enfoca la casilla y pide el número', () => {
+  // La regla pura.
+  ['', '  ', null, undefined, '0', 'abc', '-3'].forEach(v => assert.strictEqual(core.repsFaltan(v), true, JSON.stringify(v) + ' no es un número de reps'));
+  ['1', '8', ' 12 ', '20'].forEach(v => assert.strictEqual(core.repsFaltan(v), false, JSON.stringify(v) + ' sí es un número de reps'));
+  // `_gmPideReps` EJECUTADO con una fila de juguete.
+  const a6raw = _t809Src('app-6-extra.js');
+  const fn = _t809Cuerpo(a6raw, '_gmPideReps');
+  const correr = (inp) => {
+    const dichos = []; const clases = new Set(); let enfocada = false;
+    if (inp) { inp.classList = { add: c => clases.add(c), remove: c => clases.delete(c) }; inp.focus = () => { enfocada = true; }; inp.addEventListener = () => {}; inp.offsetWidth = 1; }
+    const doc = { getElementById: () => ({ querySelector: q => (/data-field="reps"/.test(q) ? inp : null) }) };
+    const r = new Function('document', 'repsFaltan', 'toast', 'a11ySay', 'navigator', fn + '\nreturn _gmPideReps(0,1);')(
+      doc, core.repsFaltan, t => dichos.push(t), t => dichos.push(t), {});
+    return { r, dichos, clases: [...clases], enfocada };
+  };
+  const vacia = correr({ value: '', readOnly: false });
+  assert.strictEqual(vacia.r, true, '🔴 con la casilla vacía la serie se marca igual');
+  assert.ok(vacia.enfocada && vacia.clases.includes('gm-falta'), '🔴 no enfoca ni marca en rojo la casilla que falta');
+  assert.ok(vacia.dichos.some(t => /Escribe cuántas repeticiones hiciste/.test(t)), '🔴 no le dice qué falta');
+  assert.strictEqual(correr({ value: '8', readOnly: false }).r, false, 'CONTROL: con el número escrito, se marca');
+  assert.strictEqual(correr({ value: '', readOnly: true }).r, false, 'CONTROL: una serie ya marcada (bloqueada) no se pregunta');
+  assert.strictEqual(correr(null).r, false, 'CONTROL: sin casilla de reps (segundos, cardio) no se pregunta');
+  // Las DOS vías que marcan una serie normal preguntan ANTES de anotar y marcar.
+  const a6 = sinComentarios(a6raw);
+  for (const nombre of ['gmActionBtn', 'gmToggleSet']) {
+    const cuerpo = _t809Cuerpo(a6, nombre);
+    const g = cuerpo.search(/if\(_gmPideReps\(ei, ?si\)\) return;/), l = cuerpo.indexOf('gmLogRow('), d = cuerpo.indexOf('setDone(');
+    assert.ok(g > 0 && l > g && d > g, '🔴 ' + nombre + ' marca la serie sin las reps escritas');
+  }
+  // Calentamiento y dropset (filas auxiliares) siguen como estaban.
+  assert.ok(!/_gmPideReps/.test(_t809Cuerpo(a6, 'gmToggleAux')), 'CONTROL: las filas auxiliares no cambian');
+  // El rojo se ve también en tema oscuro (sus reglas pesan 0,2,1).
+  const css = require('fs').readFileSync(require('path').join(__dirname, 'styles.css'), 'utf8');
+  assert.ok(/html \.gm-sinput\.gm-falta:not\(\[readonly\]\)\{border-color:var\(--rd\);background:var\(--rdl\)\}/.test(css), '🔴 falta el rojo de la casilla sin reps');
+  assert.ok(/@media \(prefers-reduced-motion:no-preference\)\{\.gm-sinput\.gm-falta\{animation:gmFalta/.test(css), 'el temblor respeta «reducir movimiento»');
 });
 
 // ══════════════════════════════════════════════════════

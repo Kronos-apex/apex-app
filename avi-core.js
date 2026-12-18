@@ -2596,6 +2596,17 @@ function kgAGuardar(escrito, gris) {
   const n = parseFloat(gris);
   return n > 0 ? String(n) : null;
 }
+// v814 · LA CASILLA DE REPS NACE EN BLANCO (decisión del dueño, 18-dic: «prefiero que cada quien apunte sus reps y el
+// espacio quede en blanco sin números de referencia»). La gente tocaba «hecho» sin mirar el número que traía la casilla
+// y la serie quedaba con reps que no hizo. Ahora la serie NO se marca hasta que se escriba cuántas hizo.
+// `repsFaltan` = true si lo escrito no es un número de repeticiones (vacío, 0, letras). Los kilos NO pasan por aquí (v772).
+function repsFaltan(escrito) {
+  if (escrito == null) return true;
+  const t = String(escrito).trim();
+  if (!t) return true;
+  const n = Number(t.replace(',', '.'));
+  return !isFinite(n) || n < 1;
+}
 function barTotalLabel(kg, bar) {
   const b = _barNum(bar);
   if (b == null || b <= 0) return '';
@@ -16672,6 +16683,7 @@ if (typeof module !== 'undefined' && module.exports) {
     wuElegirLista,
     kgSugeridoGris,
     kgAGuardar,
+    repsFaltan,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,

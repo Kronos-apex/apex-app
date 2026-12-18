@@ -135,10 +135,12 @@ async function medirCaso(caso, nSesiones, nEx) {
     // dispara: saveSessionToHistory recorre TODOS los ejercicios de la rutina (app-4-entreno.js
     // ~2619-2628) y por cada uno con barra por defecto llama exerciseBarKg → exerciseIdentity,
     // que recorre TODO DB.history[cliente] (avi-core.js:1509 y :9764).
+    await ev(`(()=>{const r=document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]');if(r&&!r.value)r.value='8';})()`); // v814 · sin reps la serie no se marca
     const marcar = await ev(`window.__medir(()=>{ gmToggleSet(0,0,0); })`);
     log(`  (a) marcar 1 serie (gmToggleSet) — ${nEx} ej., ${nSesiones} sesiones`, marcar);
     // Segunda serie (para no medir en falso el primer toque especial: activar el crono de descanso etc.)
     await sleep(300);
+    await ev(`(()=>{const r=document.querySelector('#gm-set-0-1 .gm-sinput[data-field="reps"]');if(r&&!r.value)r.value='8';})()`); // v814 · sin reps la serie no se marca
     const marcar2 = await ev(`window.__medir(()=>{ gmToggleSet(0,1,1); })`);
     log('  (a) marcar 2ª serie', marcar2);
     // Repintado COMPLETO de gmRender (dispara con: cambiar ánimo, reportar dolor, reordenar,

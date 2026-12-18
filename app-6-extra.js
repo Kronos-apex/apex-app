@@ -1420,32 +1420,10 @@ function repsSanityHint(rid, ei, si, el){
   }catch(_e){}
 }
 
-// v752 · QUÉ NÚMERO TRAE LA CASILLA DE REPS. Antes traía el TOPE del rango escrito: quien tocaba «hecho» sin
-// editar (el 52 % de las series reales) anotaba el tope y la app lo leía como «llegó» y le subía el peso en falso.
-// Ahora trae lo que la persona HIZO la última vez con ese peso (serie por serie); con peso nuevo, las reps de
-// arranque; sin historial, el MÍNIMO del rango. La META de hoy («busca 1 rep más») va de placeholder, jamás de valor:
-// tocar «hecho» sin editar nunca fabrica progreso. → {valor, meta}
-function gmRepsDefault(ex,ei,si){
-  const respaldo=parseInt(ex&&ex.reps)||1;
-  try{
-    if(typeof GM==='undefined'||!GM)return {valor:respaldo,meta:respaldo};
-    GM._rd=GM._rd||{};
-    let d=GM._rd[ei];
-    if(!d){
-      const info=(typeof _progressInfo==='function')?_progressInfo(ex):null;
-      const c=(typeof _curClient==='function')?_curClient():null;
-      const piso=(c&&typeof repsFloorOf==='function')?repsFloorOf(c,Date.now()):0;
-      const rg=(typeof repRangeOf==='function')?repRangeOf(ex,piso):null;
-      d={plan:info&&info.plan,min:rg?rg.min:respaldo};
-      GM._rd[ei]=d;
-    }
-    const pl=d.plan;
-    if(!pl)return {valor:d.min,meta:d.min};
-    const h=pl.hechas||[];
-    const valor=(pl.estado==='repite'&&h.length)?h[Math.min(si,h.length-1)]:pl.reps;
-    return {valor:valor,meta:pl.reps};
-  }catch(e){return {valor:respaldo,meta:respaldo};}
-}
+// v814 · la casilla de REPS nace EN BLANCO, sin número de referencia (decisión del dueño, 18-dic). Hasta v813 traía
+// lo de la última vez (`gmRepsDefault`, v752) y la gente tocaba «hecho» sin mirarla: la serie quedaba con reps que no hizo.
+// La meta de hoy sigue ARRIBA, en la línea del plan o «🎯 Haz de X a Y repeticiones» (v812/v813), nunca dentro de la casilla.
+// Sin número escrito la serie NO se marca: `_gmPideReps` (abajo) enfoca la casilla y lo pide.
 
 // Celdas de input del modo guiado SEGÚN la modalidad (espeja el flujo clásico):
 // peso_reps → KG+REPS · reps → REPS · tiempo → SEG+▶crono · cardio → MIN+KM.
@@ -1456,7 +1434,6 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
   // v784 · y en los de un lado, cómo se cuenta: «REPS POR PIERNA», «REPS EN TOTAL» (`repsRotulo`, la misma fuente).
   const RL=(typeof repsRotulo==='function'?repsRotulo(ex):(typeof repsUnitOf==='function'?repsUnitOf(ex):'reps')).toUpperCase();
   const g=f=>getLog(GM.routine.id,ei,si,f);
-  const RD=(track==='peso_reps'||track==='reps')?gmRepsDefault(ex,ei,si):{valor:ex.reps,meta:ex.reps};
   // v714 · `B` (solo peso con barra ELEGIDA): la casilla del peso lleva debajo el total con la barra y
   // las dos casillas se alinean arriba, para que REPS no baje cuando aparece esa línea.
   const cell=(f,attrs,ph,val,label,span,B)=>`<div${span?' style="grid-column:2/4"':''}${B?' class="gm-scell-top"':''}>
@@ -1465,8 +1442,8 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
     <div class="gm-sinput-label">${label}</div>${B&&B.bar!=null?`<div class="gm-bar-total">${esc(barTotalLabel(val,B.bar))}</div>`:''}</div>`;
   // Peso corporal con lastre activo: celda KG (peso añadido) + REPS, igual que la clásica
   // (mismo campo 'kg' → entra al volumen). Sin lastre: solo REPS a lo ancho.
-  if(track==='reps'&&lastre) return cell('kg','type="number" step="0.5" min="0"','lastre',g('kg'),'LASTRE',false)+cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,false);
-  if(track==='reps') return cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,true);
+  if(track==='reps'&&lastre) return cell('kg','type="number" step="0.5" min="0"','lastre',g('kg'),'LASTRE',false)+cell('reps','type="number" min="1"','',g('reps'),RL,false);
+  if(track==='reps') return cell('reps','type="number" min="1"','',g('reps'),RL,true);
   if(track==='tiempo') return cell('secs','type="number" min="0"',holdSecsOf(ex),g('secs')||holdSecsOf(ex),'SEG',false)
     +gmTiempoBotonHTML(ei,si,done); // v790 · un solo botón: cuenta y marca
   if(track==='cardio') return cell('min','type="number" min="0"','min',g('min')||ex.reps,'MIN',false)+cell('dist','type="number" min="0" step="0.1"','km',g('dist'),'KM',false);
@@ -1477,9 +1454,24 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
   const B=(barSum!=null&&typeof barTotalLabel==='function')?{bar:barSum}:null;
   // v772 · el número gris viaja en `data-sug` (crudo, sin separador de miles): `gmLogRow` lo guarda si la persona no escribe kilos.
   const _gris=(typeof kgSugeridoGris==='function')?kgSugeridoGris(ex.defaultKg,gmSug):null;
-  return cell('kg','type="number" step="0.5" min="0"'+(_gris!=null?' data-sug="'+_gris+'"':''),ex.defaultKg||(gmSug?fmtMiles(gmSug):'kg'),g('kg'),'KG',false,B)+cell('reps','type="number" min="1"',RD.meta,g('reps')||RD.valor,RL,false,B&&{});
+  return cell('kg','type="number" step="0.5" min="0"'+(_gris!=null?' data-sug="'+_gris+'"':''),ex.defaultKg||(gmSug?fmtMiles(gmSug):'kg'),g('kg'),'KG',false,B)+cell('reps','type="number" min="1"','',g('reps'),RL,false,B&&{});
 }
 
+// v814 · ¿falta escribir las reps de esta serie? Si falta: enfoca la casilla, la marca en rojo, lo dice y devuelve
+// true (quien llama NO marca la serie). Solo mira la casilla de REPS de una serie normal; kilos, segundos, cardio,
+// calentamiento y dropset siguen como estaban. Ya marcada (readonly) no se pregunta.
+function _gmPideReps(ei, si){
+  const row=document.getElementById(`gm-set-${ei}-${si}`);
+  const inp=row?row.querySelector('.gm-sinput[data-field="reps"]'):null;
+  if(!inp||inp.readOnly||!repsFaltan(inp.value)) return false;
+  inp.classList.remove('gm-falta'); void inp.offsetWidth; inp.classList.add('gm-falta');
+  inp.addEventListener('input',()=>inp.classList.remove('gm-falta'),{once:true});
+  try{ inp.focus({preventScroll:false}); }catch(_e){ inp.focus(); }
+  if(navigator.vibrate)navigator.vibrate(30); // toque de dedo (≤40 ms, v703): no es un aviso
+  toast('✍️ Escribe cuántas repeticiones hiciste');
+  if(typeof a11ySay==='function') a11ySay('Escribe cuántas repeticiones hiciste para marcar la serie.');
+  return true;
+}
 // Registra los inputs (cualquier modalidad) de una serie del guiado y los bloquea.
 function gmLogRow(ei, si){
   const ex=GM.exercises[ei];
@@ -1490,7 +1482,7 @@ function gmLogRow(ei, si){
   const inps=row.querySelectorAll('.gm-sinput[data-field]');
   inps.forEach(inp=>{
     let v=inp.value;
-    if(inp.dataset.field==='reps' && !v) v=String(gmRepsDefault(ex,ei,si).valor); // reps vacío → lo que hizo la última vez (v752: ya no el tope)
+    // v814 · las reps NO se rellenan: sin número la serie ni llega aquí (`_gmPideReps`).
     // v772 · kilos vacíos con un número gris → se guarda ESE número (la serie sin kilos no cuenta para subir ni para el récord).
     if(inp.dataset.field==='kg'){ const _k=kgAGuardar(v,inp.dataset.sug); if(_k!=null){ v=_k; inp.value=_k; if(inp.dataset.bar!=null&&typeof gmBarTotal==='function') gmBarTotal(inp); } }
     setLog(GM.routine.id, ei, si, inp.dataset.field, v);
@@ -1812,6 +1804,7 @@ function gmActionBtn(){
   if(GM.currentStep >= GM.steps.length){ closeGuidedMode(); return; }
   const {ei, si, ex} = GM.steps[GM.currentStep];
   if(exTrack(ex)==='hiit'){ toast('▶ Inicia el HIIT con el botón de su tarjeta'); return; } // el HIIT lo maneja su tarjeta de intervalos
+  if(_gmPideReps(ei, si)) return; // v814 · sin reps escritas no se marca
   gmLogRow(ei, si); // registra los inputs de la modalidad (kg/reps, reps, secs, min/km)
   setDone(GM.routine.id, ei, si, true);
   if(navigator.vibrate)navigator.vibrate(40);
@@ -1847,6 +1840,7 @@ function gmToggleSet(ei, si, stepIdx){
   const num=document.getElementById(`gm-snum-${ei}-${si}`);
   const ex=GM.exercises[ei];
   if(!done){
+    if(_gmPideReps(ei,si)) return; // v814 · sin reps escritas no se marca
     gmLogRow(ei,si); // registra los inputs de la modalidad y los bloquea
     setDone(GM.routine.id,ei,si,true);
     // v689 · la serie que CIERRA un ejercicio de peso mira la bajada contra la sesión anterior. En orden, la
