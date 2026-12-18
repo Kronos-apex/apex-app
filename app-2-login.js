@@ -980,19 +980,36 @@ function renderPickerForTarget(){
   if(pickerTarget==='substitute'){
     if(titleEl)titleEl.textContent='🔄 Cambiar ejercicio';
     list.innerHTML='';
-    filtered.forEach(ex=>{
+    // v808 · el ejercicio que se cambia NO se ofrece como reemplazo de sí mismo; y, sin búsqueda, la alternativa
+    // que escogió el coach va PRIMERO (si pasa el filtro de entorno y la zona que duele). Con búsqueda, la lista de siempre.
+    const _from=CUR.subFrom||null;
+    let _lista=_from?filtered.filter(e=>e.id!==_from.id):filtered;
+    let _alt=null;
+    if(!_pkQ&&_from&&typeof alternativaCoach==='function'){
+      const a=alternativaCoach(_from.id,DB.exercises,_pkLim);
+      if(a&&a.id!==_from.id&&(env==='all'||(a.env||['gym']).includes(env))&&_pkOk(a)) _alt=a;
+    }
+    const _fila=(ex,extra)=>{
       const div=document.createElement('div');
-      div.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rsm);cursor:pointer;border:1.5px solid var(--br);background:var(--w);margin-bottom:3px;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)';
-      div.innerHTML=`${muscleIcon(ex.muscle,20)}<div style="flex:1"><div style="font-size:13px;font-weight:600">${esc(ex.name)} ${envChips(ex.env)}</div><div style="font-size:11px;color:var(--t2)">${esc([typeof muscleHuman==='function'?muscleHuman(ex.muscle):ex.muscle,ex.type].filter(Boolean).join(' · '))}</div></div><span style="font-size:17px;color:var(--gt)">→</span>`;
+      div.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:'+(extra?'var(--r)':'var(--rsm)')+';cursor:pointer;border:1.5px solid '+(extra?'var(--g2)':'var(--br)')+';background:'+(extra?'var(--gl)':'var(--w)')+';margin-bottom:3px;min-height:44px;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)';
+      div.innerHTML=`${muscleIcon(ex.muscle,20)}<div style="flex:1"><div style="font-size:13px;font-weight:600">${esc(ex.name)} ${envChips(ex.env)}</div><div style="font-size:11px;color:var(--t2)">${extra?esc(extra):esc([typeof muscleHuman==='function'?muscleHuman(ex.muscle):ex.muscle,ex.type].filter(Boolean).join(' · '))}</div></div><span style="font-size:17px;color:var(--gt)">→</span>`;
       div.onclick=()=>_applySubstitute(ex);
-      list.appendChild(div);
-    });
+      return div;
+    };
+    const _rotulo=t=>{ const r=document.createElement('div'); r.style.cssText='font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gt);margin:6px 2px 6px'; r.textContent=t; return r; };
+    if(_alt){
+      list.appendChild(_rotulo('La que escogió '+(coachNameForClient()||'tu coach')));
+      list.appendChild(_fila(_alt,'Cuando no puedas hacer '+(_from.name||'este ejercicio')));
+      _lista=_lista.filter(e=>e.id!==_alt.id);
+      if(_lista.length) list.appendChild(_rotulo(CUR.pkFilter&&CUR.pkFilter!=='all'?'Otros de '+(typeof muscleHuman==='function'?muscleHuman(CUR.pkFilter):CUR.pkFilter):'Otros ejercicios'));
+    }
+    _lista.forEach(ex=>list.appendChild(_fila(ex,'')));
     // 🔒 CANDADO DE LAURA (27-ago §4): el selector filtrado NO puede quedarse vacío en silencio.
     // «Sin ejercicios en esta categoría» se lee como un error de la app cuando en realidad la app
     // está haciendo lo correcto — y le deja a la persona la duda de si tiene que hacerlo igual.
     // Con el catálogo de hoy esto le pasa de verdad a un tríceps en gimnasio con codo declarado.
     // Y la última frase es obligatoria: si saltárselo pareciera costarle algo, nadie se lo salta.
-    if(!filtered.length){
+    if(!_lista.length&&!_alt){
       const _porQ=_pkVacio(null);
       if(_porQ){ list.innerHTML=_porQ; return; }
       const _porZona=_pkLim&&_pkLim.length&&DB.exercises.some(e=>(CUR.pkFilter==='all'||e.muscle===CUR.pkFilter));

@@ -698,6 +698,28 @@ const PLANTILLAS_INICIO = {
   },
 };
 
+// v808 · LA ALTERNATIVA QUE ESCOGIÓ EL COACH. Las 24 parejas `ejercicio → alternativa` de las plantillas de inicio
+// (docs/plantillas-inicio-BORRADOR.json; son las mismas en todos los días). «Cambiar ejercicio» la muestra primero,
+// a TODO el que tenga ese ejercicio en su rutina (decisión del dueño, 17-dic), no solo a quien salió de una plantilla.
+const ALTERNATIVAS_COACH = {
+  e42:'e349', e61:'e70', e37:'e160', e15:'e148', e60:'e161', e45:'e94',
+  e36:'e70', e64:'e20', e6:'e104', e51:'e52', e84:'e219', e24:'e149',
+  e23:'e98', e11:'e30', e350:'e349', e44:'e96', e126:'e148', e87:'e163',
+  e218:'e113', e21:'e100', e228:'e113', e111:'e289', e114:'e52', e16:'e159',
+};
+
+// La alternativa del coach para un ejercicio, ya como objeto de la biblioteca. PURA. null si: no hay pareja, la
+// alternativa no está en la biblioteca, es el mismo ejercicio, o carga una zona que duele (`limKeys`, mismo filtro
+// que el resto del selector: `exerciseContraindicated`). Sin `limKeys` no hay zona que cuidar.
+function alternativaCoach(exId, lib, limKeys) {
+  const altId = exId && ALTERNATIVAS_COACH[exId];
+  if (!altId || altId === exId) return null;
+  const alt = (Array.isArray(lib) ? lib : []).find(e => e && e.id === altId);
+  if (!alt) return null;
+  if (limKeys && limKeys.length && exerciseContraindicated(alt, limKeys, lib)) return null;
+  return alt;
+}
+
 // ¿Hay plantilla de inicio para esta persona? PURA. Vale para CUALQUIER nivel (v805, decisión del coach);
 // sin sexo declarado (cae a 'M') y sin plantilla para la combinación (p. ej. 1 día o 6) → null y el generador sigue como siempre.
 function plantillaInicioFor(place, sexKey, days, level, plantillas) {
@@ -16561,6 +16583,8 @@ if (typeof module !== 'undefined' && module.exports) {
     wuResolveRecipe,
     GEN_SPLITS,
     PLANTILLAS_INICIO,
+    ALTERNATIVAS_COACH,
+    alternativaCoach,
     genSepararPiernas,
     _genPatron,
     EX_UNCOMMON,

@@ -2993,6 +2993,7 @@ function todayMoveEx(ei,dir){
 function todaySubstitute(ei){
   const w=_todayWork(); if(!w)return; const ex=w.exercises[ei]; if(!ex)return;
   CUR.subEi=ei; pickerTarget='substitute';
+  CUR.subFrom={id:ex.id,name:ex.name||''};   // v808: el que se cambia (el selector lo quita y busca su alternativa)
   CUR.pkFilter=ex.muscle||'all'; CUR.pkEnv='all';
   const es=document.getElementById('pk-env'); if(es)es.value='all';
   if(typeof _pkResetQ==='function')_pkResetQ();

@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-17 — v808: «Cambiar ejercicio»: primero la que escogió el coach
+- Auditoría R25 / decisión del dueño: la alternativa del coach se muestra a TODO el que tenga ese ejercicio (40 de 46 asesorados), arriba y en verde, sin repetir el ejercicio que se cambia.
+- Dato: `ALTERNATIVAS_COACH` (24 parejas del borrador de plantillas). Pura `alternativaCoach` respeta `exerciseContraindicated`. Maqueta aprobada en `DOCUMENTOS/maquetas/2026-12-17-cambiar-alternativa/`.
+
 ## 🔒 2026-12-17 — v807: la plantilla ya no deja dos días iguales seguidos
 - Primer hallazgo arreglado de la auditoría R25 (`docs/auditoria-relojes-y-primera-semana-2026-12-17/`): 4 días fuera del gimnasio, registro de martes a viernes → «A 2» y «A» idénticas en días seguidos. Hoy sin víctimas (las 2 altas con esa configuración son anteriores a v805); el dueño: «dale, arregla lo de los días seguidos».
 - Clase cerrada: el reparto de días ahora sabe de sesiones iguales además de días de pierna (`genSepararPiernas(dias, piernas, iguales)`).

@@ -31579,6 +31579,57 @@ test('v805 · todas las plantillas siguen sin pasar de equipo poco común, y el 
   out.routines.forEach(r => r.exercises.forEach(e => assert.ok(!core.exerciseContraindicated(e, lim.keys, _LIB_REAL), e.name)));
 });
 
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v808 · «CAMBIAR EJERCICIO»: PRIMERO LA QUE ESCOGIÓ EL COACH
+// Medido (17-dic): la alternativa del coach quedaba en el puesto 30 de 40 en glúteo y el selector hasta ofrecía
+// el MISMO ejercicio que se quería cambiar. Decisión del dueño: se muestra a todo el que lo tenga.
+// ═════════════════════════════════════════════════════════════════════════════
+test('🔴 v808 · ALTERNATIVAS_COACH = las 24 parejas del borrador, y todas existen en la biblioteca', () => {
+  // Las 24 parejas tal como las escribió el coach en el borrador de plantillas (el borrador no va en el repo: se copian aquí).
+  const esperado = {"e42":"e349","e61":"e70","e37":"e160","e15":"e148","e60":"e161","e45":"e94","e36":"e70","e64":"e20","e6":"e104","e51":"e52","e84":"e219","e24":"e149","e23":"e98","e11":"e30","e350":"e349","e44":"e96","e126":"e148","e87":"e163","e218":"e113","e21":"e100","e228":"e113","e111":"e289","e114":"e52","e16":"e159"};
+  assert.strictEqual(Object.keys(esperado).length, 24);
+  assert.deepStrictEqual(core.ALTERNATIVAS_COACH, esperado, 'el mapa del código no es el del borrador del coach');
+  // Si el borrador está a la mano (copia de trabajo del PO), tiene que coincidir con el mapa.
+  const fs = require('fs'), path = require('path'), bor = path.join(__dirname, 'docs', 'plantillas-inicio-BORRADOR.json');
+  if (fs.existsSync(bor)) {
+    const j = JSON.parse(fs.readFileSync(bor, 'utf8')), del = {};
+    Object.values(j.dias).forEach(d => d.ejercicios.forEach(e => { if (e.alternativa) del[e.id] = e.alternativa.id; }));
+    assert.deepStrictEqual(del, esperado, 'el borrador del coach cambió: actualiza ALTERNATIVAS_COACH');
+  }
+  const ids = new Set(_LIB_REAL.map(e => e.id));
+  Object.entries(core.ALTERNATIVAS_COACH).forEach(([k, v]) => { assert.ok(ids.has(k) && ids.has(v), k + ' → ' + v + ' no existe en la biblioteca'); assert.notStrictEqual(k, v); });
+});
+
+test('🔴 v808 · alternativaCoach: la devuelve, y calla si no hay pareja, no existe o carga la zona que duele', () => {
+  const a = core.alternativaCoach('e42', _LIB_REAL, []);
+  assert.ok(a && a.id === 'e349', 'e42 (hip thrust con barra) → e349 (con banda)');
+  assert.strictEqual(core.alternativaCoach('e1', _LIB_REAL, []), null, 'sin pareja → null');
+  assert.strictEqual(core.alternativaCoach('e42', [], []), null, 'la alternativa no está en la biblioteca → null');
+  // CONTROL: e61 → e70 (sentadilla goblet) carga la rodilla. Sin zona SÍ sale; con rodilla NO.
+  assert.strictEqual(core.alternativaCoach('e61', _LIB_REAL, null).id, 'e70', 'CONTROL: sin zona que cuidar debe devolverla');
+  assert.strictEqual(core.alternativaCoach('e61', _LIB_REAL, ['rodilla']), null, 'carga la rodilla y se la ofreció');
+  assert.strictEqual(core.alternativaCoach('e61', _LIB_REAL, ['hombro']).id, 'e70', 'una zona que no la afecta no la quita');
+});
+
+test('🔴 v808 · el selector de «Cambiar ejercicio» quita el mismo ejercicio y pone arriba la del coach solo sin búsqueda', () => {
+  const fs = require('fs'), path = require('path');
+  const t4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const sub = t4.slice(t4.indexOf('function todaySubstitute'), t4.indexOf('function _applySubstitute'));
+  assert.match(sub, /CUR\.subFrom\s*=\s*\{\s*id:\s*ex\.id/, 'todaySubstitute no guarda cuál ejercicio se cambia');
+  const lg = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
+  const i = lg.indexOf("if(pickerTarget==='substitute'){");
+  const rama = lg.slice(i, lg.indexOf('\nfunction ', i));
+  assert.ok(i > 0 && rama.length > 200, 'no encontré la rama substitute');
+  assert.match(rama, /filter\(e=>e\.id!==_from\.id\)/, 'el mismo ejercicio sigue saliendo como reemplazo de sí mismo');
+  assert.match(rama, /if\(!_pkQ&&_from&&typeof alternativaCoach==='function'\)/, 'el bloque del coach tiene que ir SOLO sin búsqueda');
+  assert.match(rama, /alternativaCoach\(_from\.id,DB\.exercises,_pkLim\)/, 'la alternativa tiene que respetar la zona que duele');
+  assert.match(rama, /_pkOk\(a\)/, 'la alternativa se salta el filtro de la zona que duele');
+  assert.match(rama, /La que escogió '\+\(coachNameForClient\(\)\|\|'tu coach'\)/, 'falta el rótulo «La que escogió …»');
+  assert.match(rama, /Cuando no puedas hacer /, 'falta «Cuando no puedas hacer …»');
+  assert.match(rama, /border:1\.5px solid '\+\(extra\?'var\(--g2\)'/, 'la fila del coach no va en verde');
+  assert.match(rama, /if\(!_lista\.length&&!_alt\)/, 'el candado de «lista vacía» de Laura dejó de mirar la lista real');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
