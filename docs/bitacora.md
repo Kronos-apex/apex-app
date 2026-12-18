@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔀 2026-12-18 — v817: el panel del coach y los dos aparatos ya no pisan colecciones enteras
+- R26 (S2 #2). `unirColumnaAlEscribir` (avi-core) + `_unirConNube`/`_unirHistPropio` (app-1): panel, fila propia, reconexión y cola del coach unen con la nube antes de subir. El historial: la nube primero (en la misma sesión gana quien escribe).
+- Probado: arnés de S2 antes/después, suite rápida 1828/1842 (+4), 9 sabotajes. Fuera: pagos/plantillas/biblioteca desde dos aparatos del coach.
+
 ## 🔀 2026-12-18 — v816: lo del asesorado sube rutina por rutina y el pago del coach no se borra
 - R26 (sincronización). Medido: 45 días de respaldos sin pérdidas, pero «Mover a hoy», el reorden y ajustar series no subían desde v623 (la base compartía el arreglo con la ficha). Base como copia + fusión por rutina (`mergeRoutines3`) + respaldo antes que la base.
 - Probado: arnés de S2 (antes/después), suite rápida 1824/1838 (+3), 6 sabotajes rojos. Pendiente: v817, el panel del coach que sube columnas enteras con ficha vieja.

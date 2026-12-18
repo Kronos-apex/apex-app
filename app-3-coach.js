@@ -688,6 +688,21 @@ async function _flushAuthOnline(){
   const patch={profile:row.profile,routines:row.routines,history:row.history,prs:row.prs,
     bodyweight:row.bodyweight,medidas:row.medidas,nutrition:row.nutrition,photos:row.photos,msgs:row.msgs};
   if(_mg&&!_mg.sendRoutines) delete patch.routines;   // las rutinas que este aparato no tocó no se mandan
+  // 🔀 v817 · Las colecciones también se UNEN con la nube antes de subir: con la app viva, este aparato
+  //    no sabe qué guardó otro mientras estaba sin red (la PC, el panel del coach). Sin respuesta, sube lo suyo.
+  if(typeof unirColumnaAlEscribir==='function'&&UD.readClientCol&&_authUid){
+    try{
+      const _lec=await UD.readClientCol(_authUid,'history,prs,bodyweight,medidas,photos,msgs');
+      if(_lec&&_lec.estado==='ok'&&_lec.row){
+        const _id=DB.clients&&DB.clients[0]&&DB.clients[0].id, _tb=DB.clients&&DB.clients[0]&&DB.clients[0].prTombs;
+        ['history','prs','bodyweight','medidas','photos','msgs'].forEach(col=>{
+          if(_lec.row[col]==null)return;
+          patch[col]=unirColumnaAlEscribir(col,patch[col],_lec.row[col],_tb);
+          if(_id&&DB[col])DB[col][_id]=patch[col];
+        });
+      }
+    }catch(e){ warn('AVI: unir con la nube al reconectar falló, sube lo de este aparato:',e&&e.message); }
+  }
   try{
     await UD.upsertOwn(patch);
     if(typeof _authBaseSet==='function'){ const _b=_authBaseGet(); _authBaseSet({profile:row.profile,routines:patch.routines||(_b&&_b.routines)||row.routines}); }
@@ -1199,7 +1214,11 @@ async function _flushCoachWrites(){
       if(v==='mudo'){ fail++; continue; }                  // no se pudo preguntar → sigue en cola
       if(v==='huerfana'){ _cwqMarkOrphan(e.col,e.id); orphan++; continue; }
       if(v==='igual'){ _cwqDrop(e.col,e.id); ok++; continue; }   // la nube ya lo tiene: nada pendiente
-      if(v!=='subir'){ _cwqMarkHeld(e.col,e.id); held++; continue; }
+      // 🔀 v817 · Historial, récords, peso, medidas y fotos se UNEN con lo que la nube tiene ahora (abajo):
+      //    reenviarlos ya no puede pisar lo de la persona, así que no hace falta retenerlos por si acaso
+      //    (la retención dependía del reloj del teléfono de ella, que puede estar atrasado).
+      const _unible=e.col!=='msgs'&&typeof unirColumnaAlEscribir==='function'&&COLS_UNIBLES.indexOf(e.col)>=0;
+      if(v!=='subir'&&!(_unible&&v==='retener')){ _cwqMarkHeld(e.col,e.id); held++; continue; }
       if(e.col==='msgs'){
         // Fusión por unión: nunca pisa lo que el asesorado escribió desde su teléfono.
         const fus=mergeCoachMsgs(fila.msgs||[],e.val||[]);
@@ -1212,7 +1231,12 @@ async function _flushCoachWrites(){
         if(typeof foldPrTombs==='function') patch.profile=foldPrTombs(patch.profile,fila.profile&&fila.profile.prTombs,null).profile;
         if(esMio) await UD.upsertOwn(patch); else await UD.updateClientRow(e.id,patch);
       } else {
-        const patch={}; patch[e.col]=e.val;
+        const patch={};
+        if(_unible){
+          const _cl=(DB.clients||[]).find(x=>x&&x.id===e.id);
+          patch[e.col]=unirColumnaAlEscribir(e.col,e.val,fila[e.col],_cl&&_cl.prTombs);
+          if(DB[e.col])DB[e.col][e.id]=patch[e.col];
+        } else patch[e.col]=e.val;
         if(esMio) await UD.upsertOwn(patch); else await UD.updateClientRow(e.id,patch);
       }
       _cwqDrop(e.col,e.id); ok++;

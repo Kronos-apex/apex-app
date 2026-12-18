@@ -1515,6 +1515,26 @@ async function _mergeOwnWithCloud(id){
 // 🔒 Si no se puede LEER la nube NO se bloquea el envío: la escritura de al lado va a fallar igual
 //    y cae a la cola, que vuelve a unir al reintentar (v588). Bloquear aquí perdería el mensaje,
 //    que es justo el defecto que la cola vino a matar.
+// 🔀 v817 · Lee esa columna de la nube y la UNE con lo local antes de subirla (regla pura en
+//    `unirColumnaAlEscribir`). Sin respuesta de la nube sube lo local, como antes: nunca se queda sin guardar.
+async function _unirConNube(rowId,col,local,tombs){
+  if(!rowId||!UD.readClientCol||typeof unirColumnaAlEscribir!=='function'||COLS_UNIBLES.indexOf(col)<0)return local;
+  try{
+    const lec=await UD.readClientCol(rowId,col);
+    if(!lec||lec.estado!=='ok'||!lec.row||lec.row[col]==null)return local;
+    return unirColumnaAlEscribir(col,local,lec.row[col],tombs);
+  }catch(e){ return local; }
+}
+// El historial propio se guarda serie a serie durante el entreno y pesa (hasta 365 sesiones): primero se
+// mira SOLO la sesión más nueva de la nube. Si este aparato ya la tiene, nadie más guardó → sube lo suyo.
+async function _unirHistPropio(uid,local){
+  if(!uid||!UD.readClientCol||typeof histTieneSesion!=='function')return local;
+  try{
+    const p=await UD.readClientCol(uid,'h0:history->0');
+    if(!p||p.estado!=='ok'||!p.row||histTieneSesion(local,p.row.h0))return local;
+  }catch(e){ return local; }
+  return await _unirConNube(uid,'history',local);
+}
 async function _msgsUnionCloud(rowId,locales){
   const arr=Array.isArray(locales)?locales:[];
   if(!rowId||!UD.readClientCol||typeof mergeMsgs!=='function')return arr;
@@ -1579,12 +1599,14 @@ async function _persistAuthUser(k,v){
       const _b=_authBaseGet();
       _authBaseSet({profile:row.profile,routines:patch.routines||(_b&&_b.routines)||row.routines});
     }
-    else if(k==='ax_hist')   { await UD.upsertOwn({history:   (v&&v[id])||[]}); }
-    else if(k==='ax_pr')     { await UD.upsertOwn({prs:       (v&&v[id])||{}}); }
-    else if(k==='ax_bw')     { await UD.upsertOwn({bodyweight:(v&&v[id])||[]}); }
-    else if(k==='ax_med')    { await UD.upsertOwn({medidas:   (v&&v[id])||[]}); }
+    // 🔀 v817 · lo de otro aparato de la misma persona no se pisa: se une con la nube antes de subir,
+    //    y lo unido queda también en este aparato (se ve el entreno que guardó el otro).
+    else if(k==='ax_hist')   { const u=await _unirHistPropio(_authUid,(v&&v[id])||[]); if(DB.history)DB.history[id]=u; await UD.upsertOwn({history:u}); }
+    else if(k==='ax_pr')     { const _cl=(DB.clients||[]).find(c=>c&&c.id===id); const u=await _unirConNube(_authUid,'prs',(v&&v[id])||{},_cl&&_cl.prTombs); if(DB.prs)DB.prs[id]=u; await UD.upsertOwn({prs:u}); }
+    else if(k==='ax_bw')     { const u=await _unirConNube(_authUid,'bodyweight',(v&&v[id])||[]); if(DB.bodyweight)DB.bodyweight[id]=u; await UD.upsertOwn({bodyweight:u}); }
+    else if(k==='ax_med')    { const u=await _unirConNube(_authUid,'medidas',(v&&v[id])||[]); if(DB.medidas)DB.medidas[id]=u; await UD.upsertOwn({medidas:u}); }
     else if(k==='ax_nut')    { await UD.upsertOwn({nutrition: (v&&v[id])||{}}); }
-    else if(k==='ax_photos') { await UD.upsertOwn({photos:    (v&&v[id])||[]}); }
+    else if(k==='ax_photos') { const u=await _unirConNube(_authUid,'photos',(v&&v[id])||[]); if(DB.photos)DB.photos[id]=u; await UD.upsertOwn({photos:u}); }
     else if(k==='ax_m')      { await UD.upsertOwn({msgs:      await _msgsUnionCloud(_authUid,(v&&v[id])||[])}); }   // v625 · unión, nunca reemplazo
     // ax_e/ax_tpl/ax_cn/ax_site/ax_nequi/ax_cph/ax_ce: nivel coach/global → no aplica al cliente libre
     delete _udFailedKeys[k]; _udMaybeClean(); // la nube confirmó ESTA clave
@@ -1691,9 +1713,10 @@ async function _persistCoachWrite(k,v){
       const val0=JSON.stringify(slice0), sk=k+':'+SELF_CLIENT_ID;
       // 🪦 v625 · los mensajes se UNEN con la nube: aquí fue donde el hilo propio del coach pasó
       //    de 29 a 2 el 5-ago. Lo demás sigue subiendo tal cual.
-      const slice=(col==='msgs')?await _msgsUnionCloud(_authUid,slice0):slice0;
-      const val=(col==='msgs')?JSON.stringify(slice):val0;
-      if(col==='msgs'&&DB.msgs)DB.msgs[SELF_CLIENT_ID]=slice;
+      //    v817 · y desde aquí también el historial, los récords, el peso, las medidas y las fotos.
+      const slice=(col==='msgs')?await _msgsUnionCloud(_authUid,slice0):await _unirConNube(_authUid,col,slice0,_sp2.self.prTombs);
+      const val=JSON.stringify(slice);
+      if(DB[col])DB[col][SELF_CLIENT_ID]=slice;
       if(_coachSnap[sk]!==val0){
         try{ await UD.upsertOwn({[col]:slice}); _coachSnap[sk]=val; _cwqDrop(col,SELF_CLIENT_ID); }
         catch(e){ _cwqAdd(col,SELF_CLIENT_ID,slice,undefined,_coachSnap[sk]); warn('AVI: persistir mis propios datos falló ('+k+'), en cola para reintentar:',e&&e.message); }
@@ -1709,9 +1732,11 @@ async function _persistCoachWrite(k,v){
     if(_coachSnap[sk]===val0)continue;
     // 🪦 v625 · el hilo de un asesorado se UNE con la nube antes de subirlo: si ella escribió
     //    después de que el coach abriera el panel, responderle le borraba el mensaje.
-    const slice=(col==='msgs')?await _msgsUnionCloud(id,slice0):slice0;
-    const val=(col==='msgs')?JSON.stringify(slice):val0;
-    if(col==='msgs'&&DB.msgs)DB.msgs[id]=slice;
+    // 🔀 v817 · lo mismo para el historial, los récords, el peso, las medidas y las fotos: el panel
+    //    abierto desde antes subía su copia vieja ENTERA y borraba lo que la persona registró después.
+    const slice=(col==='msgs')?await _msgsUnionCloud(id,slice0):await _unirConNube(id,col,slice0,c.prTombs);
+    const val=JSON.stringify(slice);
+    if(DB[col])DB[col][id]=slice;
     try{ await UD.updateClientRow(id,{[col]:slice}); _coachSnap[sk]=val; _cwqDrop(col,id); }
     catch(e){ _cwqAdd(col,id,slice,undefined,_coachSnap[sk]); warn('AVI coach persist '+k+' falló, en cola para reintentar:',id,e&&e.message); }
   }

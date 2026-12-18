@@ -4997,6 +4997,43 @@ function mergeOwnRow3(base, local, cloud) {
   return { profile, routines: mergeRoutines3(B.routines, L.routines, C.routines) };
 }
 
+// 🔀 v817 · ANTES DE SUBIR UNA COLECCIÓN ENTERA, SE UNE CON LO QUE YA TIENE LA NUBE. El panel del coach
+//    (y la misma persona en dos aparatos) subía la columna ENTERA con su copia de cuando abrió la ficha:
+//    corregir UN récord borraba el récord que la asesorada batió después; registrar una medida borraba la
+//    que ella se tomó; guardar un entreno en la PC borraba el del celular (auditoría R26, S2). Las reglas
+//    de cada colección ya existían para el arranque (`mergeAuthRow`); aquí se usan AL ESCRIBIR:
+//    · historial: unión por sesión, y en la MISMA sesión gana quien escribe (el entreno en vivo actualiza
+//      su sesión serie a serie: si ganara la nube, las series recién marcadas se perderían);
+//    · récords: el mejor, la corrección con fecha manda, y las lápidas tapan lo borrado;
+//    · peso, medidas y fotos: por lápidas y fecha de modificación (lo borrado no vuelve);
+//    · mensajes: unión (v625).
+//    La nutrición NO se une (es el plan del coach, un objeto que se reemplaza a propósito).
+const COLS_UNIBLES = ['history', 'prs', 'bodyweight', 'medidas', 'photos', 'msgs'];
+function unirColumnaAlEscribir(col, local, nube, tombs) {
+  const par = (fn, l, c) => fn({ x: l }, { x: c }).x;
+  const arr = v => Array.isArray(v) ? v : [];
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  switch (col) {
+    case 'history': return par(mergeHistory, arr(nube), arr(local));   // la nube PRIMERO: en el empate gana lo local
+    case 'prs': {
+      const m = par(mergePRs, obj(local), obj(nube));
+      return tombs && Object.keys(tombs).length ? applyPrTombs(m, tombs).prs : m;
+    }
+    case 'bodyweight': return par(mergeBodyweight, arr(local), arr(nube));
+    case 'medidas': return par(mergeMedidas, arr(local), arr(nube));
+    case 'photos': return par(mergePhotos, arr(local), arr(nube));
+    case 'msgs': return mergeMsgs(arr(local), arr(nube));
+    default: return local;
+  }
+}
+// ¿Esta lista ya tiene esa sesión? (la más nueva de la nube: si este aparato la tiene, nadie más guardó
+// un entreno y no hace falta bajar el historial entero, que pesa).
+function histTieneSesion(lista, sesion) {
+  if (!sesion || typeof sesion !== 'object') return true;
+  const k = _histKey(sesion);
+  return (Array.isArray(lista) ? lista : []).some(s => s && _histKey(s) === k);
+}
+
 function mergeAuthRow(localRow, cloudRow) {
   localRow = localRow || {}; cloudRow = cloudRow || {};
   const out = Object.assign({}, cloudRow);
@@ -16862,7 +16899,7 @@ if (typeof module !== 'undefined' && module.exports) {
     foldPrTombs,
     canonJSON,
     mergeProfile3,
-    mergeOwnRow3, mergeRoutines3,
+    mergeOwnRow3, mergeRoutines3, unirColumnaAlEscribir, histTieneSesion, COLS_UNIBLES,
     PR_TOMB_DAYS,
     coachQueueDropClient,
     COACH_Q_MAX_ENTRY,

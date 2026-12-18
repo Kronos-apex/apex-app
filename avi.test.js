@@ -20419,15 +20419,18 @@ test('v625 · CABLEADO: las TRES puertas que escriben mensajes pasan por la uni�
   // 1· el teléfono (su propia fila)
   assert.ok(/UD\.upsertOwn\(\{msgs:\s*await _msgsUnionCloud\(_authUid,/.test(src),
     '🔴 el teléfono volvió a subir su hilo entero desde memoria');
-  // 2· y 3· el panel del coach: su propia fila y la de cada asesorado. Las dos deciden por COLUMNA,
-  //     y el resto de colecciones sigue subiendo tal cual (esto NO es un cambio general).
+  // 2· y 3· el panel del coach: su propia fila y la de cada asesorado. Las dos deciden por COLUMNA.
+  //     v817: el resto de colecciones ya NO sube tal cual: va por `_unirConNube`, que usa las reglas
+  //     con lápidas de cada una (no esta unión), así que lo borrado no vuelve.
   const union = src.match(/const slice=\(col==='msgs'\)\?await _msgsUnionCloud\(/g) || [];
   assert.strictEqual(union.length, 2,
     `🔴 el panel tiene ${union.length} de 2 puertas unidas: la que falta puede borrar un hilo`);
   // 🔒 Y lo que se GUARDA como confirmado es lo unido, no lo que traía en memoria: si no, el
   //    siguiente guardado creería que la nube tiene menos de lo que tiene.
-  assert.ok((src.match(/const val=\(col==='msgs'\)\?JSON\.stringify\(slice\):val0;/g) || []).length === 2,
+  assert.ok((src.match(/const val=JSON\.stringify\(slice\);/g) || []).length === 2,
     '🔴 la foto de lo confirmado se quedó con la copia vieja');
+  assert.strictEqual((src.match(/:await _unirConNube\((_authUid|id),col,slice0,/g) || []).length, 2,
+    '🔴 las otras colecciones del panel no pasan por la unión con lápidas');
   // 🔒 CONTROL: el cambio es SOLO para mensajes. Si alguien lo extiende a todo, esto cae — las
   //    otras colecciones se editan y se borran, y una unión ahí resucitaría lo borrado (v566).
   assert.ok(!/_msgsUnionCloud\((?!_authUid|id,|_authUid,)/.test(src.replace(/function _msgsUnionCloud/, '')),
@@ -32232,6 +32235,114 @@ test('v816 · CABLEADO: la base es copia y la fusión del teléfono manda la fus
   const mw = app1.slice(app1.indexOf('async function _mergeOwnWithCloud('), app1.indexOf('async function _persistAuthUser('));
   assert.ok(/_applyOwnRow\(client,m\.profile,tocoRutinas\?m\.routines:null\);/.test(mw), '🔴 lo que sube ya no es la fusión por rutina');
   assert.ok(mw.indexOf('_refreshAuthCache()') > 0 && mw.indexOf('_refreshAuthCache()') < mw.indexOf('_authBaseSet({profile:nube.profile'), '🔴 la base avanza antes que el respaldo');
+});
+
+// ── v817 · Antes de subir una colección entera, se une con la nube (panel del coach, dos aparatos, la cola) ──
+test('v817 · unir al escribir: el panel viejo ya no borra lo que la persona registró después', () => {
+  const U = core.unirColumnaAlEscribir;
+  // Récords: el coach corrige e2 con la ficha vieja; la asesorada batió e1 después. Quedan los dos.
+  const prsCoach = { e2: { val: 40, kg: 40, reps: 8, date: '2026-12-01T00:00:00.000Z', corregido: '2026-12-18T10:00:00.000Z' } };
+  const prsNube = { e1: { val: 30, kg: 30, reps: 10, date: '2026-12-17T00:00:00.000Z' }, e2: { val: 400, kg: 400, reps: 8, date: '2026-12-01T00:00:00.000Z' } };
+  const p = U('prs', prsCoach, prsNube, {});
+  assert.ok(p.e1 && p.e1.val === 30, '🔴 se borró el récord que la asesorada batió después');
+  assert.strictEqual(p.e2.val, 40, '🔴 la corrección del coach perdió contra el error que vino a corregir');
+  // CONTROL: subir lo local tal cual (lo de antes) pierde e1.
+  assert.ok(!prsCoach.e1, 'control');
+  // Un récord que el coach BORRÓ (lápida) no vuelve desde la nube.
+  const conLapida = U('prs', {}, { e3: { val: 25, kg: 25, reps: 12, date: '2026-10-29T00:00:00.000Z' } }, { e3: { at: '2026-12-18T00:00:00.000Z', val: 25 } });
+  assert.ok(!conLapida.e3, '🔴 el récord borrado volvió');
+  // Historial: la sesión del otro aparato se queda; en la MISMA sesión gana quien escribe (series en vivo).
+  const sNube = { sessionId: 's1', id: 'h1', date: '2026-12-18T10:00:00.000Z', sets: [1] };
+  const sLocal = { sessionId: 's1', id: 'h1', date: '2026-12-18T10:00:00.000Z', sets: [1, 2, 3] };
+  const otro = { sessionId: 's0', id: 'h0', date: '2026-12-17T10:00:00.000Z', sets: [1] };
+  const h = U('history', [sLocal], [sNube, otro]);
+  assert.strictEqual(h.length, 2, '🔴 se borró el entreno que guardó el otro aparato');
+  assert.strictEqual(h[0].sets.length, 3, '🔴 en la misma sesión ganó la nube: se perdían las series recién marcadas');
+  // CONTROL: con el orden al revés (nube última) la misma sesión la gana la nube — por eso el orden importa.
+  assert.strictEqual(core.mergeHistory({ x: [sLocal] }, { x: [sNube] }).x[0].sets.length, 1, 'control del empate');
+  // Medidas: la nueva de la nube se queda; la que este lado borró (lápida) no vuelve.
+  const m1 = { id: 'm1', date: '2026-12-01', cintura: 80, mAt: '2026-12-01T00:00:00.000Z' };
+  const m2 = { id: 'm2', date: '2026-12-17', cintura: 79, mAt: '2026-12-17T00:00:00.000Z' };
+  const m1Borrada = { id: 'm1', date: '2026-12-01', del: true, mAt: '2026-12-18T00:00:00.000Z' };
+  const med = U('medidas', [m1Borrada], [m1, m2]);
+  const vivas = med.filter(x => !x.del).map(x => x.id);
+  assert.deepStrictEqual(vivas, ['m2'], '🔴 medidas: ' + JSON.stringify(vivas));
+  // Peso y fotos: lo nuevo de la nube se queda y lo borrado aquí no vuelve.
+  const bw = U('bodyweight', [{ date: '2026-12-01', kg: 70, del: true, mAt: '2026-12-18T00:00:00.000Z' }], [{ date: '2026-12-01', kg: 70, mAt: '2026-12-01T00:00:00.000Z' }, { date: '2026-12-17', kg: 69, mAt: '2026-12-17T00:00:00.000Z' }]);
+  assert.deepStrictEqual(bw.filter(x => !x.del).map(x => x.date), ['2026-12-17'], '🔴 peso: ' + JSON.stringify(bw));
+  const ph = U('photos', [{ id: 'f1', url: 'https://x/1.jpg', date: '2026-12-01', del: true, mAt: '2026-12-18T00:00:00.000Z' }], [{ id: 'f1', url: 'https://x/1.jpg', date: '2026-12-01', mAt: '2026-12-01T00:00:00.000Z' }, { id: 'f2', url: 'https://x/2.jpg', date: '2026-12-17', mAt: '2026-12-17T00:00:00.000Z' }]);
+  assert.deepStrictEqual(ph.filter(x => !x.del).map(x => x.id), ['f2'], '🔴 fotos: ' + JSON.stringify(ph));
+  // Mensajes: unión. Nutrición: no se une (el plan del coach se reemplaza a propósito).
+  assert.strictEqual(U('msgs', [{ from: 'c', text: 'a', date: '2026-12-18T01:00:00.000Z' }], [{ from: 'u', text: 'b', date: '2026-12-18T02:00:00.000Z' }]).length, 2);
+  const nut = { plan: 'nuevo' };
+  assert.strictEqual(U('nutrition', nut, { plan: 'viejo' }), nut);
+  // ¿Ya tengo la sesión más nueva de la nube?
+  assert.strictEqual(core.histTieneSesion([sLocal], sNube), true);
+  assert.strictEqual(core.histTieneSesion([sLocal], otro), false);
+  assert.strictEqual(core.histTieneSesion([sLocal], null), true, 'sin historial en la nube no hay nada que bajar');
+});
+
+test('v817 · EJECUTADO: el panel del coach une los récords con la nube antes de escribirlos', () => {
+  const src = _srcApp1();
+  // `test()` es síncrono (v621): las funciones reales se ejecutan sin `async`/`await`, con una nube de mentira síncrona.
+  const cortar = (nombre, kw) => { const i = src.indexOf(kw + ' ' + nombre + '('); return src.slice(i, src.indexOf('\n}', i) + 2).replace('async function', 'function').replace(/\bawait /g, ''); };
+  const escrito = [];
+  const nubePrs = { e1: { val: 30, kg: 30, reps: 10, date: '2026-12-17T00:00:00.000Z' }, e2: { val: 400, kg: 400, reps: 8, date: '2026-12-01T00:00:00.000Z' } };
+  const ctx = {
+    DB: { clients: [{ id: '11111111-1111-1111-1111-111111111111', name: 'Ana', prTombs: {} }], prs: {} },
+    SELF_CLIENT_ID: '_coach', _coachSnap: {}, _COACH_COL: { ax_pr: 'prs', ax_m: 'msgs' },
+    splitSelfFromClients: l => ({ self: null, clients: l }), _isAuthId: () => true,
+    _cwqDrop: () => {}, _cwqAdd: () => { throw new Error('no debía fallar'); }, warn: () => {},
+    unirColumnaAlEscribir: core.unirColumnaAlEscribir, COLS_UNIBLES: core.COLS_UNIBLES, mergeMsgs: core.mergeMsgs,
+    UD: { readClientCol: (id, col) => ({ estado: 'ok', row: { [col]: nubePrs } }), updateClientRow: (id, patch) => { escrito.push(patch); } },
+  };
+  const id = ctx.DB.clients[0].id;
+  ctx.DB.prs[id] = { e2: { val: 40, kg: 40, reps: 8, date: '2026-12-01T00:00:00.000Z', corregido: '2026-12-18T10:00:00.000Z' } };
+  require('vm').runInNewContext(cortar('_unirConNube', 'async function') + '\n' + cortar('_msgsUnionCloud', 'async function') + '\n'
+    + cortar('_persistCoachWrite', 'async function') + '\nthis.pcw=_persistCoachWrite;', ctx);
+  ctx.pcw('ax_pr', ctx.DB.prs);
+  assert.strictEqual(escrito.length, 1);
+  assert.ok(escrito[0].prs.e1, '🔴 el panel subió su copia vieja y borró el récord de la asesorada');
+  assert.strictEqual(escrito[0].prs.e2.val, 40, '🔴 se perdió la corrección del coach');
+  assert.ok(ctx.DB.prs[id].e1, '🔴 el panel no se quedó con lo unido (seguiría viendo su copia vieja)');
+});
+
+test('v817 · EJECUTADO: el historial propio mira primero la sesión más nueva y solo baja todo si es de otro aparato', () => {
+  const src = _srcApp1();
+  const cortar = (nombre, kw) => { const i = src.indexOf(kw + ' ' + nombre + '('); return src.slice(i, src.indexOf('\n}', i) + 2).replace('async function', 'function').replace(/\bawait /g, ''); };
+  const armar = (nubeHist) => {
+    const lecturas = [];
+    const ctx = { unirColumnaAlEscribir: core.unirColumnaAlEscribir, histTieneSesion: core.histTieneSesion, COLS_UNIBLES: core.COLS_UNIBLES,
+      UD: { readClientCol: (id, cols) => { lecturas.push(cols); return cols === 'h0:history->0' ? { estado: 'ok', row: { h0: nubeHist[0] || null } } : { estado: 'ok', row: { history: nubeHist } }; } } };
+    require('vm').runInNewContext(cortar('_unirConNube', 'async function') + '\n' + cortar('_unirHistPropio', 'async function') + '\nthis.uh=_unirHistPropio;', ctx);
+    return { ctx, lecturas };
+  };
+  const mia = { sessionId: 's1', id: 'h1', date: '2026-12-18T10:00:00.000Z', doneSets: 3 };
+  const otra = { sessionId: 's2', id: 'h2', date: '2026-12-18T12:00:00.000Z', doneSets: 9 };
+  // Entreno en vivo: la más nueva de la nube es la MISMA sesión → una lectura chiquita y sube lo suyo.
+  const a = armar([Object.assign({}, mia, { doneSets: 2 })]);
+  assert.strictEqual(a.ctx.uh('u1', [mia])[0].doneSets, 3);
+  assert.deepStrictEqual(a.lecturas, ['h0:history->0'], '🔴 bajó el historial entero en cada serie');
+  // Otro aparato guardó un entreno → baja todo y lo une: el del otro aparato se queda.
+  const b = armar([otra, mia]);
+  const u = b.ctx.uh('u1', [mia]);
+  assert.deepStrictEqual(u.map(x => x.sessionId).sort(), ['s1', 's2'], '🔴 se borró el entreno del otro aparato');
+  assert.deepStrictEqual(b.lecturas, ['h0:history->0', 'history']);
+});
+
+test('v817 · CABLEADO: la fila propia, la subida al reconectar y la cola del coach unen con la nube', () => {
+  const app1 = sinComentarios(_srcApp1()), app3 = sinComentarios(_srcApp3());
+  for (const col of ['history', 'prs', 'bodyweight', 'medidas', 'photos']) {
+    assert.ok(new RegExp("k==='ax_" + ({ history: 'hist', prs: 'pr', bodyweight: 'bw', medidas: 'med', photos: 'photos' })[col] + "'\\)\\s*\\{ (const _cl=[^;]+; )?const u=await _un").test(app1), '🔴 la fila propia sube ' + col + ' sin unir');
+  }
+  assert.ok(/const u=await _unirHistPropio\(_authUid,/.test(app1), '🔴 el historial propio no mira primero la sesión más nueva');
+  assert.ok(/readClientCol\(uid,'h0:history->0'\)/.test(app1), '🔴 el historial propio baja la columna entera en cada serie');
+  const fl = app3.slice(app3.indexOf('async function _flushAuthOnline('), app3.indexOf('async function _flushAuthOnline(') + 3000);
+  assert.ok(/readClientCol\(_authUid,'history,prs,bodyweight,medidas,photos,msgs'\)/.test(fl) && /unirColumnaAlEscribir\(col,patch\[col\]/.test(fl), '🔴 al reconectar se sube sin unir');
+  assert.ok(fl.indexOf('unirColumnaAlEscribir') < fl.indexOf('await UD.upsertOwn(patch)'), '🔴 se une DESPUÉS de subir');
+  assert.ok(/patch\[e\.col\]=unirColumnaAlEscribir\(e\.col,e\.val,fila\[e\.col\]/.test(app3), '🔴 la cola del coach reenvía sin unir');
+  const pcw = app1.slice(app1.indexOf('async function _persistCoachWrite('), app1.indexOf('function canCloudWrite('));
+  assert.strictEqual((pcw.match(/await _unirConNube\(/g) || []).length, 2, '🔴 el panel no une en su fila y en la del asesorado');
 });
 
 // ══════════════════════════════════════════════════════

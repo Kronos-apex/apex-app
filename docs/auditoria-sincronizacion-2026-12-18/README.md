@@ -26,6 +26,11 @@ posibles y dos riesgos reales que todavía no han dejado víctima medible.
 - Relojes: en las fusiones por «modificación más reciente» gana siempre el teléfono adelantado.
 - P-bb867c pasó de premium a libre el 6-dic desde el panel y volvió a premium el 10-dic: preguntar al dueño.
 
+## Qué se arregló
+- **v816:** el 1 (base como copia + fusión de rutinas rutina por rutina) y el 3 (respaldo local antes que la base).
+- **v817:** el 2 (unir con la nube al escribir: panel, fila propia, reconexión y cola del coach) y la cola que dependía del reloj del teléfono.
+- **Abierto:** un pago registrado a la vez desde dos aparatos del coach, plantillas y biblioteca del coach en dos aparatos (S2 4c/4e/4f).
+
 ## Qué NO miró esta ronda
 Un teléfono real (otra vez), dos aparatos reales a la vez, y pérdidas que se deshacen el mismo día (los respaldos
 son una foto diaria a las 8 p. m.).
