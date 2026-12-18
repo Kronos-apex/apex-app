@@ -868,7 +868,8 @@ function gmRender(){
     // Y donde NO hay récord la app se quedaba muda: para 9 de 21 personas la bajada de carga no
     // existía en ningún ejercicio. Ahí va la frase (`deloadLoadHint`, que se calla en adaptación).
     const gmDeload=(typeof deloadState==='function')&&!!deloadState(_curClient(),Date.now());
-    if(gmSug){
+    // v813 · el peso del cuerpo no trae kilos pero sí línea de plan en repeticiones («🎯 rango 7-10 · hoy busca 8 reps»).
+    if(gmSug||(gmInfo&&gmInfo.soloReps&&gmInfo.plan&&!gmDeload)){
       const sh=document.createElement('div');
       sh.style.cssText='font-size:11.5px;font-weight:700;color:var(--gt);margin:2px 0 4px';
       // 🔴 v595: el número se dice como INSTRUCCIÓN, y el día que toca subir se ve. v752: la frase sale

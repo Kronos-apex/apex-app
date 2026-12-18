@@ -3268,6 +3268,62 @@ function progressionPlan(history, ex, opts) {
   return repite(`${_kgTxt(W)} kg · rango ${rangoTxt} · hoy busca 1 ${uno} más${porLado} en la serie que más te costó`, meta);
 }
 
+// ── v813 · LA DOBLE PROGRESIÓN, EN REPETICIONES, PARA LOS EJERCICIOS CON EL PESO DEL CUERPO (auditoría R25, A2-3; decisión D3) ──
+// `_progressInfo` salía si el ejercicio no era `peso_reps`, así que en casa, peso corporal y parque (16 de 18 ejercicios de
+// corporal y parque) nada progresaba nunca: la tarjeta no decía qué buscar hoy. La MISMA regla de v752, sin kilos:
+//   · mismo ejercicio, +1 repetición a la serie más floja de la última sesión, sin pasar del tope del rango;
+//   · con TODAS las series en el tope DOS sesiones seguidas → «Llegaste al tope del rango: mantenlo con buena técnica»
+//     (la variante más difícil la decide el dueño después: aquí no se inventa);
+//   · la última sesión con molestia → repite; la semana de descarga no cuenta; sin sesiones → null (habla `metaRepsTexto`).
+// Lo que NO incluye: ejercicios de tiempo (plancha) ni cardio/HIIT. Pura, sobre las SESIONES. `opts.piso` = `repsFloorOf`.
+// → null | { estado: 'repite'|'tope', kg: null, reps (el número de hoy), rango, hechas (las de la última sesión, por serie), texto }
+function progressionPlanReps(history, ex, opts) {
+  opts = opts || {};
+  if (!ex || exTrack(ex) !== 'reps') return null;
+  const rango = repRangeOf(ex, opts.piso);
+  if (!rango) return null;
+  const exKey = String((ex.id != null && ex.id !== '' ? ex.id : ex.name) || '');
+  if (!exKey) return null;
+  const mismo = e => e && (String(e.id || '') === exKey || String(e.name || '') === exKey);
+  const unidad = repsUnitOf(ex), uno = unidad.replace(/s$/, '');
+  const porLado = repsPorLadoTxt(ex);
+  const rangoTxt = rango.min + '-' + rango.max;
+  const ses = (Array.isArray(history) ? history : []).filter(s => s && s.date && isFinite(new Date(s.date).getTime()))
+    .map(s => ({ s, t: new Date(s.date).getTime() })).sort((a, b) => a.t - b.t);
+  // Un DÍA = un entrenamiento (misma regla de v529); la semana de descarga no cuenta.
+  const porDia = {}, dias = [];
+  ses.forEach(({ s }) => {
+    if (s.deload) return;
+    const dia = String(s.date).slice(0, 10);
+    (Array.isArray(s.exercises) ? s.exercises : []).forEach(e => {
+      if (!mismo(e)) return;
+      (Array.isArray(e.sets) ? e.sets : []).forEach(st => {
+        if (!st || !st.done) return;
+        const r = parseFloat(st.reps);
+        if (!(r > 0)) return;
+        if (!porDia[dia]) { porDia[dia] = { reps: [], dolor: false }; dias.push(porDia[dia]); }
+        porDia[dia].reps.push(r);
+        if (s.mood === 'dolor') porDia[dia].dolor = true;
+      });
+    });
+  });
+  if (!dias.length) return null;
+  const nSeries = Math.max(1, parseInt(ex.sets) || 1);
+  const D0 = dias[dias.length - 1], D1 = dias.length > 1 ? dias[dias.length - 2] : null;
+  const todasTope = d => !!d && d.reps.length >= nSeries && d.reps.every(r => r >= rango.max);
+  const hechas = D0.reps.slice();
+  const floja0 = Math.min.apply(null, hechas);
+  const plan = (estado, reps, texto) => ({ estado, kg: null, reps, rango, hechas, saltoGrande: false, avisoCoach: '', texto });
+  if (todasTope(D0) && todasTope(D1)) {
+    return plan('tope', rango.max, 'Llegaste al tope del rango: mantenlo con buena técnica');
+  }
+  if (D0.dolor) {
+    return plan('repite', Math.max(rango.min, Math.min(rango.max, floja0)), `rango ${rangoTxt} · la última vez te molestó algo: hoy repite lo que hiciste`);
+  }
+  const meta = Math.min(rango.max, Math.max(rango.min, floja0 + 1));
+  return plan('repite', meta, `rango ${rangoTxt} · hoy busca ${meta} ${unidad}${porLado}`);
+}
+
 // ── v779 · EL CIERRE DICE CON QUÉ SE VA LA PERSONA (auditoría UX del 6-dic, hallazgo 9: «pico y final») ──
 // Lo que se recuerda de un entreno es el final. El cierre celebraba duración, calorías y «volumen» en cuatro fichas
 // (un número que casi nadie entiende) y no decía lo mejor de hoy ni qué sube la próxima vez. El dueño lo aprobó
@@ -16565,6 +16621,7 @@ if (typeof module !== 'undefined' && module.exports) {
     repsRotulo,
     restMiniBottom,
     metaRepsTexto,
+    progressionPlanReps,
     EX_SEGUNDOS,
     lastreApplies,
     prFromSets,

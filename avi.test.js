@@ -31932,6 +31932,108 @@ test('🔴 v812 · la tarjeta del guiado pinta la meta SOLO cuando no hay línea
   assert.match(rd, /return \{valor:d\.min,meta:d\.min\}/);
 });
 
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v813 · «HOY BUSCA +1» EN LOS EJERCICIOS CON EL PESO DEL CUERPO (auditoría R25, A2-3; decisión del dueño, D3)
+// `_progressInfo` salía si el ejercicio no era `peso_reps`: en casa, peso corporal y parque nada progresaba nunca.
+// La MISMA doble progresión de v752, en repeticiones. Las pruebas de v752 (con kilos) no se tocaron: son el CONTROL.
+// ═════════════════════════════════════════════════════════════════════════════
+const _hr = (sesiones, id, extra) => sesiones.map((reps, i) => Object.assign({
+  date: new Date(Date.UTC(2026, 8, 1 + i * 7, 15)).toISOString(),
+  exercises: [{ id: id || 'e500', name: 'Flexiones', sets: reps.map(r => ({ kg: '', reps: String(r), done: true })) }],
+}, extra && extra[i] ? extra[i] : {}));
+const _EX_FLEX = { id: 'e500', name: 'Flexiones', type: 'Bodyweight', muscle: 'pecho', sets: 3, reps: 10 };
+
+test('🔴 v813 · progressionPlanReps: busca +1 sobre la serie más floja, sin pasar del tope', () => {
+  const p = core.progressionPlanReps;
+  const a = p(_hr([[8, 8, 7]]), _EX_FLEX);
+  assert.strictEqual(a.estado, 'repite'); assert.strictEqual(a.reps, 8, '🔴 la serie más floja hizo 7: hoy busca 8');
+  assert.strictEqual(a.texto, 'rango 7-10 · hoy busca 8 reps'); assert.strictEqual(a.kg, null);
+  assert.deepStrictEqual(a.hechas, [8, 8, 7]);
+  const b = p(_hr([[9, 9, 9]]), _EX_FLEX);
+  assert.strictEqual(b.reps, 10);
+  const c = p(_hr([[10, 10, 10]]), _EX_FLEX);   // una sola sesión en el tope: no pasa del tope
+  assert.strictEqual(c.reps, 10); assert.strictEqual(c.estado, 'repite', 'una sesión en el tope todavía no es «llegaste»');
+  const d = p(_hr([[4, 4, 4]]), _EX_FLEX);       // por debajo del mínimo: arranca en el mínimo
+  assert.strictEqual(d.reps, 7);
+  // Solo cuenta la ÚLTIMA sesión (mande la fecha, no el orden del arreglo).
+  const e = p(_hr([[6, 6, 6], [9, 9, 9]]).reverse(), _EX_FLEX);
+  assert.strictEqual(e.reps, 10);
+  // Por pierna / pasos salen de la misma fuente que la casilla.
+  const f = p(_hr([[8, 8, 8]], 'e35'), { id: 'e35', name: 'Zancada', type: 'Bodyweight', sets: 3, reps: 12 });
+  assert.strictEqual(f.texto, 'rango 8-12 · hoy busca 9 reps por pierna');
+});
+
+test('🔴 v813 · el tope en 2 sesiones seguidas con TODAS las series dice «Llegaste al tope del rango»', () => {
+  const p = core.progressionPlanReps;
+  const t = p(_hr([[10, 10, 10], [10, 10, 10]]), _EX_FLEX);
+  assert.strictEqual(t.estado, 'tope'); assert.strictEqual(t.reps, 10);
+  assert.strictEqual(t.texto, 'Llegaste al tope del rango: mantenlo con buena técnica');
+  // Con una serie por debajo, o faltando una serie, NO es el tope; una sesión anterior floja tampoco.
+  assert.strictEqual(p(_hr([[10, 10, 9], [10, 10, 10]]), _EX_FLEX).estado, 'repite');
+  assert.strictEqual(p(_hr([[10, 10, 10], [10, 10]]), _EX_FLEX).estado, 'repite', 'faltó una serie');
+  assert.strictEqual(p(_hr([[8, 8, 8], [10, 10, 10]]), _EX_FLEX).estado, 'repite');
+  // Y vuelve a buscar +1 en cuanto la persona baja del tope (no se queda pegado).
+  assert.strictEqual(p(_hr([[10, 10, 10], [10, 10, 10], [9, 9, 9]]), _EX_FLEX).reps, 10);
+});
+
+test('🔴 v813 · progressionPlanReps: descarga fuera, molestia repite, sin sesiones y los que no son de repeticiones → null', () => {
+  const p = core.progressionPlanReps;
+  // La semana de descarga no cuenta: la sesión marcada se ignora.
+  const d = p(_hr([[9, 9, 9], [5, 5, 5]], 'e500', [null, { deload: true }]), _EX_FLEX);
+  assert.strictEqual(d.reps, 10); assert.deepStrictEqual(d.hechas, [9, 9, 9]);
+  // La última vez con molestia: repite lo que hizo (no sube).
+  const m = p(_hr([[8, 8, 8]], 'e500', [{ mood: 'dolor' }]), _EX_FLEX);
+  assert.strictEqual(m.reps, 8); assert.match(m.texto, /te molestó algo/);
+  assert.strictEqual(p([], _EX_FLEX), null);
+  assert.strictEqual(p(_hr([[8, 8, 8]], 'otro'), _EX_FLEX), null, 'sesiones de OTRO ejercicio');
+  assert.strictEqual(p(_hr([[8, 8, 8]]), { id: 'e500', name: 'Plancha', track: 'tiempo', sets: 3, reps: 30 }), null, 'la plancha no entra');
+  assert.strictEqual(p(_hr([[8, 8, 8]]), { id: 'e500', track: 'cardio', sets: 1, reps: 20 }), null);
+  assert.strictEqual(p(_hr([[8, 8, 8]]), { id: 'e500', type: 'Compuesto', sets: 3, reps: 10 }), null, 'con kilos la regla es progressionPlan');
+  // El piso de salud (8) corre el rango.
+  assert.strictEqual(p(_hr([[8, 8, 8]]), _EX_FLEX, { piso: 8 }).rango.min, 8);
+});
+
+test('🔴 v813 · _progressInfo: peso corporal trae plan en reps, la adaptación y la descarga se tratan como con kilos, y los de kilos NO cambian', () => {
+  const e4 = _t809Src('app-4-entreno.js');
+  const correr = (ex, hist, o) => {
+    o = o || {};
+    const env = { exTrack: core.exTrack, _curClient: () => ({ id: 'c1' }), DB: { history: { c1: hist }, prs: { c1: o.prs || {} } },
+      isInAdaptation: () => !!o.adapt, deloadState: () => !!o.deload, deloadSuggestKg: () => 40, repsFloorOf: () => 0,
+      progressionPlan: core.progressionPlan, progressionPlanReps: core.progressionPlanReps, Date };
+    const n = Object.keys(env);
+    return new Function(...n, _t809Cuerpo(e4, '_progressInfo') + '\nreturn _progressInfo(arguments[arguments.length-1]);')(...n.map(k => env[k]).concat([ex]));
+  };
+  // Peso del cuerpo con historial: plan en repeticiones, sin kilos.
+  const i = correr(_EX_FLEX, _hr([[8, 8, 7]]));
+  assert.ok(i && i.plan && i.sug === null && i.soloReps === true, '🔴 el peso corporal sigue sin progresión');
+  assert.strictEqual(i.plan.reps, 8);
+  // Sin historial: info sin plan (habla la meta de v812).
+  assert.strictEqual(correr(_EX_FLEX, []).plan, null);
+  // Adaptación y descarga se tratan igual que con kilos.
+  assert.strictEqual(correr(_EX_FLEX, _hr([[8, 8, 7]]), { adapt: true }), null, 'en adaptación no hay plan');
+  const ds = correr(_EX_FLEX, _hr([[8, 8, 7]]), { deload: true });
+  assert.ok(ds.deload && ds.plan === null && ds.sug === null);
+  // Plancha y cardio: igual que siempre, nada.
+  assert.strictEqual(correr({ id: 'e81', name: 'Plancha', track: 'tiempo', sets: 3, reps: 30 }, []), null);
+  assert.strictEqual(correr({ id: 'x', track: 'cardio', sets: 1, reps: 20 }, []), null);
+  // CONTROL: con kilos sale EXACTAMENTE el plan de siempre (kg incluido) y la descarga sigue sugiriendo kilos.
+  const exKg = { id: 'e1', name: 'Press de Banca con Barra', type: 'Compuesto', muscle: 'pecho', sets: 4, reps: 12 };
+  const hk = _hs([{ kg: 40, reps: [10, 10, 9, 9] }]);
+  const k = correr(exKg, hk);
+  const esperado = core.progressionPlan(hk, exKg, { pr: undefined, piso: 0 });
+  assert.deepStrictEqual(k.plan, esperado, '🔴 el plan con kilos cambió');
+  assert.strictEqual(k.sug, esperado.kg); assert.ok(!k.soloReps);
+  assert.strictEqual(correr(exKg, hk, { deload: true }).sug, 40);
+});
+
+test('🔴 v813 · la tarjeta del guiado pinta la línea de plan en repeticiones aunque no haya kilos sugeridos', () => {
+  const a6 = sinComentarios(_t809Src('app-6-extra.js'));
+  const g = a6.slice(a6.indexOf('const gmInfo=(typeof _progressInfo'), a6.indexOf('const gmTrack = exTrack(ex);'));
+  assert.match(g, /if\(gmSug\|\|\(gmInfo&&gmInfo\.soloReps&&gmInfo\.plan&&!gmDeload\)\)\{/, '🔴 sin kilos la tarjeta no pinta la línea del plan en reps');
+  // El número de las casillas sigue siendo lo que la persona HIZO (placeholder = la meta): tocar «hecho» sin editar no fabrica progreso (v752).
+  assert.match(_t809Cuerpo(a6, 'gmRepsDefault'), /estado==='repite'&&h\.length/);
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

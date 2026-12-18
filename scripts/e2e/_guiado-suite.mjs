@@ -355,6 +355,20 @@ try {
   await ev(`window._progressInfo=window.__pi`);
   await clean();
 
+  // ── S8e: v813 · peso del cuerpo con historial: «🎯 rango 7-10 · hoy busca 8 reps» (antes no decía nada) ──
+  log('\n=== S8e: «hoy busca +1» en un ejercicio con el peso del cuerpo (v813) ===');
+  await setR('Reps Plan Test', `({byTrack})=>{const r=byTrack('reps');r.sets=3;r.reps='10';return [r];}`);
+  await sleep(600);
+  await ev(`(()=>{const ex=GM.exercises[0];window.__ia=window.isInAdaptation;window.isInAdaptation=()=>false;
+    const h=(DB.history[CUR.clientId]=DB.history[CUR.clientId]||[]);
+    h.push({__v813:1,date:new Date(Date.now()-86400000).toISOString(),exercises:[{id:ex.id,name:ex.name,sets:[8,8,7].map(r=>({kg:'',reps:String(r),done:true}))}]});
+    GM._rd={};gmRender();})()`); await sleep(400);
+  s = JSON.parse(await ev(`JSON.stringify({track:exTrack(GM.exercises[0]),linea:((document.querySelector('#gm-ex-0 .gm-sets')||{}).textContent||'').slice(0,70),ph:(document.querySelector('#gm-set-0-0 .gm-sinput[data-field="reps"]')||{}).placeholder,val:(document.querySelector('#gm-set-0-2 .gm-sinput[data-field="reps"]')||{}).value})`));
+  check('S8e v813: el peso del cuerpo con historial 8-8-7 dice «🎯 rango 7-10 · hoy busca 8 reps»', /🎯 rango 7-10 · hoy busca 8 reps/.test(s.linea) && s.track === 'reps', JSON.stringify(s));
+  check('S8e v813: la casilla trae la meta de placeholder (8) y lo que hizo la última vez de valor (7 en la 3.ª)', s.ph === '8' && s.val === '7', JSON.stringify(s));
+  await ev(`(()=>{window.isInAdaptation=window.__ia;DB.history[CUR.clientId]=DB.history[CUR.clientId].filter(x=>!x.__v813);})()`);
+  await clean();
+
   // ── S9: P4 · lastre (peso añadido) para peso corporal ──
   log('\n=== S9: lastre para peso corporal (P4) ===');
   await setR('Corporal Test', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);

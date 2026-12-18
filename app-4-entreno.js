@@ -2526,9 +2526,19 @@ function exSetsCellHTML(e){
 // aquí: una segunda cuenta sería el bug del peso de v448/v511, con dos verdades sobre el mismo número.
 function _progressInfo(ex){
   try{
-    if(exTrack(ex)!=='peso_reps')return null;
+    const _tr=exTrack(ex);
+    if(_tr!=='peso_reps'&&_tr!=='reps')return null;
     const c=_curClient();if(!c)return null;
     if(isInAdaptation(c,DB.history,new Date()))return null;
+    // 🔴 v813 · el peso del cuerpo (casa, parque, corporal) progresa en REPETICIONES: la misma doble progresión sin kilos
+    // (`progressionPlanReps`). Antes salía aquí y nada progresaba nunca. Con kilos, TODO sigue exactamente igual (abajo).
+    if(_tr==='reps'){
+      if(typeof deloadState==='function'&&deloadState(c,Date.now()))return {sug:null,pr:null,reps:parseInt(ex.reps)||10,plan:null,deload:true};
+      const _h=(DB.history&&DB.history[c.id])||[];
+      const _pi=(typeof repsFloorOf==='function')?repsFloorOf(c,Date.now()):0;
+      const _pl=(typeof progressionPlanReps==='function')?progressionPlanReps(_h,ex,{piso:_pi}):null;
+      return {sug:null,pr:null,reps:parseInt(ex.reps)||10,plan:_pl,deload:false,soloReps:true};
+    }
     const pr=(DB.prs[c.id]||{})[ex.id||ex.name];
     const reps=parseInt(ex.reps)||10;
     // Semana de descarga (v482): el peso lo decide el MOTOR entero, no un factor aplicado aquí al

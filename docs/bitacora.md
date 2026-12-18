@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔒 2026-12-18 — v813: «hoy busca +1» en los ejercicios con el peso del cuerpo
+- Auditoría R25 A2-3 y decisión D3 del dueño: los ejercicios de peso corporal (casa/parque) nunca progresaban; ahora usan la doble progresión de v752 en repeticiones.
+- `progressionPlanReps` (avi-core) + rama `reps` de `_progressInfo` (app-4) + la tarjeta pinta la línea sin kilos (app-6). Con kilos, idéntico. Casillas: placeholder = meta, valor = lo hecho (v752). Probado con `_guiado-suite` S8e.
+
 ## 🔒 2026-12-18 — v812: «Haz de 7 a 10 repeticiones» en el ejercicio que toca
 - Auditoría R25 A2-2 y decisión D2 del dueño: sin línea de plan (primer entreno, primera vez con el ejercicio, adaptación) la tarjeta no decía la meta y las casillas venían en 7.
 - `metaRepsTexto` (avi-core) + línea `🎯 Haz de {min} a {tope} repeticiones` en `gmRender` solo cuando no hay otra línea. Las casillas siguen en el mínimo. Probado con `_guiado-suite` S8d.
