@@ -31827,6 +31827,51 @@ test('🔴 v810 · H4: el cardio actualiza su tarjeta en el tick y la vuelve a �
   assert.match(sk, /_gmKeepAnchor\('gm-ex-'\+_cei,gmRender\)/, 'cancelar el cardio no repinta su tarjeta');
 });
 
+// ═════════════════════════════════════════════════════════════════════════════
+// 🔴 v811 · EL AVISO DEL DESCANSO YA NO TAPA EL CHAT (auditoría R25, A1 H3): `#gm-rest-mini` (fijo, a 76 px del fondo)
+// cubría la caja de escribir y las respuestas rápidas de «Mensajes». La medida real de cajas va en `_guiado-suite` (S23);
+// aquí se EJECUTAN la función pura y el acomodo contra un DOM mínimo.
+// ═════════════════════════════════════════════════════════════════════════════
+test('🔴 v811 · restMiniBottom: sube el aviso por encima del bloque de escribir y nunca baja de 76 px', () => {
+  assert.strictEqual(core.restMiniBottom(780, 640, 10), 150, 'el aviso tiene que quedar 10 px encima del borde de arriba del bloque');
+  assert.strictEqual(core.restMiniBottom(640, 560, 10), 90);
+  // Sin bloque (otra pestaña) o un bloque bajísimo: se queda donde estaba.
+  assert.strictEqual(core.restMiniBottom(780, null, 10), 76);
+  assert.strictEqual(core.restMiniBottom(780, undefined, 10), 76);
+  assert.strictEqual(core.restMiniBottom(780, 770, 10), 76);
+  assert.strictEqual(core.restMiniBottom(0, 100, 10), 76);
+  assert.strictEqual(core.restMiniBottom(NaN, 100, 10), 76);
+  // La holgura por omisión es 10.
+  assert.strictEqual(core.restMiniBottom(700, 600), 110);
+});
+
+test('🔴 v811 · _gmPosRestMini: en «Mensajes» el aviso queda encima del bloque de escribir; en las demás pestañas vuelve a su sitio', () => {
+  const src = _t809Src('app-6-extra.js');
+  const caso = (msgOn, quick, composer) => {
+    const mini = { style: {} };
+    const nodo = t => ({ offsetParent: {}, getBoundingClientRect: () => ({ top: t }) });
+    const els = { 'gm-rest-mini': mini, 'cn-messages': { classList: { contains: c => c === 'on' && msgOn } },
+      'cn-msg-quick': quick == null ? { offsetParent: null, getBoundingClientRect: () => ({ top: 0 }) } : nodo(quick), 'cn-msg-composer': nodo(composer) };
+    const document = { getElementById: id => els[id] || null };
+    const env = { document, window: { innerHeight: 780 }, restMiniBottom: core.restMiniBottom };
+    const n = Object.keys(env);
+    new Function(...n, _t809Cuerpo(src, '_gmPosRestMini') + '\n_gmPosRestMini();')(...n.map(k => env[k]));
+    return mini.style.bottom;
+  };
+  assert.strictEqual(caso(true, null, 720), '76px', 'con la caja de escribir a 720 px el aviso (76 px del fondo = 704) ya no la toca');
+  assert.strictEqual(caso(true, null, 640), '150px', '🔴 el aviso sigue a 76 px y tapa la caja de escribir');
+  assert.strictEqual(caso(true, 590, 640), '200px', '🔴 con las respuestas rápidas visibles tiene que subir sobre ELLAS, no solo sobre la caja');
+  assert.strictEqual(caso(false, 590, 640), '', 'CONTROL: fuera de «Mensajes» el aviso vuelve a su sitio (la regla CSS)');
+});
+
+test('🔴 v811 · el aviso se acomoda al crearse, al cambiar de pestaña y cada segundo', () => {
+  const a6 = sinComentarios(_t809Src('app-6-extra.js')), a4 = sinComentarios(_t809Src('app-4-entreno.js'));
+  const mini = _t809Cuerpo(a6, '_gmEnsureRestMini');
+  assert.match(mini, /_gmPosRestMini\(\)/, 'al crearse el aviso no se acomoda');
+  assert.match(mini, /_watch=setInterval\(\(\)=>\{[^}]*_gmPosRestMini\(\)/, 'el reloj de 1 s no lo vuelve a acomodar');
+  assert.match(_t809Cuerpo(a4, 'cnTab'), /_gmPosRestMini\(\)/, 'cambiar de pestaña no lo acomoda');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

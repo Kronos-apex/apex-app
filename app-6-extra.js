@@ -2110,8 +2110,25 @@ function _gmEnsureRestMini(){
   el.onclick=()=>gmExpandRest();
   // Watchdog: si el descanso murió por CUALQUIER camino de teardown (cerrar guiado,
   // reset de sesión, etc.), el banner se retira solo — nunca queda huérfano congelado.
-  el._watch=setInterval(()=>{ if(!GM.restTimer)_gmRemoveRestMini(); },1000);
+  // v811: el mismo reloj lo vuelve a acomodar (la caja de escribir puede crecer, salir las respuestas rápidas…).
+  el._watch=setInterval(()=>{ if(!GM.restTimer)_gmRemoveRestMini(); else _gmPosRestMini(); },1000);
   document.body.appendChild(el);
+  _gmPosRestMini();
+}
+// 🔴 v811 · En «Mensajes» el aviso del descanso (fijo, a 76 px del fondo) tapaba la caja de escribir y las respuestas
+// rápidas (auditoría R25, A1 H3). En esa pestaña se sube POR ENCIMA del primer control del bloque de escribir; en las
+// demás vuelve a su sitio. Se mide, no se supone: la altura de ese bloque cambia con la letra grande y las respuestas rápidas.
+function _gmPosRestMini(){
+  const el=document.getElementById('gm-rest-mini'); if(!el) return;
+  const msg=document.getElementById('cn-messages');
+  let top=null;
+  if(msg&&msg.classList.contains('on')){
+    ['cn-msg-quick','cn-msg-composer'].forEach(id=>{
+      const b=document.getElementById(id); if(!b||b.offsetParent===null) return;
+      const t=b.getBoundingClientRect().top; if(top===null||t<top) top=t;
+    });
+  }
+  el.style.bottom=top===null?'':restMiniBottom(window.innerHeight,top,10)+'px';
 }
 function _gmRemoveRestMini(){
   const el=document.getElementById('gm-rest-mini');

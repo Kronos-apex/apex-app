@@ -273,6 +273,7 @@ function cnTab(id,el,_silent){
     if(prev){ const pel=_cnTabEl(prev); navRecord(function(){ cnTab(prev,pel,true); }); }
     AVINAV.curTab=id;
   }
+  if(typeof _gmPosRestMini==='function') _gmPosRestMini();   // v811: el aviso del descanso no tapa la caja de «Mensajes»
   // Re-render sections that depend on visible width or live data
   if(id==='cn-today'&&CUR.clientId){
     const c=DB.clients.find(x=>x.id===CUR.clientId);

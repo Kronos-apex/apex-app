@@ -14171,6 +14171,18 @@ function repsLadoCorto(ex, n) {
   return (k > 0 && k % 2 === 0) ? (k / 2) + ' por lado' : 'en total';
 }
 
+// 🔴 v811 · DÓNDE VA EL AVISO DEL DESCANSO CUANDO LA PESTAÑA ES «MENSAJES» (auditoría R25, A1 H3).
+// El aviso flotante (`#gm-rest-mini`) vive a `bottom:76px`, justo sobre la barra de pestañas, y en «Mensajes» ahí están la
+// caja de escribir y las respuestas rápidas: tapaba los controles. Si `topBloque` (el borde de arriba del primer control del
+// bloque de escribir, en px desde el tope de la ventana) es un número, el aviso se pone `holgura` px POR ENCIMA de él; si no,
+// queda donde estaba (76 px, el mínimo). Pura: la mide `_gmPosRestMini` (app-6).
+function restMiniBottom(vh, topBloque, holgura) {
+  const MIN = 76;
+  const v = Number(vh), t = Number(topBloque), h = Number.isFinite(Number(holgura)) ? Number(holgura) : 10;
+  if (topBloque == null || !Number.isFinite(v) || !Number.isFinite(t) || v <= 0) return MIN;
+  return Math.max(MIN, Math.round(v - t + h));
+}
+
 // El rótulo COMPLETO de la segunda cifra: «reps», «pasos», «reps por pierna», «reps · 10 por lado», «reps en total».
 function repsRotulo(ex, n) {
   const u = repsUnitOf(ex), c = repsLadoCorto(ex, n);
@@ -16527,6 +16539,7 @@ if (typeof module !== 'undefined' && module.exports) {
     repsPorLadoTxt,
     repsLadoCorto,
     repsRotulo,
+    restMiniBottom,
     EX_SEGUNDOS,
     lastreApplies,
     prFromSets,

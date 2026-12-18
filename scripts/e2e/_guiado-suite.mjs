@@ -310,6 +310,37 @@ try {
   await ev(`gmStopHiit()`); await sleep(300);   // no dejar el HIIT vivo: frenaría el repintado de las secciones que siguen
   await clean();
 
+  // ── S8c: v811 (H3) · en «Mensajes» el aviso del descanso minimizado NO tapa la caja de escribir ni las respuestas rápidas ──
+  log('\n=== S8c: aviso del descanso sobre «Mensajes» a 360/390 px y con letra grande (v811) ===');
+  await setR('Aviso Mensajes Test', `({lib})=>{const a=lib('e1');a.sets=3;const b=lib('e2');b.sets=3;return [a,b];}`);
+  await sleep(600);
+  await ev(`document.getElementById('gm-chk-0-0').click()`); await sleep(700);
+  await ev(`gmMinimizeRest()`); await sleep(400);
+  const cajas = `JSON.stringify((()=>{const m=document.getElementById('gm-rest-mini');if(!m)return {sinAviso:true};const r=m.getBoundingClientRect();
+    const ctl=[...document.querySelectorAll('#cn-msg-quick button,#cn-msg-composer button,#cn-msg-composer textarea')].filter(x=>x.offsetParent!==null).map(x=>x.getBoundingClientRect());
+    const cruza=ctl.filter(c=>!(r.bottom<=c.top||r.top>=c.bottom||r.right<=c.left||r.left>=c.right)).length;
+    return {aviso:[r.left|0,r.top|0,r.right|0,r.bottom|0],controles:ctl.length,cruza,enPantalla:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth};})())`;
+  await ev(`cnTab('cn-messages',document.getElementById('tab-msgs'))`); await sleep(500);
+  // CONTROL: con la posición vieja (la regla CSS, 76 px del fondo) el aviso SÍ cruza los controles: la medida ve el defecto.
+  await ev(`(()=>{const m=document.getElementById('gm-rest-mini');if(m){clearInterval(m._watch);m.style.bottom='';}})()`); await sleep(200);
+  s = JSON.parse(await ev(cajas));
+  check('S8c v811 CONTROL: con la posición vieja el aviso cruza la caja de escribir (la medida detecta el defecto)', s.controles > 0 && s.cruza > 0, JSON.stringify(s));
+  await ev(`_gmPosRestMini()`); await sleep(200);
+  for (const [w, fs] of [[390, 'md'], [360, 'md'], [360, 'xl'], [390, 'xl']]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: w, height: 844, deviceScaleFactor: 2, mobile: true });
+    await ev(`document.documentElement.setAttribute('data-fs','${fs}')`); await sleep(500);
+    await ev(`_gmPosRestMini()`); await sleep(150);
+    s = JSON.parse(await ev(cajas));
+    check(`S8c v811: a ${w} px y letra ${fs} el aviso no cruza ningún control de «Mensajes» y cabe en pantalla`, s.controles > 0 && s.cruza === 0 && s.enPantalla, JSON.stringify(s));
+  }
+  await ev(`document.documentElement.setAttribute('data-fs','md')`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await ev(`cnTab('cn-today',document.querySelector('.cntab[data-cn="cn-today"]'))`); await sleep(300);
+  s = JSON.parse(await ev(`JSON.stringify({bottom:(document.getElementById('gm-rest-mini')||{style:{}}).style.bottom})`));
+  check('S8c v811: de vuelta en «Hoy» el aviso vuelve a su sitio (sin posición propia)', s.bottom === '', JSON.stringify(s));
+  await ev(`_gmStopTimers()`); await sleep(200);
+  await clean();
+
   // ── S9: P4 · lastre (peso añadido) para peso corporal ──
   log('\n=== S9: lastre para peso corporal (P4) ===');
   await setR('Corporal Test', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
