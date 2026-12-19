@@ -3136,10 +3136,11 @@ function progressionPlan(history, ex, opts) {
         if (!st || !st.done) return;
         const kg = parseFloat(st.kg), reps = parseFloat(st.reps);
         if (!(kg > 0) || !(reps > 0)) return;
-        if (!porDia[dia]) { porDia[dia] = { sets: [], descarga: false, dolor: false }; crudos.push(porDia[dia]); }
+        if (!porDia[dia]) { porDia[dia] = { sets: [], descarga: false, dolor: false, dificil: false }; crudos.push(porDia[dia]); }
         porDia[dia].sets.push({ kg, reps });
         if (s.deload) porDia[dia].descarga = true;
         if (s.mood === 'dolor') porDia[dia].dolor = true;
+        if (s.mood === 'dificil') porDia[dia].dificil = true;
       });
     });
   });
@@ -3149,8 +3150,14 @@ function progressionPlan(history, ex, opts) {
   // se descarta por su peso: si la persona bajó (una molestia, un mal día), ese es su peso de hoy.
   const topDe = d => Math.max.apply(null, d.sets.map(x => x.kg));
   const diasObj = [];
+  // v823 · Un DÍA DIFÍCIL (el periodo con síntomas, `moodParaHistorial`) más flojo que el anterior NO cuenta: ni como
+  // peso de partida ni para «sesiones seguidas», tampoco si es el último. Es la promesa de la línea del ánimo («Este
+  // día no cuenta como estancamiento»): bajó el peso por cómo se sentía, no porque haya retrocedido. Si ese día igualó
+  // o superó al anterior, cuenta como cualquier otro: lo que levantó, lo levantó.
+  const e1De = d => Math.max.apply(null, d.sets.map(x => _epley(x.kg, x.reps)));
   crudos.forEach((d, i) => {
     if (d.descarga) return;
+    if (d.dificil && diasObj.length && e1De(d) < e1De(diasObj[diasObj.length - 1])) return;
     const prev = diasObj.length ? topDe(diasObj[diasObj.length - 1]) : 0;
     const t = topDe(d);
     if (prev && t <= prev * (DELOAD_LOAD_FACTOR + 0.02) && t >= prev * 0.75) {
@@ -3312,12 +3319,21 @@ function progressionPlanReps(history, ex, opts) {
         if (!st || !st.done) return;
         const r = parseFloat(st.reps);
         if (!(r > 0)) return;
-        if (!porDia[dia]) { porDia[dia] = { reps: [], dolor: false }; dias.push(porDia[dia]); }
+        if (!porDia[dia]) { porDia[dia] = { reps: [], dolor: false, dificil: false }; dias.push(porDia[dia]); }
         porDia[dia].reps.push(r);
         if (s.mood === 'dolor') porDia[dia].dolor = true;
+        if (s.mood === 'dificil') porDia[dia].dificil = true;
       });
     });
   });
+  // v823 · el día difícil con menos reps que el anterior no cuenta (misma regla que con kilos, ver `progressionPlan`).
+  const cuentan = [];
+  dias.forEach(d => {
+    const prev = cuentan[cuentan.length - 1];
+    if (d.dificil && prev && Math.max.apply(null, d.reps) < Math.max.apply(null, prev.reps)) return;
+    cuentan.push(d);
+  });
+  dias.length = 0; Array.prototype.push.apply(dias, cuentan);
   if (!dias.length) return null;
   const nSeries = Math.max(1, parseInt(ex.sets) || 1);
   const D0 = dias[dias.length - 1], D1 = dias.length > 1 ? dias[dias.length - 2] : null;
@@ -3550,13 +3566,17 @@ function animoAlEmpezar(mood, saltado, dia1) {
 // La línea del ánimo ya elegido, arriba del guiado: «Cansado: −1 serie por ejercicio · +15s de descanso». Sin
 // cambios a la rutina, «rutina completa». Los consejos para cuidarse quedan solo con dolor (tono 'r'): ahí el
 // consejo es PARAR y no puede esconderse; en los demás ánimos la línea basta.
+// v823 · el periodo trae su propia etiqueta («En mi periodo · cólicos y sin energía»), su resumen ya armado en frases
+// («movilidad en el calentamiento, una serie menos y más descanso») y, con síntomas, los consejos a la vista
+// (`cuidaVisible`: ahí va «Este día no cuenta como estancamiento», que es parte de la promesa).
 function animoLinea(adapt, label) {
   const a = adapt || {};
   const ch = Array.isArray(a.changes) ? a.changes.filter(c => String(c || '').trim()) : [];
+  const res = typeof a.resumen === 'string' && a.resumen.trim() ? a.resumen.trim() : '';
   return {
-    titulo: String(label == null ? '' : label),
-    resumen: ch.length ? ch.join(' · ') : 'rutina completa',
-    cuidado: (a.tone === 'r' && Array.isArray(a.care)) ? a.care.filter(c => String(c || '').trim()) : [],
+    titulo: String(a.etiqueta || (label == null ? '' : label)),
+    resumen: res || (ch.length ? ch.join(' · ') : 'rutina completa'),
+    cuidado: ((a.tone === 'r' || a.cuidaVisible === true) && Array.isArray(a.care)) ? a.care.filter(c => String(c || '').trim()) : [],
   };
 }
 
@@ -8969,7 +8989,158 @@ function _demoteToBodyweight(e) {
   e.sets = Math.min(parseInt(e.sets) || 3, 3);
 }
 
-// Aplica el modificador de ánimo a una rutina. opts: { sex }.
+// ── v823 · «EN MI PERIODO» AJUSTA EL ENTRENO POR SÍNTOMAS ──────────────────────────────────────────
+// Decisión del dueño (19-dic, «apruebo todo dale», dibujo aprobado el mismo día). Hasta v822 marcar el
+// periodo NO cambiaba nada: decía «Entrena con confianza» y mandaba los cólicos a «Con dolor», que es el
+// camino de LESIÓN (quita toda la carga y avisa al coach). En 5 meses se marcó 6 veces y 13 de 15 mujeres
+// activas nunca lo tocaron: *«si se dan cuenta que no cambia nada nunca más lo van a volver a marcar»*.
+// La evidencia sigue siendo la de docs/entrenamiento-femenino.md: la FASE del ciclo no baja la fuerza; lo que
+// pesa son los SÍNTOMAS. Por eso se pregunta «¿Cómo lo llevas hoy?» y se ajusta por lo que ella marque:
+//   · colicos → movilidad dentro del calentamiento (`adapt.warmupMas`) y abdominales opcionales hoy.
+//   · energia → lo mismo que «Cansado» (−1 serie, +15 s, quita el último accesorio en sesiones largas).
+//   · flujo   → cada ejercicio con salto pasa a su versión sin salto (`PERIODO_SIN_SALTO`).
+//   · bien    → rutina completa. Es excluyente con los otros tres (lo hace la hoja).
+// 🔒 Quitar abdominales con cólicos y saltos con flujo es criterio de COMODIDAD del coach, no evidencia:
+// por eso el abdomen queda OPCIONAL (no se borra) y el salto se cambia (no se quita el trabajo).
+// 🔒 El coach NUNCA ve «periodo»: el historial guarda `dificil` (`moodParaHistorial`), que es como lo verá él.
+const PERIODO_SINTOMAS = [
+  { id: 'colicos', label: 'Cólicos', corto: 'cólicos', desc: 'Movilidad en el calentamiento y abdominales opcionales' },
+  { id: 'energia', label: 'Sin energía', corto: 'sin energía', desc: 'Una serie menos y más descanso' },
+  { id: 'flujo', label: 'Flujo abundante', corto: 'flujo abundante', desc: 'Sin saltos ni impacto' },
+  { id: 'bien', label: 'Me siento bien', corto: 'te sientes bien', desc: 'Tu rutina completa, como siempre' },
+];
+// Las 4 piezas de movilidad para los cólicos (todas con foto en la app). Se suman al calentamiento las que no
+// estén; quien llama filtra antes las que chocan con una zona lesionada (`opts.movilidad`).
+const PERIODO_MOVILIDAD = ['we1', 'wc1', 'we2', 'wc4'];
+// Versión SIN SALTO de cada ejercicio de impacto del catálogo (en orden de preferencia: si la primera ya está
+// en la rutina, no existe o choca con una zona, va la siguiente). Medido el 19-dic sobre los 375: estos son
+// los 17 que saltan o golpean el piso. «Bicicleta de Asalto» NO es un salto (la regex vieja lo confundía).
+const PERIODO_SIN_SALTO = {
+  e66: ['e141', 'e142'],   // Salto a la cuerda → Marcha en el sitio
+  e75: ['e201', 'e194'],   // Burpees → Plancha a flexión
+  e76: ['e142', 'e141'],   // Saltos de tijera → Paso lateral (step-touch)
+  e184: ['e80', 'e161'],   // Sentadilla con salto → Sentadilla de peso corporal
+  e185: ['e162', 'e124'],  // Zancadas con salto → Zancada inversa a peso corporal
+  e186: ['e142', 'e161'],  // Salto del patinador → Paso lateral
+  e187: ['e107', 'e41'],   // Salto al cajón → Step-up a peso corporal
+  e189: ['e188', 'e157'],  // Plancha saltarina → Plancha toque de hombro
+  e198: ['e141', 'e142'],  // Sprint en el sitio → Marcha en el sitio
+  e200: ['e161', 'e80'],   // Salto agrupado → Sentadilla sumo a peso corporal
+  e202: ['e201', 'e194'],  // Burpee completo → Plancha a flexión
+  e203: ['e201', 'e188'],  // Sprawl → Plancha a flexión
+  e205: ['e161', 'e142'],  // Zancada lateral con salto → Sentadilla sumo a peso corporal
+  e294: ['e83', 'e113'],   // Flexiones con palmada → Lagartijas
+  e378: ['e141', 'e142'],  // Comba con doble salto → Marcha en el sitio
+  e379: ['e107', 'e201'],  // Burpee con salto al cajón → Step-up a peso corporal
+  e380: ['e375', 'e141'],  // Sprint en cinta → Caminata en cinta inclinada
+};
+// Un ejercicio propio del coach que no está en la tabla se reconoce por el nombre. `(^|[^a-z])salt` deja fuera
+// «asalto» (la bicicleta) y `palmada`/`sprawl`/`comba` atrapan los que golpean sin decir «salto».
+const PERIODO_IMPACTO_RE = /(^|[^a-z])salt|jump|burpee|pliometr|plyo|sprint|skipping|sprawl|palmada|comba/;
+function periodoSintomas(sint) {
+  const ids = PERIODO_SINTOMAS.map(s => s.id);
+  const l = (Array.isArray(sint) ? sint : String(sint == null ? '' : sint).split(','))
+    .map(x => String(x || '').trim()).filter((x, i, a) => ids.indexOf(x) >= 0 && a.indexOf(x) === i);
+  const sintomas = l.filter(x => x !== 'bien');
+  return sintomas.length ? ids.filter(x => sintomas.indexOf(x) >= 0) : (l.length ? ['bien'] : []);
+}
+// La hoja: tocar «Me siento bien» apaga los síntomas, y tocar un síntoma apaga «Me siento bien».
+function periodoTocar(sint, id) {
+  const l = periodoSintomas(sint);
+  if (PERIODO_SINTOMAS.every(s => s.id !== id)) return l;
+  if (l.indexOf(id) >= 0) return l.filter(x => x !== id);
+  if (id === 'bien') return ['bien'];
+  return periodoSintomas(l.filter(x => x !== 'bien').concat(id));
+}
+// «a», «a y b», «a, b y c»
+function _yLista(l) {
+  const x = (l || []).filter(Boolean);
+  return x.length <= 1 ? (x[0] || '') : x.slice(0, -1).join(', ') + ' y ' + x[x.length - 1];
+}
+function _periodoCambiarSaltos(exs, opts) {
+  const lib = Array.isArray(opts.lib) ? opts.lib : [];
+  const lim = Array.isArray(opts.lim) && opts.lim.length ? opts.lim : null;
+  const libDe = id => lib.find(x => x && x.id === id) || null;
+  const cambiados = [], opcionales = [];
+  exs.forEach((e, i) => {
+    const canon = e.id ? libDe(e.id) : null;
+    const nombre = _norm((canon && canon.name) || e.name);
+    if (!PERIODO_SIN_SALTO[e.id] && !PERIODO_IMPACTO_RE.test(nombre)) return;
+    const usados = exs.map(x => x.id).filter(Boolean);
+    const alt = (PERIODO_SIN_SALTO[e.id] || []).map(libDe)
+      .find(x => x && usados.indexOf(x.id) < 0 && !(lim && exerciseContraindicated(x, lim, lib)));
+    if (!alt) { e.opcionalHoy = true; e.hoyTag = 'Opcional hoy'; opcionales.push(e.name); return; }
+    // El reemplazo hereda el TRABAJO del original (series, reps, tiempos del HIIT, descanso, modalidad) y trae
+    // su propia identidad (id, nombre, foto, técnica): el historial anota lo que de verdad hizo.
+    exs[i] = Object.assign({}, e, {
+      id: alt.id, name: alt.name, muscle: alt.muscle, muscleLabel: alt.muscleLabel, icon: alt.icon,
+      desc: alt.desc, descSimple: alt.descSimple, ytQuery: alt.ytQuery, imgUrl: alt.imgUrl,
+      track: e.track || exTrack(e), hoyTag: 'Sin salto hoy', sinSaltoDe: e.name,
+    });
+    cambiados.push({ de: e.name, a: alt.name });
+  });
+  return { cambiados, opcionales };
+}
+function _periodoAjustar(out, exs, base, adapt, opts) {
+  const sint = periodoSintomas(opts.sint);
+  const tiene = id => sint.indexOf(id) >= 0;
+  const conSintomas = sint.some(x => x !== 'bien');
+  const cortos = sint.map(id => PERIODO_SINTOMAS.find(s => s.id === id).corto);
+  adapt.etiqueta = 'En mi periodo' + (conSintomas ? ' · ' + _yLista(cortos) : '');
+  adapt.sintomas = sint;
+  const cambios = [];
+  // 1) Flujo: primero los saltos, para que lo demás (series, abdomen opcional) caiga sobre el ejercicio de hoy.
+  let saltos = null;
+  if (tiene('flujo')) saltos = _periodoCambiarSaltos(exs, opts);
+  // 2) Sin energía: la misma regla que «Cansado».
+  let quitado = null;
+  if (tiene('energia')) {
+    exs.forEach(e => { e.sets = Math.max(2, (parseInt(e.sets) || 3) - 1); e.restSec = restForExercise(e, base) + 15; });
+    out.restSec = (parseInt(base.restSec) || 60) + 15;
+    if (exs.length > 4) quitado = exs.pop();
+  }
+  // 3) Cólicos: movilidad en el calentamiento y el abdomen opcional (lo que quedó en la rutina).
+  if (tiene('colicos')) {
+    const mov = Array.isArray(opts.movilidad) ? opts.movilidad.filter(id => PERIODO_MOVILIDAD.indexOf(id) >= 0) : PERIODO_MOVILIDAD.slice();
+    if (mov.length) { adapt.warmupMas = mov; cambios.push('movilidad en el calentamiento'); }
+    let abd = 0;
+    exs.forEach(e => { if (e.muscle === 'core' && !e.opcionalHoy) { e.opcionalHoy = true; e.hoyTag = 'Opcional hoy'; abd++; } });
+    if (abd) cambios.push('abdominales opcionales');
+  }
+  if (tiene('energia')) {
+    cambios.push('una serie menos y más descanso');
+    if (quitado) cambios.push('hoy sin ' + (quitado.name || 'el último ejercicio'));
+  }
+  if (saltos && saltos.cambiados.length) cambios.push(saltos.cambiados.length === 1 ? 'la versión sin salto de ' + saltos.cambiados[0].de : 'la versión sin salto de ' + saltos.cambiados.length + ' ejercicios');
+  if (saltos && saltos.opcionales.length) cambios.push((saltos.opcionales.length === 1 ? saltos.opcionales[0] : saltos.opcionales.length + ' ejercicios con salto') + ' opcional hoy');
+  adapt.changes = cambios;
+  adapt.resumen = cambios.length ? _yLista(cambios) : 'rutina completa';
+  adapt.title = 'En mi periodo';
+  if (conSintomas) {
+    adapt.why = 'Ajustamos tu entreno a cómo lo llevas hoy. Esto solo lo ve la app: tu coach no.';
+    adapt.tone = 'b';
+    adapt.cuidaVisible = true;
+    adapt.care.push('Si hoy pesa, bájale un 10 % al peso. Este día no cuenta como estancamiento.');
+    if (tiene('colicos')) adapt.care.push('Moverte suave ayuda con los cólicos.');
+    adapt.care.push('Toma más agua de lo normal.');
+  } else {
+    adapt.why = 'Te sientes bien: rutina completa. Si cambia, toca «Cambiar» y lo ajustamos.';
+    adapt.tone = 'g';
+    adapt.care.push('Toma más agua de lo normal estos días');
+  }
+}
+// Lo que el HISTORIAL guarda del ánimo de hoy. El historial viaja a la nube y lo lee el teléfono del coach, así
+// que «periodo» nunca se escribe ahí: con síntomas va como `dificil` (lo que el coach verá: «Día difícil») y
+// sin síntomas como `bien` (la rutina no cambió). Los demás ánimos pasan tal cual.
+function moodParaHistorial(mood, sint) {
+  const m = String(mood == null ? '' : mood);
+  if (m !== 'periodo') return m;
+  return periodoSintomas(sint).some(x => x !== 'bien') ? 'dificil' : 'bien';
+}
+
+// Aplica el modificador de ánimo a una rutina. opts: { sex, sint, lib, lim, movilidad }.
+// `sint`, `lib`, `lim` y `movilidad` solo los usa «periodo» (v823): los síntomas marcados, el catálogo para
+// buscar la versión sin salto, las zonas de la persona y las piezas de movilidad que se pueden sumar.
 // Devuelve una copia nueva con `adapt` (meta para la UI) y `moodAdjusted`.
 function applyMood(routine, mood, opts) {
   opts = opts || {};
@@ -9025,18 +9196,7 @@ function applyMood(routine, mood, opts) {
     }
 
     case 'periodo':
-      // Evidencia 2023-2025: la fase del ciclo NO afecta la fuerza ni la
-      // hipertrofia. "Nada de fuerza en el periodo" es un MITO. En vez de
-      // despojar la carga, EMPODERAMOS + autorregulación: si hay síntomas
-      // (cólicos/fatiga) ella marca 'Cansada'/'Con dolor' y esos estados
-      // ajustan. Ver docs/entrenamiento-femenino.md.
-      adapt.title = 'Entrena con confianza 🩸';
-      adapt.why = 'Estar en tu periodo no te frena: puedes entrenar fuerza con normalidad y además te hace bien (huesos, energía, ánimo). Escucha tu cuerpo — si hoy tienes cólicos o te sientes cansada, marca "Cansada" o "Con dolor" y ajustamos la sesión por ti.';
-      adapt.tone = 'g';
-      adapt.care.push(
-        'Hidrátate más de lo normal estos días',
-        'Si hay cólicos, el movimiento suave ayuda — escucha tu cuerpo'
-      );
+      _periodoAjustar(out, exs, base, adapt, opts);
       break;
 
     case 'dolor': {
@@ -13489,8 +13649,17 @@ function stallReport(client, sessions, now) {
   const esPrincipiante = !/avanz|interm/i.test((client || {}).level || '');
   const winMs = (esPrincipiante ? STALL_WIN_WEEKS_BEGINNER : STALL_WIN_WEEKS) * 7 * 86400000;
   const items = [];
+  // v823 · el día difícil (periodo con síntomas) que quedó por debajo de su mejor marca no cuenta como punto: es la
+  // promesa «Este día no cuenta como estancamiento». Si ese día fue récord, cuenta (un récord es un récord).
+  const dificiles = new Set((sessions || []).filter(s => s && s.mood === 'dificil')
+    .map(s => new Date(s.date).setHours(0, 0, 0, 0)).filter(t => !isNaN(t)));
   exercisePerfSeries(sessions).forEach(e => {
-    const pts = e.points.slice().sort((a, b) => a.t - b.t);
+    let mejor = 0;
+    const pts = e.points.slice().sort((a, b) => a.t - b.t).filter(p => {
+      const fuera = dificiles.has(p.day) && p.perf < mejor;
+      if (p.perf > mejor) mejor = p.perf;
+      return !fuera;
+    });
     if (pts.length < STALL_MIN_POINTS + STALL_MIN_BEFORE) return;
     // La ventana dura AL MENOS `winMs` y contiene AL MENOS STALL_MIN_POINTS puntos: se toma el
     // corte más ANTIGUO de los dos. Con ventana fija de 5 semanas, un ejercicio que solo sale
@@ -16310,6 +16479,7 @@ if (typeof module !== 'undefined' && module.exports) {
     signupFunnelRow,
     MOOD_STATES,
     applyMood,
+    PERIODO_SINTOMAS, PERIODO_MOVILIDAD, PERIODO_SIN_SALTO, periodoSintomas, periodoTocar, moodParaHistorial,
     waPhone,
     waPhoneNote,
     AVI_WEB_HOST,

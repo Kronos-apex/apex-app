@@ -1384,15 +1384,52 @@ function _bajarAlEntreno(){
 // v789 · la hoja «¿Cómo te sientes hoy?» (#m-animo): el selector de siempre + «Saltar y empezar». La abren
 // «Empezar» (enCurso=false) y, ya entrenando, «Elegir» o «Cambiar» de la línea del guiado (enCurso=true: ahí el
 // botón de abajo dice «Ahora no», porque no hay nada que empezar).
+let _animoEnCurso=false;
 function animoAbrir(enCurso){
   const c=DB.clients.find(x=>x.id===CUR.clientId), m=document.getElementById('m-animo');
   if(!c||!m||typeof moodChooserHtml!=='function') return false;
+  _animoEnCurso=!!enCurso;
   document.getElementById('an-body').innerHTML=moodChooserHtml(c,'animoElegir');
   document.getElementById('an-saltar').textContent=enCurso?'Ahora no':'Saltar y empezar';
+  document.getElementById('an-saltar').hidden=false;
   om('m-animo');
   return true;
 }
+// v823 · «En mi periodo» no cierra la hoja: pregunta «¿Cómo lo llevas hoy?» (dibujo aprobado el 19-dic). Se marcan
+// varios síntomas; «Me siento bien» es excluyente (`periodoTocar`). La hoja ya abierta guarda la selección en
+// `_periodoSel` y solo al tocar el botón de abajo se anota y se ajusta el entreno.
+let _periodoSel=[];
+function periodoPaso(){
+  const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c) return;
+  _periodoSel=getTodayMood(c.id)==='periodo'?getTodaySint(c.id):[];
+  const ic=(n,s)=>(typeof aviIcon==='function'?aviIcon(n,s):'');
+  const chips=PERIODO_SINTOMAS.map(s=>`<button type="button" class="per-chip" data-sint="${s.id}" aria-pressed="false" onclick="periodoChip('${s.id}')"><span class="per-bx" aria-hidden="true">${ic('check',14)}</span><span class="per-tx"><b>${esc(s.label)}</b><span>${esc(s.desc)}</span></span></button>`).join('');
+  document.getElementById('an-body').innerHTML=`<div class="per-top"><button type="button" class="per-back" aria-label="Volver a ¿Cómo te sientes hoy?" onclick="animoAbrir(_animoEnCurso)">‹</button><span class="per-gota" aria-hidden="true">${ic('droplet',18)}</span><span>En mi periodo</span></div>
+    <div class="per-q">¿Cómo lo llevas hoy?</div>
+    <div class="per-s">Marca todo lo que sientas y ajustamos tu entreno de hoy.</div>
+    <div class="per-chips" role="group" aria-label="Cómo lo llevas hoy">${chips}</div>
+    <div class="per-priv">${ic('lock',15)}<span>Esto solo lo ve la app. Tu coach no.</span></div>
+    <button type="button" class="btn bp bfull per-go" onclick="periodoListo()">${_animoEnCurso?'Ajustar mi entreno':'Empezar mi entreno'}</button>`;
+  document.getElementById('an-saltar').hidden=true;
+  periodoPintarChips();
+}
+function periodoPintarChips(){
+  document.querySelectorAll('#an-body .per-chip').forEach(b=>{
+    const on=_periodoSel.indexOf(b.dataset.sint)>=0;
+    b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+function periodoChip(id){ _periodoSel=periodoTocar(_periodoSel,id); periodoPintarChips(); }
+function periodoListo(){
+  const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c) return;
+  setTodaySint(c.id,_periodoSel);
+  _animoAplicar('periodo');
+}
 function animoElegir(mood){
+  if(mood==='periodo'&&typeof PERIODO_SINTOMAS!=='undefined'&&typeof periodoTocar==='function'){ periodoPaso(); return; }
+  _animoAplicar(mood);
+}
+function _animoAplicar(mood){
   cm('m-animo');
   if(typeof _gmIsEmbedded==='function'&&_gmIsEmbedded()&&typeof gmPickMood==='function'){ gmPickMood(mood); return; }
   CUR.todayExpanded=(CUR.activeRoutine&&CUR.activeRoutine.id)||null;   // pickMood repinta «Hoy» ya abierto
@@ -1573,7 +1610,7 @@ function renderClientToday(client, overrideRoutine){
   // check-in en vez de romper toda la vista de "Hoy".
   const _moodOK=(typeof applyMood==='function'&&typeof MOOD_STATES!=='undefined');
   const _mood=_moodOK?getTodayMood(client.id):'';
-  const _adapted=_mood?applyMood(baseR,_mood,{sex:client.sex}):null;
+  const _adapted=_mood?applyMood(baseR,_mood,moodOpts(client)):null;
   const todayR=_adapted||baseR;
   prepareTodaySession(todayR); // reset diario + reubicar dropsets huérfanos
   // «Entrenar otra vez» (v642): la limpieza se ejecuta AQUÍ, donde ya se sabe cuál es la rutina de
@@ -1640,6 +1677,30 @@ function setTodayMood(cid,m){localStorage.setItem(moodKey(cid),m);}
 function moodSkipKey(cid){return 'moodskip_'+cid+'_'+_moodDay();}
 function animoSaltadoHoy(cid){return !!localStorage.getItem(moodSkipKey(cid));}
 function clearTodayMood(cid){localStorage.removeItem(moodKey(cid));localStorage.removeItem(moodSkipKey(cid));}
+// v823 · los síntomas del periodo que marcó hoy («colicos,energia»). Quedan SOLO en este teléfono: al historial (que lee
+// el coach) va `moodParaHistorial`, que nunca escribe «periodo».
+function moodSintKey(cid){return 'moodsint_'+cid+'_'+_moodDay();}
+function getTodaySint(cid){return (typeof periodoSintomas==='function')?periodoSintomas(localStorage.getItem(moodSintKey(cid))||''):[];}
+function setTodaySint(cid,l){localStorage.setItem(moodSintKey(cid),(l||[]).join(','));}
+function moodDeHoyParaHistorial(cid){
+  const m=(typeof getTodayMood==='function'?getTodayMood(cid):'')||'';
+  return (typeof moodParaHistorial==='function')?moodParaHistorial(m,getTodaySint(cid)):(m==='periodo'?'':m);
+}
+// Lo que `applyMood` necesita para el periodo: los síntomas, el catálogo (la versión sin salto), las zonas de la
+// persona y las piezas de movilidad que SÍ se le pueden sumar (las que chocan con una zona no entran, y así la línea
+// no promete «movilidad» si no queda ninguna).
+function moodOpts(client){
+  const o={sex:client.sex};
+  if(getTodayMood(client.id)!=='periodo') return o;
+  const lim=(typeof limitationsFor==='function')?limitationsFor(client,Date.now()).keys:null;
+  o.sint=getTodaySint(client.id);
+  o.lib=DB.exercises||[];
+  o.lim=lim;
+  if(typeof PERIODO_MOVILIDAD!=='undefined'&&typeof findWarmupEx==='function'){
+    o.movilidad=PERIODO_MOVILIDAD.filter(id=>{ const p=findWarmupEx(id); return !!p&&!(lim&&lim.length&&typeof warmupContraindicated==='function'&&warmupContraindicated(p,lim)); });
+  }
+  return o;
+}
 
 // Identidad de color por estado (solo presentación; la lógica vive en core).
 // Usa los tokens de marca para adaptarse a claro/oscuro; el periodo lleva un
@@ -3321,7 +3382,7 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
     already=DB.history[clientId].find(h=>!h.sessionId&&h.routineId===routine.id&&new Date(h.date).toDateString()===today&&(h.doneSets||0)<(h.totalSets||0));
   }
   const _enDescarga=(typeof deloadState==='function')&&!!deloadState(_curClient(),Date.now());   // v752: la sesión de la semana de descarga no cuenta para subir el peso
-  if(already){if(_enDescarga)already.deload=true;already.sessionId=sid;already.mood=(typeof getTodayMood==='function'?getTodayMood(clientId):'')||already.mood||'';already.totalVol=Math.round(totalVol);already.doneSets=doneSets;already.totalSets=totalSets;already.exercises=setsData;already.date=new Date().toISOString();if(finished&&!already.finishedAt)already.finishedAt=new Date().toISOString();}
+  if(already){if(_enDescarga)already.deload=true;already.sessionId=sid;already.mood=moodDeHoyParaHistorial(clientId)||already.mood||'';already.totalVol=Math.round(totalVol);already.doneSets=doneSets;already.totalSets=totalSets;already.exercises=setsData;already.date=new Date().toISOString();if(finished&&!already.finishedAt)already.finishedAt=new Date().toISOString();}
   else{
     // 🔴 `mood` = el ánimo que la persona declaró HOY («cansada», «con dolor», «en mi periodo»).
     // Hasta el 2026-08-03 vivía SOLO en localStorage (`mood_<cid>_<fecha>`) y se borraba a
@@ -3337,7 +3398,7 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
     // finishedAt: solo si esta llamada viene de un flujo de FIN (100% o "Finalizar temprano") — es
     // lo que distingue una sesión TERMINADA de una parcial en curso (fix tarjeta "ya entrenaste" v367).
     const _ini=new Date(Date.now()-(typeof cardioDoneSec==='function'?cardioDoneSec(setsData):0)*1000).toISOString();
-    DB.history[clientId].unshift({mood:(typeof getTodayMood==='function'?getTodayMood(clientId):'')||'',id:uid(),sessionId:sid,routineId:routine.id,routineName:routine.name,date:new Date().toISOString(),startedAt:_ini,totalVol:Math.round(totalVol),doneSets,totalSets,exercises:setsData,...(_enDescarga?{deload:true}:{}),...(finished?{finishedAt:new Date().toISOString()}:{})});
+    DB.history[clientId].unshift({mood:moodDeHoyParaHistorial(clientId)||'',id:uid(),sessionId:sid,routineId:routine.id,routineName:routine.name,date:new Date().toISOString(),startedAt:_ini,totalVol:Math.round(totalVol),doneSets,totalSets,exercises:setsData,...(_enDescarga?{deload:true}:{}),...(finished?{finishedAt:new Date().toISOString()}:{})});
     if(DB.history[clientId].length>365)DB.history[clientId]=DB.history[clientId].slice(0,365);
   }
   // El parcial usa sync con debounce (sv) para no disparar una llamada de red por cada
@@ -3357,18 +3418,20 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
 // 4 de 213 cierres usaron este botón, con el 24,5% de las sesiones sin cerrar nunca.
 // El llamador celebra con lo que se devuelve; `null` = no guardó (0 series o canceló el confirm).
 // v819 · Cuenta las series de la sesión: la usan `finishSessionEarly` y la hoja «¿Terminas por hoy?».
+// v823 · `opcPend` = series sin hacer de lo que hoy es OPCIONAL (el abdomen con cólicos, `applyMood`): quien pregunta
+// «¿Terminas por hoy?» no las cuenta como pendientes. `total` sigue siendo el de siempre (lo que se guarda no cambia).
 function sesionConteo(routine){
-  let total=0,done=0,totalVol=0;
+  let total=0,done=0,totalVol=0,opcPend=0;
   ((routine&&routine.exercises)||[]).forEach((ex,ei)=>{
     const sets=parseInt(ex.sets)||3;total+=sets;
     for(let si=0;si<sets;si++){
       if(isDone(routine.id,ei,si)){
         done++;
         totalVol+=(parseFloat(getLog(routine.id,ei,si,'kg'))||0)*(parseFloat(getLog(routine.id,ei,si,'reps'))||0);
-      }
+      } else if(ex.opcionalHoy) opcPend++;
     }
   });
-  return {done,total,totalVol};
+  return {done,total,totalVol,opcPend};
 }
 function finishSessionEarly(){
   const routine=CUR.activeRoutine;if(!routine)return null;

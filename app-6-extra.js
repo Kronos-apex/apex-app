@@ -744,7 +744,7 @@ function _gmFilaPlegada(ei,ex,steps,modo){
   b.type='button'; b.id=`gm-ex-${ei}`; b.className=`gm-ex-fila${modo==='hecho'?' done':''}`;
   b.onclick=()=>gmAbrirEj(ei);
   b.innerHTML=`<span class="gmf-n">${modo==='hecho'?_gmIco('check',16,'✓'):String(ei+1).padStart(2,'0')}</span>`
-    +`<span class="gmf-tx"><span class="gmf-nm">${esc(ex.name)}</span><span class="gmf-meta">${esc(guiadoLineaTexto(ex,modo,hechas,steps.length))}</span></span>`
+    +`<span class="gmf-tx"><span class="gmf-nm">${esc(ex.name)}${ex.hoyTag?` <span class="gm-hoy-tag">${esc(ex.hoyTag)}</span>`:''}</span><span class="gmf-meta">${esc(guiadoLineaTexto(ex,modo,hechas,steps.length))}</span></span>`
     +`<span class="gmf-chev" aria-hidden="true">›</span>`;
   return b;
 }
@@ -836,7 +836,7 @@ function gmRender(){
     hdr.innerHTML = `
       <div class="gm-ex-icon" style="background:${color}18;border:1.5px solid ${color}30;overflow:hidden">${exIcon(ex)}</div>
       <div class="gm-ex-nm">
-        <div class="gm-ex-name">${esc(ex.name)}</div>
+        <div class="gm-ex-name">${esc(ex.name)}${ex.hoyTag?` <span class="gm-hoy-tag">${esc(ex.hoyTag)}</span>`:''}</div>
         <div class="gm-ex-meta">${esc(typeof exMuscleText==='function'?exMuscleText(ex):(ex.muscleLabel||ex.muscle))}</div>
       </div>
       <div class="gm-ex-tools">
@@ -1063,7 +1063,7 @@ function gmAnimoLineaHTML(adapt,mood){
 function gmFinishEarly(decision){
   if(!decision){
     const r=CUR.activeRoutine, n=r?sesionConteo(r):null;
-    const hoja=n?terminarHojaModelo({done:n.done,total:n.total,cambio:cambioDeHoy()}):null;
+    const hoja=n?terminarHojaModelo({done:n.done,total:n.total-(n.opcPend||0),cambio:cambioDeHoy()}):null; // v823: lo opcional de hoy no es pendiente
     if(hoja&&hoja.tipo==='terminar'){ terminarPreguntar(hoja,siempre=>gmFinishEarly({siempre})); return; }
   }
   const stats=finishSessionEarly(); if(!stats) return; // no guardó (0 series)
@@ -2911,6 +2911,14 @@ function renderWarmup(exercises){
   _propia=wuPropiaSegura(_propia,findWarmupEx,_wuLim);
   const _sel=wuElegirLista(_propia,_coach,_autoPiezas.map(p=>p.id));
   const items=_sel.ids.map(_pieza).filter(Boolean);
+  // v823 · con cólicos (periodo), las piezas de movilidad que falten se SUMAN a la lista que manda, solo hoy y solo para
+  // quien entrena. No entran a `WU_CTX.ids`: no se pueden editar ni quedan guardadas en su calentamiento propio.
+  const _ad=CUR.loggedAs!=='coach'&&CUR.activeRoutine&&CUR.activeRoutine.adapt;
+  const _masIds=(_ad&&Array.isArray(_ad.warmupMas))?wuPropiaSegura(_ad.warmupMas.filter(id=>items.every(p=>p.id!==id)),findWarmupEx,_wuLim):[];
+  const _mas=_masIds.map(_pieza).filter(Boolean);
+  const _esMas=id=>_mas.some(p=>p.id===id);
+  const _baseIds=items.map(p=>p.id);
+  items.push(..._mas);
   const total=items.length;
   // Sin un solo movimiento que ofrecer no se pinta la tarjeta: más vale nada que una tarjeta muerta
   // con una insignia que le pide calentar y una lista donde no hay con qué.
@@ -2918,7 +2926,7 @@ function renderWarmup(exercises){
   // Editar solo lo puede hacer quien entrena (no el coach mirando) y sobre una rutina GUARDADA: la personalización
   // vive por rutina, y un entrenamiento rápido no es una.
   const _edita=!!_wuCli&&CUR.loggedAs!=='coach'&&!!rid&&(_wuCli.routines||[]).some(r=>r&&r.id===rid);
-  WU_CTX={exercises,rid,ids:items.map(p=>p.id),lim:_wuLim,fuente:_sel.fuente,edita:_edita};
+  WU_CTX={exercises,rid,ids:_baseIds,lim:_wuLim,fuente:_sel.fuente,edita:_edita};
   // Si la persona ya la había abierto, se repinta ABIERTA (ver toggleWarmup): así un repintado
   // del guiado no le cambia el alto de lo que está mirando.
   const _wuOpen=wuIsOpen(rid);
@@ -2967,16 +2975,17 @@ function renderWarmup(exercises){
   const exRow=(ex,grupoN)=>{
     const d=rid&&wuIsDone(rid,ex.id); // estado persistido: queda marcado al salir y volver
     const img=warmupImgSrc(ex.id);
+    const _tagMas=_esMas(ex.id)?' <span class="gm-hoy-tag">Para los cólicos</span>':'';
     return `
     <div id="wu-row-${ex.id}" class="wu-ex-row" data-wurow="${ex.id}" onclick="wuToggle('${ex.id}')" style="opacity:${d?'.5':'1'}">
       <button id="wu-btn-${ex.id}" class="wu-check-btn" aria-label="Marcar ${esc(ex.name)}" onclick="event.stopPropagation();wuToggle('${ex.id}')" style="${d?'background:var(--g);border-color:var(--g)':''}">${d?'✓':''}</button>
       <button class="wu-guide-btn wu-ex-foto${img?'':' wu-ex-foto-vacia'}" aria-label="Ver cómo se hace ${esc(ex.name)}: guía y video" title="Cómo se hace (guía + video)" onclick="event.stopPropagation();openWarmupDetail('${ex.id}')">${img?`<img class="wu-ex-img" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:''}<span class="wu-ex-foto-play">${_gmIco('play',img?11:15,'▷')}</span></button>
       <div class="wu-ex-info">
-        <div class="wu-ex-name">${esc(ex.name)}</div>
+        <div class="wu-ex-name">${esc(ex.name)}${_tagMas}</div>
         <div class="wu-ex-reps">${esc(ex.reps)}</div>
         ${_wuAvisoFila(ex)}
       </div>
-      ${_edita?`<div class="wu-ex-acts">
+      ${_edita&&!_esMas(ex.id)?`<div class="wu-ex-acts">
         ${grupoN>1?`<button class="wu-handle" aria-label="Arrastra para acomodar ${esc(ex.name)}" title="Arrastra para acomodar" onclick="event.stopPropagation()" onpointerdown="wuDragIniciar(event,'${ex.id}')">≡</button>`:'<span class="wu-hueco-manija" aria-hidden="true"></span>'}
         <button class="wu-cambiar" onclick="event.stopPropagation();wuAbrirCambiar('${ex.id}')">Cambiar</button>
       </div>`:''}
@@ -3004,7 +3013,7 @@ function renderWarmup(exercises){
   let _prim=true;
   const _cuerpo=WU_POS.map(k=>{ const h=_wuGrupo(k,_prim); if(h)_prim=false; return h; }).join('');
   const _min=wuMinutos(items);
-  const _resumen=`<div class="wu-sum">${total} ejercicio${total!==1?'s':''} · unos ${_min} min · hazlos en este orden</div>`;
+  const _resumen=`<div class="wu-sum">${total} ejercicio${total!==1?'s':''}${_mas.length?` (${_mas.length} para los cólicos)`:''} · unos ${_min} min · hazlos en este orden</div>`;
   const _origen=_coach.length?'tu coach':'la app';
   const _volver=_sel.fuente==='asesorado'?'<button type="button" class="wu-back" onclick="event.stopPropagation();wuVolverApp()">Volver al calentamiento de '+_origen+'</button>':'';
   const _pie=_edita?`

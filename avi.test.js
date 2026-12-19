@@ -6095,9 +6095,9 @@ test('applyMood "estres": agrega un bloque de cardio (sin duplicar si ya hay)', 
   assert.strictEqual(applyMood(r, 'estres', {}).exercises.filter(e => e.muscle === 'cardio').length, 1);
 });
 
-test('applyMood "periodo": NO despoja carga (empodera + autorregula); rutina intacta', () => {
-  // Evidencia: la fase del ciclo no afecta la fuerza. No convertimos a peso
-  // corporal ni agregamos cardio — la rutina queda igual; el banner educa.
+test('applyMood "periodo" sin síntomas: NO despoja carga; rutina intacta (v823: los síntomas ajustan, ver abajo)', () => {
+  // Evidencia: la fase del ciclo no afecta la fuerza. Sin síntomas marcados la rutina queda igual; lo que
+  // ajusta son los síntomas (cólicos, sin energía, flujo abundante), probado en los tests de v823.
   const base = moodRoutine();
   const out = applyMood(base, 'periodo', { sex: 'F' });
   assert.strictEqual(out.exercises.length, base.exercises.length);
@@ -15357,8 +15357,9 @@ test('loadStep: si el catálogo no sabe el equipo, el salto MÁS PEQUEÑO — 1 
 test('🔴 el ánimo declarado se guarda EN LA SESIÓN (no solo en el teléfono)', () => {
   const fs = require('fs');
   const src = fs.readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8');
-  const rama1 = /already\.mood\s*=\s*\(typeof getTodayMood/.test(src);
-  const rama2 = /unshift\(\{\s*mood:\s*\(typeof getTodayMood/.test(src);
+  // v823: las dos ramas pasan por `moodDeHoyParaHistorial` (el periodo se guarda como «dificil»/«bien», nunca crudo).
+  const rama1 = /already\.mood\s*=\s*moodDeHoyParaHistorial\(clientId\)/.test(src);
+  const rama2 = /unshift\(\{\s*mood:\s*moodDeHoyParaHistorial\(clientId\)/.test(src);
   assert.ok(rama1, 'la rama que ACTUALIZA una sesión en curso perdió el ánimo');
   assert.ok(rama2, 'la rama que CREA la entrada del historial perdió el ánimo');
   // Las dos: si solo estuviera en la que crea, una sesión que declara el ánimo DESPUÉS de
@@ -31062,7 +31063,8 @@ test('🔴 v786 · el guiado deja abierto solo el ejercicio en el que vas', () =
   assert.ok(/const _vista=_gmVista\(exGroups\);/.test(gr) && /if\(_v\.modo!=='abierto'\)\{ body\.appendChild\(_gmFilaPlegada\(ei,ex,steps,_v\.modo\)\); return; \}/.test(gr),
     '🔴 el guiado volvió a pintar todos los ejercicios abiertos');
   assert.ok(/return guiadoPlegado\(series,a,p,GM\.abiertos\);/.test(app), '🔴 la vista no sale de guiadoPlegado');
-  assert.ok(/\$\{esc\(ex\.name\)\}<\/span><span class="gmf-meta">\$\{esc\(guiadoLineaTexto\(/.test(app), '🔴 la línea plegada va sin esc()');
+  // v823: entre el nombre y la línea puede ir la etiqueta del día («Sin salto hoy», también con esc(), lo cuida su test).
+  assert.ok(/gmf-nm">\$\{esc\(ex\.name\)\}/.test(app) && /<span class="gmf-meta">\$\{esc\(guiadoLineaTexto\(/.test(app), '🔴 la línea plegada va sin esc()');
   assert.strictEqual((app.match(/_gmPasoSiguiente\(nextStep\)/g) || []).length, 2, '🔴 un camino de «serie hecha» no pasa por _gmPasoSiguiente');
   assert.ok(/if\(!nr\|\|_gmBloque\(st\.ei\)!==GM\.abiertosDe\) gmRender\(\);/.test(app), '🔴 al pasar a otro ejercicio no se repinta (el siguiente se queda plegado)');
   assert.ok(/function gmMoveEx\(ei,dir\)\{\s*gmAntesDeCambiar\(function\(\)\{\s*GM\.abiertos=\[\];/.test(app), '🔴 mover ejercicios deja abiertos índices viejos (v809: se vacía dentro de la compuerta, justo antes de mover)');
@@ -32632,6 +32634,178 @@ test('🔒 CABLEADO v822 · «Cambiar» a la vista, «Solo hoy | Siempre» en el
   const css = lee('styles.css');
   assert.ok(/\.gm-ex-acc\{display:grid;grid-template-columns:repeat\(var\(--n,4\),minmax\(0,1fr\)\)/.test(css), '🔴 las acciones dejaron de ser cuatro botones iguales');
   assert.ok(/html\[data-fs="lg"\] \.gm-ex-acc,html\[data-fs="xl"\] \.gm-ex-acc\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/.test(css), '🔴 con letra grande «Técnica» y «Cambiar» se salen del botón');
+});
+
+// ══════════════════════════════════════════════════════
+// v823 · «EN MI PERIODO» AJUSTA EL ENTRENO POR SÍNTOMAS (decisión del dueño y dibujo aprobado, 19-dic)
+// ══════════════════════════════════════════════════════
+const _R823 = () => ({ id: 'r1', restSec: 90, exercises: [
+  { id: 'e1', name: 'Hip Thrust', muscle: 'gluteo', type: 'Compuesto', sets: 4, reps: 10 },
+  { id: 'e184', name: 'Sentadilla con Salto', muscle: 'piernas', type: 'HIIT', sets: 3, reps: 15, hiit: { work: 30, rest: 15 } },
+  { id: 'e2', name: 'Prensa', muscle: 'piernas', type: 'Compuesto', sets: 3, reps: 12 },
+  { id: 'e72', name: 'Dead Bug', muscle: 'core', type: 'Bodyweight', sets: 3, reps: 10 },
+  { id: 'e373', name: 'Bicicleta de Asalto', muscle: 'cardio', type: 'Cardio', sets: 1, reps: '10 min' },
+] });
+test('🔴 v823 · «En mi periodo» sin síntomas o «Me siento bien»: rutina completa y el historial dice «bien»', () => {
+  const { applyMood, animoLinea, moodParaHistorial } = core;
+  for (const sint of [undefined, [], ['bien'], 'bien']) {
+    const o = applyMood(_R823(), 'periodo', { sex: 'F', sint, lib: _LIB_REAL });
+    assert.deepStrictEqual(o.exercises, _R823().exercises, '🔴 sin síntomas la rutina cambió: ' + JSON.stringify(sint));
+    const l = animoLinea(o.adapt, 'En mi periodo');
+    assert.deepStrictEqual(l, { titulo: 'En mi periodo', resumen: 'rutina completa', cuidado: [] });
+    assert.strictEqual(o.adapt.flagCoach, false, '🔴 el periodo avisa al coach');
+    assert.ok(!o.adapt.warmupMas, '🔴 sin cólicos se suma movilidad');
+    assert.strictEqual(moodParaHistorial('periodo', sint), 'bien');
+  }
+});
+test('🔴 v823 · cólicos: movilidad en el calentamiento y el abdomen opcional (no se borra)', () => {
+  const { applyMood, animoLinea, PERIODO_MOVILIDAD } = core;
+  const o = applyMood(_R823(), 'periodo', { sex: 'F', sint: ['colicos'], lib: _LIB_REAL });
+  assert.deepStrictEqual(o.adapt.warmupMas, PERIODO_MOVILIDAD, '🔴 con cólicos no se suma la movilidad');
+  assert.deepStrictEqual(PERIODO_MOVILIDAD, ['we1', 'wc1', 'we2', 'wc4']);
+  assert.strictEqual(o.exercises.length, 5, '🔴 los cólicos quitaron un ejercicio: el abdomen va opcional, no fuera');
+  const db = o.exercises.find(e => e.id === 'e72');
+  assert.ok(db.opcionalHoy === true && db.hoyTag === 'Opcional hoy', '🔴 el abdomen no quedó opcional');
+  assert.ok(o.exercises.filter(e => e.muscle !== 'core').every(e => !e.opcionalHoy && !e.hoyTag), '🔴 algo que no es abdomen quedó opcional');
+  assert.ok(o.exercises.every((e, i) => e.sets === _R823().exercises[i].sets), '🔴 los cólicos solos bajaron series');
+  const l = animoLinea(o.adapt, 'En mi periodo');
+  assert.strictEqual(l.titulo, 'En mi periodo · cólicos');
+  assert.strictEqual(l.resumen, 'movilidad en el calentamiento y abdominales opcionales');
+  assert.deepStrictEqual(l.cuidado, ['Si hoy pesa, bájale un 10 % al peso. Este día no cuenta como estancamiento.', 'Moverte suave ayuda con los cólicos.', 'Toma más agua de lo normal.']);
+  // La línea nombra SOLO lo que cambió: sin abdomen en la rutina no dice «abdominales», y si ninguna pieza de
+  // movilidad se puede sumar (zona lesionada) no promete movilidad.
+  const sinAbd = _R823(); sinAbd.exercises = sinAbd.exercises.filter(e => e.muscle !== 'core');
+  assert.strictEqual(animoLinea(applyMood(sinAbd, 'periodo', { sint: ['colicos'] }).adapt).resumen, 'movilidad en el calentamiento', '🔴 promete abdominales opcionales en una rutina sin abdomen');
+  const sinMov = applyMood(sinAbd, 'periodo', { sint: ['colicos'], movilidad: [] });
+  assert.ok(!sinMov.adapt.warmupMas && animoLinea(sinMov.adapt).resumen === 'rutina completa', '🔴 promete movilidad que no se puede sumar');
+  assert.deepStrictEqual(applyMood(sinAbd, 'periodo', { sint: ['colicos'], movilidad: ['wc1', 'zz9'] }).adapt.warmupMas, ['wc1'], 'solo piezas de la lista');
+});
+test('🔴 v823 · sin energía = exactamente «Cansado»', () => {
+  const { applyMood } = core;
+  const r = moodRoutine(); r.exercises.push({ name: 'Extra', muscle: 'triceps', type: 'Aislamiento', sets: 3, reps: 12 });
+  const p = applyMood(r, 'periodo', { sex: 'F', sint: ['energia'] }), c = applyMood(r, 'cansado', { sex: 'F' });
+  assert.strictEqual(p.restSec, c.restSec);
+  assert.deepStrictEqual(p.exercises.map(e => [e.name, e.sets, e.restSec]), c.exercises.map(e => [e.name, e.sets, e.restSec]), '🔴 «Sin energía» no es la regla de «Cansado»');
+  assert.ok(/hoy sin Extra/.test(core.animoLinea(p.adapt).resumen), '🔴 no dice qué ejercicio quitó');
+});
+test('🔴 v823 · flujo abundante: cada salto pasa a su versión sin salto y conserva el trabajo', () => {
+  const { applyMood, animoLinea, PERIODO_SIN_SALTO } = core;
+  const o = applyMood(_R823(), 'periodo', { sex: 'F', sint: ['flujo'], lib: _LIB_REAL });
+  const nuevo = o.exercises[1];
+  assert.strictEqual(nuevo.id, 'e80', '🔴 la sentadilla con salto no pasó a la de peso corporal');
+  assert.strictEqual(nuevo.name, 'Sentadilla de Peso Corporal');
+  assert.ok(nuevo.sets === 3 && nuevo.reps === 15 && nuevo.hiit.work === 30 && core.exTrack(nuevo) === 'hiit', '🔴 el reemplazo no conserva series, reps, tiempos o modalidad');
+  assert.strictEqual(nuevo.hoyTag, 'Sin salto hoy');
+  assert.strictEqual(o.exercises[4].id, 'e373', '🔴 «Bicicleta de Asalto» no es un salto (la regex vieja la confundía)');
+  assert.strictEqual(animoLinea(o.adapt).resumen, 'la versión sin salto de Sentadilla con Salto');
+  // Si la primera opción ya está en la rutina, va la segunda; si choca con una zona, la siguiente; si no queda ninguna, opcional.
+  const r2 = _R823(); r2.exercises.push({ id: 'e80', name: 'Sentadilla de Peso Corporal', muscle: 'piernas', type: 'Bodyweight', sets: 3, reps: 12 });
+  assert.strictEqual(applyMood(r2, 'periodo', { sint: ['flujo'], lib: _LIB_REAL }).exercises[1].id, 'e161', '🔴 la rutina queda con el mismo ejercicio dos veces');
+  const r3 = { exercises: [{ id: 'e999', name: 'Saltos laterales del coach', muscle: 'piernas', type: 'HIIT', sets: 3, reps: 20 }] };
+  const o3 = applyMood(r3, 'periodo', { sint: ['flujo'], lib: _LIB_REAL });
+  assert.ok(o3.exercises[0].opcionalHoy && o3.exercises[0].hoyTag === 'Opcional hoy', '🔴 un salto sin versión sin salto quedó obligatorio');
+  // El CATÁLOGO REAL: todo lo que salta tiene su versión, y ninguna versión salta.
+  const RE = /(^|[^a-z])salt|jump|burpee|pliometr|plyo|sprint|skipping|sprawl|palmada|comba/;
+  const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const saltan = _LIB_REAL.filter(e => RE.test(nrm(e.name))).map(e => e.id).sort();
+  assert.deepStrictEqual(saltan, Object.keys(PERIODO_SIN_SALTO).sort(), '🔴 hay un ejercicio con salto en el catálogo sin su versión sin salto');
+  Object.keys(PERIODO_SIN_SALTO).forEach(id => PERIODO_SIN_SALTO[id].forEach(a => {
+    const x = _LIB_REAL.find(e => e.id === a);
+    assert.ok(x, '🔴 la versión sin salto ' + a + ' no existe en el catálogo');
+    assert.ok(!RE.test(nrm(x.name)), '🔴 la versión sin salto de ' + id + ' también salta: ' + x.name);
+  }));
+});
+test('🔴 v823 · todo junto, y «Me siento bien» es excluyente', () => {
+  const { applyMood, animoLinea, periodoTocar, periodoSintomas } = core;
+  const o = applyMood(_R823(), 'periodo', { sex: 'F', sint: ['flujo', 'colicos', 'energia'], lib: _LIB_REAL });
+  const l = animoLinea(o.adapt, 'En mi periodo');
+  assert.strictEqual(l.titulo, 'En mi periodo · cólicos, sin energía y flujo abundante', '🔴 los síntomas no salen en el orden de la hoja');
+  assert.strictEqual(l.resumen, 'movilidad en el calentamiento, abdominales opcionales, una serie menos y más descanso, hoy sin Bicicleta de Asalto y la versión sin salto de Sentadilla con Salto');
+  assert.deepStrictEqual(periodoTocar(['colicos', 'energia'], 'bien'), ['bien'], '🔴 «Me siento bien» convive con un síntoma');
+  assert.deepStrictEqual(periodoTocar(['bien'], 'flujo'), ['flujo'], '🔴 un síntoma convive con «Me siento bien»');
+  assert.deepStrictEqual(periodoTocar(['colicos', 'flujo'], 'colicos'), ['flujo'], 'tocar otra vez desmarca');
+  assert.deepStrictEqual(periodoTocar([], 'nada'), [], 'un id que no existe no entra');
+  assert.deepStrictEqual(periodoSintomas('energia,colicos,xx,energia'), ['colicos', 'energia'], 'limpia, sin repetir y en el orden de la hoja');
+  assert.deepStrictEqual(periodoSintomas('bien,colicos'), ['colicos'], 'con un síntoma, «bien» sobra');
+});
+test('🔴 v823 · el coach NUNCA ve «periodo»: el historial guarda «dificil» o «bien»', () => {
+  const { moodParaHistorial, PERIODO_SINTOMAS } = core;
+  ['colicos', 'energia', 'flujo'].forEach(s => assert.strictEqual(moodParaHistorial('periodo', [s]), 'dificil'));
+  assert.strictEqual(moodParaHistorial('periodo', 'colicos,bien'), 'dificil');
+  ['cansado', 'dolor', 'estres', 'bien', 'energia', ''].forEach(m => assert.strictEqual(moodParaHistorial(m, ['colicos']), m, 'los otros ánimos pasan tal cual'));
+  const todas = [[], ['bien']].concat(PERIODO_SINTOMAS.map(s => [s.id]));
+  assert.ok(todas.every(s => moodParaHistorial('periodo', s) !== 'periodo'), '🔴 el historial escribe «periodo»');
+  // El guardado: las DOS ramas (sesión nueva y sesión que se actualiza) pasan por el traductor, y nadie más escribe el ánimo crudo.
+  const fs = require('fs'), path = require('path');
+  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const sv = a4.slice(a4.indexOf('function saveSessionToHistory('), a4.indexOf('function saveSessionToHistory(') + 6000);
+  assert.ok(/already\.mood=moodDeHoyParaHistorial\(clientId\)\|\|already\.mood/.test(sv) && /unshift\(\{mood:moodDeHoyParaHistorial\(clientId\)\|\|''/.test(sv), '🔴 una rama del guardado escribe el ánimo sin traducir');
+  assert.ok(!/mood:\(?typeof getTodayMood|\.mood=\(typeof getTodayMood/.test(a4), '🔴 volvió el ánimo crudo al historial');
+  assert.ok(/return \(typeof moodParaHistorial==='function'\)\?moodParaHistorial\(m,getTodaySint\(cid\)\):\(m==='periodo'\?'':m\);/.test(a4), '🔴 sin el núcleo nuevo, el respaldo escribe «periodo»');
+});
+test('🔴 v823 · un día difícil más flojo no cuenta para la progresión ni para el estancamiento', () => {
+  const { progressionPlan, stallReport } = core;
+  const S = [{ kg: 50, reps: [12, 12, 12, 12] }, { kg: 50, reps: [12, 12, 12, 12] }, { kg: 45, reps: [10, 10, 9] }];
+  const conMood = mood => { const h = _hs(S); h[2].mood = mood; return h; };
+  const p = progressionPlan(conMood('dificil'), _EX_BARRA);
+  assert.strictEqual(p.estado, 'sube', '🔴 el día difícil más flojo frenó la subida');
+  assert.strictEqual(p.kg, 52.5);
+  // CONTROL: el mismo día sin la marca SÍ cuenta (si no, este test no prueba nada).
+  const c = progressionPlan(conMood(''), _EX_BARRA);
+  assert.strictEqual(c.kg, 45, 'control: un día normal más flojo es el peso de hoy');
+  // Si el día difícil igualó o superó, cuenta: lo que levantó, lo levantó.
+  const S2 = [{ kg: 50, reps: [10, 10, 10, 10] }, { kg: 52.5, reps: [10, 10, 10, 10] }];
+  const h2 = _hs(S2); h2[1].mood = 'dificil';
+  assert.strictEqual(progressionPlan(h2, _EX_BARRA).kg, 52.5, '🔴 un día difícil más fuerte no contó');
+  // Reps (peso corporal): misma regla.
+  const EXR = { id: 'e80', name: 'Sentadilla', type: 'Bodyweight', muscle: 'piernas', sets: 3, reps: 15 };
+  const hr = [{ kg: 0, reps: [12, 12, 12] }, { kg: 0, reps: [8, 8] }].map((x, i) => ({
+    date: new Date(Date.UTC(2026, 8, 1 + i * 7, 15)).toISOString(), mood: i === 1 ? 'dificil' : '',
+    exercises: [{ id: 'e80', name: 'Sentadilla', sets: x.reps.map(r => ({ reps: String(r), done: true })) }] }));
+  assert.deepStrictEqual(core.progressionPlanReps(hr, EXR).hechas, [12, 12, 12], '🔴 en reps el día difícil más flojo cuenta');
+  hr[1].mood = '';
+  assert.deepStrictEqual(core.progressionPlanReps(hr, EXR).hechas, [8, 8], 'control');
+  // Estancamiento: una sesión cada 8 días, récord de 75 hace 48 días y la última (hoy) difícil y floja. Ese punto
+  // de más corre la ventana del detector y deja el récord del lado de «antes»: sin la regla, «estancada».
+  const _kgs = [60, 60, 60, 60, 75, 70, 70, 70, 70, 70, 50], _offs = _kgs.map((_, i) => 80 - i * 8);
+  const _st = h => (stallReport({ level: 'Intermedio', days: 3 }, h, CI_NOW).items.find(x => x.name === 'Hip Thrust con Barra') || {}).stalled;
+  const hd = stHistAt([{ name: 'Hip Thrust con Barra', muscle: 'gluteo', kgs: _kgs }], _offs); hd[0].mood = 'dificil';
+  const hn = stHistAt([{ name: 'Hip Thrust con Barra', muscle: 'gluteo', kgs: _kgs }], _offs);
+  const hs = stHistAt([{ name: 'Hip Thrust con Barra', muscle: 'gluteo', kgs: _kgs.slice(0, 10) }], _offs.slice(0, 10));
+  assert.strictEqual(_st(hn), true, 'control: el mismo día sin la marca SÍ la deja estancada (si no, esto no prueba nada)');
+  assert.strictEqual(_st(hs), false, 'control: sin ese día no está estancada');
+  assert.strictEqual(_st(hd), false, '🔴 el día difícil flojo la marcó como estancada');
+});
+test('🔴 v823 · la hoja «¿Cómo lo llevas hoy?», la movilidad en el calentamiento y lo opcional al terminar', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => sinComentarios(fs.readFileSync(path.join(__dirname, f), 'utf8')).replace(/\r/g, '');
+  const a4 = rd('app-4-entreno.js'), a6 = rd('app-6-extra.js');
+  const el = a4.slice(a4.indexOf('function animoElegir('), a4.indexOf('function _animoAplicar('));
+  assert.ok(/if\(mood==='periodo'&&typeof PERIODO_SINTOMAS!=='undefined'&&typeof periodoTocar==='function'\)\{ periodoPaso\(\); return; \}/.test(el), '🔴 «En mi periodo» cierra la hoja sin preguntar cómo lo lleva');
+  const pp = a4.slice(a4.indexOf('function periodoPaso('), a4.indexOf('function animoElegir('));
+  assert.ok(/Esto solo lo ve la app\. Tu coach no\./.test(pp), '🔴 la hoja no dice que el coach no lo ve');
+  assert.ok(/\$\{esc\(s\.label\)\}/.test(pp) && /\$\{esc\(s\.desc\)\}/.test(pp), '🔴 la hoja va sin esc()');
+  assert.ok(/an-saltar'\)\.hidden=true/.test(pp) && /an-saltar'\)\.hidden=false/.test(a4.slice(a4.indexOf('function animoAbrir('), a4.indexOf('function periodoPaso('))), '🔴 «Saltar» queda escondido (o aparece en el paso del periodo)');
+  assert.ok(/setTodaySint\(c\.id,_periodoSel\);\s*_animoAplicar\('periodo'\)/.test(a4), '🔴 los síntomas no se anotan antes de ajustar');
+  assert.ok(/applyMood\(baseR,_mood,moodOpts\(client\)\)/.test(a4), '🔴 «Hoy» adapta sin los síntomas');
+  // Calentamiento: la movilidad se suma solo hoy, no entra a la lista editable ni se guarda.
+  const wu = a6.slice(a6.indexOf('function renderWarmup('), a6.indexOf('function wuGuardarPropia('));
+  assert.ok(/CUR\.loggedAs!=='coach'&&CUR\.activeRoutine&&CUR\.activeRoutine\.adapt/.test(wu) && /wuPropiaSegura\(_ad\.warmupMas/.test(wu), '🔴 la movilidad no pasa por el filtro de lesiones o la ve el coach');
+  assert.ok(/WU_CTX=\{exercises,rid,ids:_baseIds,/.test(wu), '🔴 la movilidad del día entra a la lista que ella edita y queda guardada');
+  assert.ok(/\$\{_edita&&!_esMas\(ex\.id\)\?/.test(wu), '🔴 la movilidad del día se puede cambiar o arrastrar');
+  assert.ok(/const _tagMas=_esMas\(ex\.id\)\?' <span class="gm-hoy-tag">Para los cólicos<\/span>':'';/.test(wu) && /\$\{esc\(ex\.name\)\}\$\{_tagMas\}/.test(wu), '🔴 la movilidad del día no dice «Para los cólicos»');
+  // Terminar: lo opcional sin hacer no hace saltar «¿Terminas por hoy?».
+  assert.ok(/total:n\.total-\(n\.opcPend\|\|0\)/.test(a6), '🔴 el abdomen opcional cuenta como pendiente');
+  assert.ok(/else if\(ex\.opcionalHoy\) opcPend\+\+;/.test(a4));
+  assert.strictEqual((a6.match(/\$\{ex\.hoyTag\?` <span class="gm-hoy-tag">\$\{esc\(ex\.hoyTag\)\}<\/span>`:''\}/g) || []).length, 2, '🔴 la tarjeta abierta o la fila plegada no dicen «Opcional hoy» / «Sin salto hoy»');
+  assert.ok(/gmf-nm">\$\{esc\(ex\.name\)\}\$\{ex\.hoyTag\?/.test(a6), '🔴 la fila plegada no lleva la etiqueta del día');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  assert.ok(/\.an-saltar\[hidden\]\{display:none\}/.test(css), '🔴 `.an-saltar{display:block}` le gana al hidden');
+  // La primera versión usó `.pr-chip` y ya existía otra `.pr-chip` (la tienda, 10,5 px y sin partir líneas) más abajo: la
+  // pisaba y la hoja se salía por la derecha. Cada clase de la hoja se declara UNA vez.
+  ['per-top', 'per-back', 'per-q', 'per-s', 'per-chips', 'per-chip', 'per-bx', 'per-tx', 'per-priv', 'per-go', 'gm-hoy-tag'].forEach(c =>
+    assert.strictEqual((css.match(new RegExp('^\\.' + c + '\\{', 'gm')) || []).length, 1, '🔴 la clase .' + c + ' está declarada dos veces'));
+  assert.ok(/\.per-chip\{[^}]*min-height:58px/.test(css) && /\.per-back\{[^}]*min-height:36px/.test(css) && /\.per-go\{min-height:48px\}/.test(css), '🔴 las casillas o los botones quedaron chicos para el dedo');
 });
 
 // ══════════════════════════════════════════════════════

@@ -2208,6 +2208,26 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 #m-animo .checkin-card{background:none;border:0;padding:0;margin:0}
 #m-animo .checkin-q{font-size:19px}
 .an-saltar{display:block;margin:14px auto 2px;min-height:44px;padding:0 18px;background:none;border:0;color:var(--t1);font-family:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* v823 · «En mi periodo» → «¿Cómo lo llevas hoy?» en la misma hoja (dibujo aprobado el 19-dic). Casillas de 58 px;
+   la marcada en verde de la marca, como el resto de la app. El rosa del periodo va solo en la gota y en las etiquetas. */
+.an-saltar[hidden]{display:none}
+.per-top{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t2);margin:2px 0 10px}
+.per-back{min-width:36px;min-height:36px;margin-left:-6px;padding:0;background:none;border:0;color:var(--t2);font-family:inherit;font-size:24px;line-height:1;cursor:pointer}
+.per-gota{display:flex;color:var(--mood-periodo)}
+.per-q{font-size:21px;font-weight:800;color:var(--t1);letter-spacing:-.2px}
+.per-s{font-size:13.5px;color:var(--t2);margin:4px 0 14px;line-height:1.4}
+.per-chips{display:grid;gap:8px}
+.per-chip{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;text-align:left;background:var(--w);border:1.5px solid var(--br2);border-radius:var(--r);color:var(--t1);font-family:inherit;cursor:pointer}
+.per-chip.on{border-color:var(--g);background:var(--gl)}
+.per-bx{flex:none;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid var(--br2);border-radius:6px;color:transparent}
+.per-chip.on .per-bx{background:var(--g);border-color:var(--g);color:var(--mood-ink)}
+.per-tx{min-width:0}
+.per-tx b{display:block;font-size:15px}
+.per-tx span{display:block;margin-top:2px;font-size:12.5px;line-height:1.3;color:var(--t2)}
+.per-priv{display:flex;align-items:center;gap:8px;margin:14px 2px 12px;font-size:12.5px;color:var(--t2)}
+.per-go{min-height:48px}
+/* la etiqueta del día en la tarjeta del ejercicio («Opcional hoy», «Sin salto hoy») y en el calentamiento («Para los cólicos») */
+.gm-hoy-tag{display:inline-block;margin-left:4px;padding:1px 8px;border:1.5px solid var(--mood-periodo);border-radius:20px;font-size:11.5px;font-weight:700;line-height:1.5;color:var(--t1);vertical-align:2px;white-space:nowrap}
 /* v789 · arriba del guiado, el ánimo en UNA línea con «Cambiar» (o la pregunta con «Elegir» si aún no lo eligió) */
 .gm-animo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px 8px 14px;background:var(--w);border:1.5px solid var(--br);border-radius:14px}
 .gm-animo-ic{flex-shrink:0;display:flex;color:var(--mc,var(--g2))}
