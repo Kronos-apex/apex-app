@@ -26757,7 +26757,8 @@ test('🔴 v735 · coachNoteToShow: el MÁS RECIENTE, 14 días, si no lo apartó
   // CONTROL: un mensaje de chat sin marca no se pinta como tarjeta.
   assert.strictEqual(core.coachNoteToShow([chat], 0, now), null);
   const r = core.coachNoteToShow([nota('2026-11-05T00:00:00Z', 'vieja'), nota('2026-11-08T20:00:00Z', 'nueva'), chat], 0, now);
-  assert.deepStrictEqual(r, { text: 'nueva', cta: 'datos', ctaLabel: 'Completar mis datos', date: '2026-11-08T20:00:00Z' });
+  // v825 · `ses` (a qué entreno responde): null en una nota que no responde a ninguno.
+  assert.deepStrictEqual(r, { text: 'nueva', cta: 'datos', ctaLabel: 'Completar mis datos', date: '2026-11-08T20:00:00Z', ses: null });
   assert.strictEqual(core.coachNoteToShow([nota('2026-10-20T00:00:00Z')], 0, now), null, '🔴 una nota de hace 19 días seguía en «Hoy»');
   assert.strictEqual(core.coachNoteToShow([nota('2026-11-08T20:00:00Z')], Date.parse('2026-11-08T21:00:00Z'), now), null, 'la que apartó no vuelve');
   assert.strictEqual(core.coachNoteToShow([nota('2026-11-20T00:00:00Z')], 0, now), null, 'una fecha del futuro no se pinta');
@@ -32849,6 +32850,205 @@ test('🔴 v824 · la subida de nivel es una línea del cierre: ya no hay otra p
   assert.ok(/\.wf-nivel:empty\{display:none\}/.test(css), 'sin nivel, el hueco de la línea queda vacío');
   assert.ok(/\.wf-linea\{[^}]*background:linear-gradient\(135deg,rgba\(4,8,10,\.62\)/.test(css), '🔴 la línea perdió su fondo propio: el contraste dependería de la foto');
   assert.ok(!/#level-up|\.lu-ring|\.lu-num/.test(css), 'quedaron estilos de la pantalla que ya no existe');
+});
+
+// ══════════════════════════════════════════════════════
+// v825 · RESPONDER ENTRENOS (auditoría de experiencia, tanda 3; reglas y dibujo aprobados el 19-dic)
+// El coach responde cada entreno de quien paga el coaching con un toque; ella lo ve arriba de «Hoy». Regla dura del
+// dueño: ninguna respuesta genérica, todas con los datos de ESE entreno. El dolor manda sobre todo lo demás.
+// ══════════════════════════════════════════════════════
+const _r825 = (() => {
+  const now = new Date(2026, 11, 19, 14, 0).getTime();                 // sábado 19-dic, 2 p. m.
+  const iso = (d, h, m) => new Date(2026, 11, d, h, m || 0).toISOString();
+  const ses = (id, d, h, extra) => Object.assign({ id, sessionId: id, routineId: 'r1', routineName: 'Glúteo', date: iso(d, h),
+    finishedAt: iso(d, h), doneSets: 18, totalSets: 18, mood: '',
+    exercises: [{ id: 'e1', name: 'Hip Thrust con Barra', track: 'peso_reps', sets: [{ kg: '45', reps: '12', done: true }] }] }, extra || {});
+  const cli = (id, name, extra) => Object.assign({ id, name, tier: 'premium', payments: [{ date: '2026-12-01', dueDate: '2027-01-15', amount: 200000 }],
+    routines: [{ id: 'r1', name: 'Glúteo', exercises: [{ id: 'e1', name: 'Hip Thrust con Barra', sets: 3, reps: '8-12' }] }] }, extra || {});
+  const dolor = (d, h, extra) => Object.assign({ id: 'p' + d + h, area: 'hombro', side: 'derecha', level: 2, exId: 'e53', exName: 'Elevaciones Laterales',
+    at: iso(d, h), triaje: 2, motivo: 'limita', flags: [], limita: 'algo', inicio: 'entrenando' }, extra || {});
+  return { now, iso, ses, cli, dolor };
+})();
+
+test('🔴 v825 · entrenosPorResponder: solo quien paga el coaching y está al día, su entreno más reciente de 48 h y sin respuesta', () => {
+  const { now, ses, cli } = _r825;
+  const clients = [
+    cli('a', 'Valentina Ruiz'),
+    cli('libre', 'Libre Uno', { tier: 'libre' }),
+    cli('app', 'Pro Uno', { tier: 'app' }),
+    cli('venc', 'Vencida', { payments: [{ date: '2026-10-01', dueDate: '2026-11-01', amount: 1 }] }),
+    cli('susp', 'Pausada', { suspended: true }),
+    cli('vieja', 'Hace Tres'),
+    cli('resp', 'Ya Respondida'),
+    cli('curso', 'Entrenando Ahora'),
+  ];
+  const history = {
+    a: [ses('a2', 19, 7), ses('a1', 18, 18)],
+    libre: [ses('l1', 18, 18)], app: [ses('p1', 18, 18)], venc: [ses('v1', 18, 18)], susp: [ses('s1', 18, 18)],
+    vieja: [ses('o1', 17, 9)],
+    resp: [ses('r1', 18, 18)],
+    curso: [ses('c1', 19, 13, { finishedAt: null })],
+  };
+  const msgs = { resp: [core.coachRespuestaMsg('¡Bien!', 'r1', new Date(now))] };
+  const L = core.entrenosPorResponder(clients, history, msgs, { now });
+  assert.deepStrictEqual(L.map(x => x.cid), ['a'], '🔴 entraron personas sin coaching, vencidas, pausadas, viejas, respondidas o entrenando');
+  assert.strictEqual(L[0].sid, 'a2', 'de cada persona, SOLO su entreno más reciente');
+  assert.strictEqual(L[0].nombre, 'Valentina');
+  assert.strictEqual(L[0].cuando, 'hoy 7:00 a. m.');
+  // Control: el mismo entreno sin «terminé» pero de hace más de 3 h sí entra (lo dejó abierto).
+  const L2 = core.entrenosPorResponder([cli('curso', 'Entrenando Ahora')], { curso: [ses('c1', 19, 9, { finishedAt: null })] }, {}, { now });
+  assert.strictEqual(L2.length, 1, 'un entreno sin «terminé» de hace 5 h ya no está en curso');
+  // Responder ESE entreno lo saca; uno anterior respondido no.
+  const L3 = core.entrenosPorResponder([cli('a', 'Valentina')], history, { a: [core.coachRespuestaMsg('x', 'a1', new Date(now))] }, { now });
+  assert.strictEqual(L3.length, 1, '🔴 responder el entreno de ayer escondió el de hoy');
+});
+
+test('🔴 v825 · el dolor manda: U arriba sin respuesta armada, A y C «la escribes tú», N2 sin felicitar', () => {
+  const { now, ses, cli, dolor } = _r825;
+  const clients = [
+    cli('n', 'Normal'), cli('n2', 'Juliana'), cli('c', 'Carla'), cli('u', 'Mariana', { phone: '+57 300 123 4567' }),
+  ];
+  clients[1].painCare = [dolor(18, 18)];
+  clients[2].painCare = [dolor(18, 9, { area: 'rodilla', triaje: 3, motivo: 'no_puede', limita: 'no_puedo', level: 3 })];
+  clients[3].painCare = [dolor(19, 8, { area: 'rodilla', triaje: 4, motivo: 'bandera_urgente', flags: ['U3'], inicio: 'traumatismo', level: 3 })];
+  const history = { n: [ses('n1', 18, 8)], n2: [ses('j1', 18, 19)], c: [ses('k1', 18, 9)], u: [] };
+  const L = core.entrenosPorResponder(clients, history, {}, { now });
+  assert.deepStrictEqual(L.map(x => x.tipo), ['urgente', 'escribe', 'arma', 'arma'], '🔴 el orden no pone lo urgente arriba');
+  const U = L[0];
+  assert.strictEqual(U.cid, 'u', 'un dolor U sale aunque no haya entreno');
+  assert.deepStrictEqual(U.respuestas, [], '🔴 un dolor urgente traía una respuesta armada');
+  assert.ok(/rodilla/.test(U.aviso) && /golpe/.test(U.aviso) && /urgencias hoy/.test(U.aviso), U.aviso);
+  assert.strictEqual(U.tel, '+57 300 123 4567');
+  const C = L[1];
+  assert.ok(C.borrador.startsWith('Carla, ') && /no te dejó seguir/.test(C.borrador) && C.respuestas.length === 0, C.borrador);
+  const J = L.find(x => x.cid === 'n2');
+  assert.strictEqual(J.felicita, false);
+  assert.ok(J.respuestas.length >= 2 && J.respuestas.every(r => !/bien hecho|récord/i.test(r)), '🔴 con dolor que limita se felicitó: ' + J.respuestas.join(' | '));
+  assert.ok(/el hombro/.test(J.respuestas[0]) && /Elevaciones Laterales/.test(J.respuestas[0]), J.respuestas[0]);
+  assert.deepStrictEqual(J.chip, { t: 'Le dolió el hombro', k: 'rd' });
+  // Un mensaje del coach DESPUÉS del aviso urgente lo atiende: deja de ser la tarjeta roja.
+  const L2 = core.entrenosPorResponder([clients[3]], history, { u: [{ from: 'coach', text: 'ya te llamo', date: _r825.iso(19, 9) }] }, { now });
+  assert.strictEqual(L2.length, 0, 'sin entreno y con el urgente atendido, no queda nada');
+  // Control de discriminación: el mismo dolor U de hace 3 días ya no está.
+  const viejo = cli('u2', 'Vieja'); viejo.painCare = [dolor(16, 8, { triaje: 4, motivo: 'bandera_urgente', flags: ['U3'] })];
+  assert.strictEqual(core.entrenosPorResponder([viejo], {}, {}, { now }).length, 0);
+});
+
+test('🔴 v825 · respuestasEntreno: N1 felicita y propone cambiar o bajar peso; N0 (agujetas) felicita sin cambiar nada', () => {
+  const { now, ses, cli, dolor } = _r825;
+  const c = cli('j', 'Juliana');
+  c.painCare = [dolor(18, 19, { triaje: 1, motivo: 'leve', limita: 'nada', level: 1 })];
+  const r1 = core.respuestasEntreno(ses('j1', 18, 19), c, [ses('j1', 18, 19)], { now, lib: [] });
+  assert.strictEqual(r1.dolor, 'N1');
+  assert.ok(r1.felicita && /^¡Bien hecho, Juliana!/.test(r1.respuestas[0]) && /bájale el peso/.test(r1.respuestas[0]), r1.respuestas[0]);
+  assert.deepStrictEqual(r1.chip, { t: 'Molestia en el hombro', k: 'or' });
+  c.painCare = [dolor(18, 19, { area: 'pecho', triaje: 0, motivo: 'agujetas', limita: 'nada', inicio: 'agujetas', level: 1, side: 'ambos' })];
+  const r0 = core.respuestasEntreno(ses('j1', 18, 19), c, [ses('j1', 18, 19), ses('j0', 16, 19)], { now, lib: [] });
+  assert.strictEqual(r0.dolor, 'N0');
+  assert.ok(/agujetas/.test(r0.respuestas[0]) && /el pecho/.test(r0.respuestas[0]), r0.respuestas[0]);
+  assert.ok(r0.respuestas.every(r => !/cámbialo|bájale|cambiamos/.test(r)), '🔴 con agujetas se propuso cambiar el ejercicio');
+  // Un dolor de OTRO día no manda sobre este entreno.
+  c.painCare = [dolor(15, 9)];
+  assert.strictEqual(core.respuestasEntreno(ses('j1', 18, 19), c, [ses('j1', 18, 19), ses('j0', 16, 19)], { now }).dolor, null);
+});
+
+test('🔴 v825 · respuestasEntreno sin dolor: cada regla en su orden y siempre con los datos de ESE entreno', () => {
+  const { now, ses, cli } = _r825;
+  const c = cli('v', 'Valentina Ruiz');
+  // 1. Primer entreno
+  const p = core.respuestasEntreno(ses('v1', 18, 18), c, [ses('v1', 18, 18)], { now });
+  assert.ok(/^¡Valentina, primer entreno hecho! 18 de 18 series en Glúteo/.test(p.respuestas[0]), p.respuestas[0]);
+  // 2. Menos de la mitad: se pregunta, no se felicita (y gana aunque haya récord)
+  const poco = core.respuestasEntreno(ses('v2', 18, 18, { doneSets: 6, prs: [{ name: 'Hip Thrust con Barra', val: 45, unit: 'kg', reps: 12, isNew: false }] }), c,
+    [ses('v2', 18, 18, { doneSets: 6 }), ses('v1', 15, 18)], { now });
+  assert.strictEqual(poco.felicita, false);
+  assert.ok(poco.respuestas.every(r => !/bien hecho|récord/i.test(r)) && /6 de 18 series en Glúteo/.test(poco.respuestas[0]), poco.respuestas.join(' | '));
+  // 3. Ánimo difícil: «Día difícil» y nunca «periodo»
+  const dif = core.respuestasEntreno(ses('v3', 18, 18, { mood: 'dificil' }), c, [ses('v3', 18, 18), ses('v1', 17, 18)], { now });
+  assert.deepStrictEqual(dif.chip, { t: 'Día difícil', k: 'mu' });
+  assert.ok(/el día estaba pesado/.test(dif.respuestas[0]) && !/periodo|regla/i.test(JSON.stringify(dif)), dif.respuestas[0]);
+  // 5. Récord, nunca el primero en ese ejercicio
+  const hist = [ses('v4', 18, 18), ses('v1', 17, 18)];
+  const rec = core.respuestasEntreno(ses('v4', 18, 18, { prs: [{ name: 'Hip Thrust con Barra', val: 45, unit: 'kg', reps: 12, isNew: false }] }), c, hist, { now });
+  assert.ok(rec.respuestas.some(r => r === '¡Bien hecho, Valentina! Récord en Hip Thrust: 45 kg × 12 👏'), rec.respuestas.join(' | '));
+  const prim = core.respuestasEntreno(ses('v4', 18, 18, { prs: [{ name: 'Hip Thrust con Barra', val: 45, unit: 'kg', reps: 12, isNew: true }] }), c, hist, { now });
+  assert.ok(prim.respuestas.every(r => !/Récord/.test(r)), '🔴 se celebró como récord la primera vez que hace el ejercicio');
+  // 6. Volvió tras 5 días o más · 7. 3 entrenos en la semana (lunes 14 a domingo 20)
+  const volvio = core.respuestasEntreno(ses('v5', 18, 18), c, [ses('v5', 18, 18), ses('v0', 11, 18)], { now });
+  assert.ok(volvio.respuestas.some(r => /después de 7 días/.test(r)), volvio.respuestas.join(' | '));
+  const sem = core.respuestasEntreno(ses('v6', 18, 18), c, [ses('v6', 18, 18), ses('v5', 16, 18), ses('v4', 14, 18), ses('v3', 12, 18)], { now });
+  assert.ok(sem.respuestas.some(r => r === 'Valentina, ya van 3 entrenos en la semana y este también completo 👏'), sem.respuestas.join(' | '));
+  // 8. Le faltó un ejercicio · 9. Cambió un ejercicio
+  const ex2 = [{ id: 'e1', name: 'Hip Thrust con Barra', sets: [{ done: true }] }, { id: 'e9', name: 'Sentadilla Sumo', sets: [{ done: false }, { done: false }] }];
+  const falto = core.respuestasEntreno(ses('v7', 18, 18, { exercises: ex2, doneSets: 15 }), c, [ses('v7', 18, 18), ses('v1', 17, 18)], { now });
+  assert.ok(falto.respuestas.some(r => /Sentadilla Sumo quedó sin hacer/.test(r)), falto.respuestas.join(' | '));
+  const cambio = core.respuestasEntreno(ses('v8', 18, 18, { exercises: [{ id: 'e70', name: 'Puente de glúteo', sets: [{ done: true }] }] }), c,
+    [ses('v8', 18, 18), ses('v1', 17, 18)], { now, rutina: c.routines[0].exercises });
+  assert.ok(cambio.respuestas.some(r => /cambiaste Hip Thrust por Puente de glúteo/.test(r)), cambio.respuestas.join(' | '));
+  // Nunca menos de 2, nunca genéricas: todas con su nombre y un dato del entreno; nunca el tonelaje.
+  [p, dif, rec, volvio, sem, falto, cambio].forEach(r => {
+    assert.ok(r.respuestas.length >= 2 && r.respuestas.length <= 3, 'entre 2 y 3 respuestas: ' + r.respuestas.length);
+    r.respuestas.forEach(t => {
+      assert.ok(/Valentina/.test(t), '🔴 respuesta sin su nombre: ' + t);
+      assert.ok(/\d|Glúteo|Hip Thrust|Sentadilla|Puente/.test(t), '🔴 respuesta genérica, sin un dato del entreno: ' + t);
+      assert.ok(!/moviste|volumen|toneladas/i.test(t), '🔴 el tonelaje está fuera: ' + t);
+    });
+  });
+});
+
+test('🔴 v825 · toca subir de peso solo en peso y repeticiones con kilos (la doble progresión)', () => {
+  const { now, ses, cli } = _r825;
+  const c = cli('v', 'Valentina');
+  const ex = { id: 'e1', name: 'Hip Thrust con Barra', type: 'Fuerza', sets: 3, reps: '8-12' };
+  const tope = (id, d) => ses(id, d, 18, { exercises: [{ id: 'e1', name: 'Hip Thrust con Barra', track: 'peso_reps', sets: [1, 2, 3].map(() => ({ kg: '45', reps: '12', done: true })) }] });
+  const hist = [tope('t2', 18), tope('t1', 16)];
+  const r = core.respuestasEntreno(hist[0], c, hist, { now, rutina: [ex], prs: {} });
+  assert.ok(r.respuestas.some(t => /^¡Valentina! En Hip Thrust llegaste al tope de repeticiones: la próxima subes a 47,5 kg/.test(t)), r.respuestas.join(' | '));
+  // Control: el mismo tope con el peso del cuerpo no dice «subes a … kg».
+  const r2 = core.respuestasEntreno(hist[0], c, hist, { now, rutina: [Object.assign({}, ex, { type: 'Bodyweight' })], prs: {} });
+  assert.ok(r2.respuestas.every(t => !/subes a/.test(t)), '🔴 se propuso subir kilos en un ejercicio con el peso del cuerpo');
+});
+
+test('🔴 v825 · la nota atada al entreno: coachRespuestaMsg, coachNoteToShow con `ses`, respSobreEntreno y respSubtitulo', () => {
+  const { now, ses, iso } = _r825;
+  const m = core.coachRespuestaMsg('  ¡Bien hecho!  ', 'a2', new Date(now));
+  assert.deepStrictEqual(m.note, { cta: null, ses: 'a2' });
+  assert.strictEqual(m.text, '¡Bien hecho!');
+  assert.strictEqual(m.from, 'coach');
+  assert.strictEqual(core.coachRespuestaMsg('x'.repeat(900), 'a2', new Date(now)).text.length, 600);
+  assert.strictEqual(core.coachNoteToShow([m], 0, now).ses, 'a2', '🔴 «Hoy» no sabe que la nota responde a un entreno');
+  assert.strictEqual(core.coachNoteToShow([core.coachNoteMsg('hola', null, new Date(now))], 0, now).ses, null);
+  const h = [ses('a2', 18, 18), ses('a1', 15, 9)];
+  assert.strictEqual(core.respSobreEntreno(h, 'a2', now), 'sobre tu entreno de ayer');
+  assert.strictEqual(core.respSobreEntreno(h, 'a1', now), 'sobre tu entreno del martes');
+  assert.strictEqual(core.respSobreEntreno(h, 'zz', now), 'sobre tu entreno');
+  assert.strictEqual(core.respSubtitulo([{ t: Date.parse(iso(18, 9)) }, { t: Date.parse(iso(18, 18)) }], now), 'De ayer · 2 sin responder · unos 2 minutos');
+  assert.strictEqual(core.respSubtitulo(new Array(6).fill({ t: Date.parse(iso(18, 9)) }), now), 'De ayer · 6 sin responder · unos 5 minutos');
+  assert.strictEqual(core.respSubtitulo([{ t: Date.parse(iso(19, 9)) }, { t: Date.parse(iso(18, 9)) }], now).split(' · ')[0], 'De hoy y ayer');
+  assert.strictEqual(core.respSubtitulo([], now), '');
+  assert.strictEqual(core.respEjCorto('Hip Thrust con Barra'), 'Hip Thrust');
+  assert.strictEqual(core.respEjCorto('Remo en polea'), 'Remo en polea', 'con 1 palabra se queda entero');
+  assert.strictEqual(core.respEjCorto('Peso muerto rumano ⚠️ AVANZADO'), 'Peso muerto rumano');
+});
+
+test('🔴 v825 · lo pintado: tarjeta del panel, nota «te respondió» en «Hoy» y la línea del coach en el cierre', () => {
+  const fs = require('fs'), path = require('path');
+  const sinComentarios = txt => txt.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const a2 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
+  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.ok(/id="h-resp"[\s\S]{0,400}id="h-pend"/.test(html), '🔴 «Responder entrenos» no va justo antes de Pendientes');
+  assert.ok(/id="wf-coach"[\s\S]{0,300}id="wf-nivel"/.test(html), '🔴 la línea del coach no va antes del nivel en el cierre');
+  assert.ok(/renderResponder\(\)[\s\S]{0,200}renderPendientes\(\)/.test(a2), '🔴 el Inicio no pinta «Responder entrenos» antes de Pendientes');
+  assert.ok(/coachRespuestaMsg\(txt,it\.sid/.test(a2), '🔴 la respuesta no se guarda atada al entreno');
+  assert.ok(/el\.contains\(a\)\)return/.test(a2), '🔴 el poll repinta la tarjeta mientras él escribe');
+  assert.ok(/clientHasCoach\(c\)&&!premiumLocked\(c,Date\.now\(\)\)&&!isSelfClient\(c\)/.test(a4), '🔴 la promesa «va a ver tu entreno» sale a quien no tiene coaching');
+  assert.ok(/te respondió/.test(a4) && /coachNoteResponder\(/.test(a4), '🔴 «Hoy» no dice «te respondió» ni deja responderle');
+  assert.ok(/\$\{esc\(r\)\}<\/button>/.test(a2) && /\$\{esc\(it\.aviso\)\}/.test(a2), '🔴 las respuestas o el aviso urgente van sin esc()');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  ['resp-op', 'resp-mia', 'resp-mas', 'resp-urg', 'resp-chip', 'resp-ta-bt'].forEach(c =>
+    assert.strictEqual((css.match(new RegExp('^\\.' + c + '\\{', 'gm')) || []).length, 1, '🔴 la clase .' + c + ' está declarada dos veces o falta'));
+  assert.ok(/\.resp-op\{[^}]*min-height:44px/.test(css) && /\.resp-mia\{[^}]*min-height:44px/.test(css), '🔴 las respuestas quedaron por debajo de 44 px de alto');
 });
 
 // ══════════════════════════════════════════════════════

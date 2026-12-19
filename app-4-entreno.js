@@ -1819,12 +1819,21 @@ function renderCoachNote(client){
   if(!n)return;
   const coach=(typeof coachNameForClient==='function'&&coachNameForClient())||'';
   const cid=esc(client.id);
-  const cta=n.cta?`<button class="btn bp bsm" onclick="coachNoteGo('${cid}','${esc(n.cta)}')" style="flex:1;min-height:36px">${esc(n.ctaLabel)}</button>`:'';
-  el.innerHTML=`<div class="card" data-cnote="1" style="padding:14px 15px;margin-bottom:12px;border-left:3px solid var(--g)">
-    <div style="font-size:12px;font-weight:700;color:var(--gt);margin-bottom:6px">${typeof aviIcon==='function'?aviIcon('chat',14):'✉️'} ${coach?'Mensaje de '+esc(coach):'Mensaje de tu coach'}</div>
+  // v825 · si responde a un entreno: «Andrés te respondió · sobre tu entreno de ayer», y «Responderle» abre el chat.
+  const sobre=(n.ses&&typeof respSobreEntreno==='function')?respSobreEntreno((DB.history||{})[client.id]||[],n.ses,Date.now()):'';
+  const titulo=n.ses?`${coach?esc(coach)+' te respondió':'Tu coach te respondió'} · ${esc(sobre)}`:(coach?'Mensaje de '+esc(coach):'Mensaje de tu coach');
+  const cta=n.ses?`<button class="btn bp bsm" onclick="coachNoteResponder('${cid}')" style="flex:1;min-height:44px">Responderle</button>`
+    :n.cta?`<button class="btn bp bsm" onclick="coachNoteGo('${cid}','${esc(n.cta)}')" style="flex:1;min-height:36px">${esc(n.ctaLabel)}</button>`:'';
+  el.innerHTML=`<div class="card" data-cnote="1"${n.ses?' data-cnote-ses="1"':''} style="padding:14px 15px;margin-bottom:12px;border-left:3px solid var(--g)">
+    <div style="font-size:12px;font-weight:700;color:var(--gt);margin-bottom:6px">${typeof aviIcon==='function'?aviIcon('chat',14):'✉️'} ${titulo}</div>
     <div style="font-size:13.5px;color:var(--t1);line-height:1.55;white-space:pre-line;overflow-wrap:anywhere">${esc(n.text)}</div>
     <div style="display:flex;gap:8px;margin-top:12px">${cta}<button class="btn bg bsm" onclick="coachNoteSeen('${cid}')" style="${cta?'':'flex:1;'}min-height:36px">Entendido</button></div>
   </div>`;
+}
+// v825 · «Responderle»: la respuesta del coach a su entreno se contesta en el chat. Se aparta de «Hoy» (ya la leyó).
+function coachNoteResponder(cid){
+  coachNoteSeen(cid);
+  cnTab('cn-messages',_cnTabEl('cn-messages'));
 }
 // El botón lo lleva a HACERLO, no a leer más. Primero se aparta (ya lo atendió).
 function coachNoteGo(cid,cta){
@@ -3522,6 +3531,16 @@ function showWorkoutFinish(routine,stats){
   // aprobado el 19-dic): antes salía otra pantalla al tocar «Continuar», con la foto de un hombre también para
   // las mujeres. Guarda por nivel ya celebrado en este teléfono (`gx_lvlup_<id>`), como antes. «Constante · 10 entrenos»
   // no se parte (&nbsp;): con letra grande quedaba «· 10 entrenos» sola en el renglón de abajo.
+  // v825 · «Andrés va a ver tu entreno y te responde en «Hoy»» (tanda 3, dibujo aprobado el 19-dic): SOLO a quien paga el
+  // coaching y está al día. Él le responde desde «Responder entrenos» de su Inicio; a nadie más se le promete.
+  const _wfCoach=document.getElementById('wf-coach');
+  if(_wfCoach){
+    _wfCoach.innerHTML='';
+    if(c&&typeof clientHasCoach==='function'&&clientHasCoach(c)&&!premiumLocked(c,Date.now())&&!isSelfClient(c)){
+      const _cn=(typeof coachNameForClient==='function'&&coachNameForClient())||'';
+      _wfCoach.innerHTML=`<div class="wf-linea">${typeof aviIcon==='function'?aviIcon('chat',18):''}<span><b>${_cn?esc(_cn):'Tu coach'} va a ver tu entreno</b> y te responde en «Hoy».</span></div>`;
+    }
+  }
   const _wfNivel=document.getElementById('wf-nivel');
   if(_wfNivel)_wfNivel.innerHTML='';
   try{

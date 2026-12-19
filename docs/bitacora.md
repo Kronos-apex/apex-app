@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔥 2026-12-19 — v825: «Responder entrenos» (tanda 3, segunda versión)
+- Tras otro apagón: v824 había quedado preparada sin commit (el apagón cortó el hook); se rehízo el commit (aca1015) y se siguió con v825.
+- El coach responde cada entreno de quien paga el coaching desde su Inicio; ella lo lee arriba de «Hoy». Reglas aprobadas el 19-dic (ver la memoria «respuestas del coach, tanda 3»): el dolor manda, nunca genéricas, nunca el tonelaje.
+- Lo que cazó la verificación en el navegador: (1) MI sonda del récord en Pendientes daba verde porque Pendientes estaba vacío; con un récord real de otra persona como control, el sabotaje del filtro sale rojo. (2) Quitar la protección de la caja de «Escribir la mía» NO ponía nada rojo: el texto sobrevivía por el borrador, pero el teclado se cerraba. Ahora se mide el foco después del repintado.
+- Ojo para leer los datos: la respuesta se guarda en el hilo como mensaje del coach con `note.ses`; también sale en Mensajes.
+- Lo que cazó el hook (la suite rápida no lo corre): `scripts/comprobar-pantallas-coach.cjs` carga SOLO algunas funciones de app-2 y `_pendDatos` llamaba a `_respConRecord` sin `typeof`: 4 pruebas en rojo y commit abortado. Arreglado con la convención del Inicio (toda llamada a otra pieza con `typeof … === 'function'`). Antes de commitear algo que toque el Inicio del coach: correr ese arnés.
+- Sin publicar: v823, v824 y v825 esperan el «publica» del dueño (desde la sesión no hubo permiso de `git push`).
+
 ## 🔥 2026-12-19 — v824: la subida de nivel es una línea del cierre
 - Tanda 3 de la auditoría de experiencia, primera de dos versiones. El dibujo aprobado tenía dos líneas en el cierre: «Andrés va a ver tu entreno y te responde en «Hoy»» y «Subiste a nivel Constante · 10 entrenos». Se construyó solo la del nivel: la del coach promete una respuesta que sin el panel «Responder entrenos» no tiene por dónde llegar, así que sale con ese panel (v825).
 - Se fue la pantalla `#level-up` (foto de un hombre para todos). La regla quedó en `nivelSubido` (avi-core), con la misma guarda por teléfono.

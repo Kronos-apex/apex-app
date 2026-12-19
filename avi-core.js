@@ -8681,7 +8681,8 @@ function coachNoteToShow(msgs, seenTs, now) {
     if (!isFinite(at) || at > t + 60e3 || t - at > COACH_NOTE_DIAS * 864e5) return null;
     if (at <= (Number(seenTs) || 0)) return null;
     const cta = (m.note && COACH_NOTE_CTA[m.note.cta]) ? m.note.cta : null;
-    return { text: String(m.text), cta, ctaLabel: cta ? COACH_NOTE_CTA[cta] : '', date: m.date };
+    // v825 · `ses`: la nota responde a ESE entreno («Andrés te respondió · sobre tu entreno de ayer»).
+    return { text: String(m.text), cta, ctaLabel: cta ? COACH_NOTE_CTA[cta] : '', date: m.date, ses: (m.note && m.note.ses) ? String(m.note.ses) : null };
   }
   return null;
 }
@@ -8704,6 +8705,292 @@ function coachNoteAudience(clients, history, now) {
     if (edad >= 7 * 864e5 && (!ult || t - ult >= 14 * 864e5)) out.dormidos.push(c.id);
   });
   return out;
+}
+
+// ── v825 · RESPONDER ENTRENOS (auditoría de experiencia, tanda 3; reglas y dibujo aprobados el 19-dic) ─────────────
+// El coach responde cada entreno de quien paga el coaching con un toque, desde su Inicio, y ella lo lee al otro día
+// arriba de «Hoy» como «Andrés te respondió». Regla dura del dueño: *«cada mensaje redactado debe tener en cuenta los
+// datos del entrenamiento previo. No podemos responder de manera genérica»*. Por eso toda respuesta lleva su nombre y
+// un dato de ESE entreno (series, ejercicio, kilos, días). Medido antes de construir: 40 entrenos de 10 personas con
+// coaching en la semana del 12 al 18 de diciembre, unas 6 respuestas al día. PURO: el panel solo pinta y guarda.
+//  · El DOLOR manda sobre todo lo demás (niveles de `painTriage`): U arriba y sin respuesta armada · A y C «la escribes
+//    tú», con borrador · N2 sin felicitar · N1 felicita y propone cambiar el ejercicio o bajarle el peso · N0 felicita
+//    y no cambia nada.
+//  · Lo que la respuesta dice de la app es lo MISMO que la app ya le dijo a ella (`PAIN_RESULT_TXT` en app-6): «la app
+//    te quita lo que carga esa zona» solo si esa zona tiene lista (`painExclZones`), la misma condición que su texto.
+//  · Nunca el tonelaje («moviste 14.121 kg») y nunca «periodo»: el historial ya guarda `dificil` (v823).
+const RESP_VENTANA_MS = 48 * 3600e3;     // entrenos de las últimas 48 h
+const RESP_EN_CURSO_MS = 3 * 3600e3;     // sin «terminé» y con menos de 3 h: puede estar entrenando todavía
+const RESP_VOLVIO_DIAS = 5;
+const RESP_SEMANA_MIN = 3;
+const RESP_ANIMO_DIFICIL = ['dificil', 'cansado', 'estres', 'dolor'];
+const RESP_ZONA = {
+  'cuello': 'el cuello', 'hombro': 'el hombro', 'pecho': 'el pecho', 'codo': 'el codo', 'muñeca o mano': 'la muñeca',
+  'espalda alta': 'la espalda alta', 'zona lumbar': 'la zona lumbar', 'cadera o ingle': 'la cadera',
+  'muslo por delante': 'el muslo', 'muslo por detrás': 'la parte de atrás del muslo',
+  'muslo por dentro (aductores)': 'la parte de adentro del muslo',
+  'cara externa del muslo o glúteo (abductores)': 'el glúteo', 'rodilla': 'la rodilla', 'pantorrilla': 'la pantorrilla',
+  'tobillo o pie': 'el tobillo',
+};
+const RESP_DOLOR_PESO = { U: 6, A: 5, C: 4, N2: 3, N1: 2, N0: 1 };
+
+// El nombre del ejercicio como lo diría él: sin «⚠️ AVANZADO», sin paréntesis y sin «con barra» / «en máquina» cuando
+// lo que queda tiene 2 palabras o más («Hip Thrust con Barra» → «Hip Thrust»; «Remo en polea» se queda entero).
+function respEjCorto(nombre) {
+  let t = String(nombre || '').replace(/\u26A0\uFE0F?/g, '').replace(/\bAVANZADO\b/gi, '')
+    .replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').replace(/^[\s·—-]+|[\s·—-]+$/g, '').trim();
+  const m = t.match(/^(.+?)\s+(?:con|en)\s+\S/i);
+  if (m && m[1].trim().split(/\s+/).length >= 2) t = m[1].trim();
+  return t;
+}
+function _respZona(area) { return RESP_ZONA[area] || 'esa zona'; }
+// El nivel de un reporte de dolor, con las letras de `painTriage`. Los reportes de antes del triaje (sin `triaje`)
+// caen por su `level` 1-3.
+function respDolorNivel(p) {
+  if (!p) return null;
+  const urg = (Array.isArray(p.flags) ? p.flags : []).some(f => (PAIN_FLAGS.find(x => x.id === f) || {}).urg);
+  if (p.motivo === 'bandera_urgente' || urg) return 'U';
+  const t = p.triaje;
+  if (t === 4) return 'A';
+  if (t === 3) return 'C';
+  if (t === 2) return 'N2';
+  if (t === 1) return 'N1';
+  if (t === 0) return 'N0';
+  const l = parseInt(p.level, 10) || 1;
+  return l >= 3 ? 'C' : l === 2 ? 'N2' : 'N1';
+}
+function _respDia0(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function _respDiasEntre(a, b) { return Math.round((_respDia0(b) - _respDia0(a)) / 864e5); }
+function _respLunes(t) { const d = new Date(_respDia0(t)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+function _respNow(now) { return (now instanceof Date) ? now.getTime() : Number(now == null ? Date.now() : now); }
+// «ayer 6:40 p. m.» · «hoy 7:15 a. m.» · «el martes 5:20 p. m.»
+function respCuando(iso, now) {
+  const t = Date.parse(iso); if (!isFinite(t)) return '';
+  const d = new Date(t), dd = _respDiasEntre(t, _respNow(now));
+  const dia = dd <= 0 ? 'hoy' : dd === 1 ? 'ayer' : 'el ' + SHARE_DIAS[d.getDay()];
+  const h = d.getHours();
+  return `${dia} ${((h + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+function _respRecTxt(r) {
+  const v = Number(r.val);
+  if (r.unit === 'kg') return `${_kgTxt(v)} kg` + ((parseInt(r.reps, 10) || 0) > 0 ? ` × ${parseInt(r.reps, 10)}` : '');
+  if (r.unit === 'reps') return `${v} repeticiones`;
+  if (r.unit === 's') return `${v} segundos`;
+  if (r.unit === 'min') return `${v} minutos`;
+  if (r.unit === 'rondas') return `${v} rondas`;
+  return `${v} ${String(r.unit || '')}`.trim();
+}
+// Lo que ve el coach en la tarjeta roja de un dolor U: lo que marcó y lo que la app ya le dijo.
+function respUrgenteTexto(p) {
+  const golpe = p && p.inicio === 'traumatismo' ? ' después de un golpe o una caída' : '';
+  return `Marcó dolor en ${_respZona(p && p.area)}${golpe}. La app le dijo que vaya a urgencias hoy.`;
+}
+
+// Las respuestas de UN entreno. s = la sesión del historial · c = la persona · hist = SU historial (como lo guarda la
+// app) · o = { now, lib (la biblioteca), rutina (los ejercicios de esa rutina en su plan), prs (sus récords), piso }.
+// → { tipo: 'escribe' | 'arma', dolor, chip: {t, k} | null, felicita, respuestas: [], borrador }
+//   'escribe' = no hay respuesta armada: él la escribe, con el borrador ya puesto.
+function respuestasEntreno(s, c, hist, o) {
+  o = o || {};
+  s = s || {};
+  const now = _respNow(o.now);
+  const n = String((c && c.name) || '').trim().split(/\s+/)[0] || '';
+  const nom = n ? ', ' + n : '';
+  const yo = txt => n ? `${n}, ${txt}` : txt.charAt(0).toUpperCase() + txt.slice(1);
+  const sid = String(s.sessionId || s.id || '');
+  const tS = Date.parse(s.date);
+  const done = Math.max(0, parseInt(s.doneSets, 10) || 0), total = Math.max(0, parseInt(s.totalSets, 10) || 0);
+  const rn = String(s.routineName || '').trim() || 'tu rutina';
+  const series = total ? `${done} de ${total} series` : `${done} series`;
+  const Series = series.charAt(0).toUpperCase() + series.slice(1);
+  const exs = Array.isArray(s.exercises) ? s.exercises : [];
+  const hecho = e => !!e && Array.isArray(e.sets) && e.sets.some(x => x && x.done);
+  const out = { tipo: 'arma', dolor: null, chip: null, felicita: true, respuestas: [], borrador: '' };
+
+  // ── El dolor de ESE día manda. Si marcó dos, el más grave.
+  let p = null;
+  if (isFinite(tS)) ((c && c.painCare) || []).forEach(x => {
+    const tx = x && Date.parse(x.at);
+    if (!isFinite(tx) || _respDia0(tx) !== _respDia0(tS)) return;
+    if (!p || RESP_DOLOR_PESO[respDolorNivel(x)] > RESP_DOLOR_PESO[respDolorNivel(p)]
+        || (RESP_DOLOR_PESO[respDolorNivel(x)] === RESP_DOLOR_PESO[respDolorNivel(p)] && tx > Date.parse(p.at))) p = x;
+  });
+  const dn = respDolorNivel(p);
+  out.dolor = dn;
+  const zona = p ? _respZona(p.area) : '';
+  const ej = p && p.exName ? respEjCorto(p.exName) : '';
+  const conZona = p && RESP_ZONA[p.area];
+  if (dn === 'U' || dn === 'A' || dn === 'C' || dn === 'N2') out.chip = { t: conZona ? `Le dolió ${zona}` : 'Reportó dolor', k: 'rd' };
+  else if (dn === 'N1') out.chip = { t: conZona ? `Molestia en ${zona}` : 'Molestia', k: 'or' };
+  else if (dn === 'N0') out.chip = { t: 'Agujetas', k: 'mu' };
+  else if (RESP_ANIMO_DIFICIL.indexOf(String(s.mood || '')) >= 0) out.chip = { t: 'Día difícil', k: 'mu' };
+
+  if (dn === 'U') {
+    // Llega aquí cuando él YA le escribió después del aviso (si no, sale la tarjeta roja de `entrenosPorResponder`).
+    out.tipo = 'escribe'; out.felicita = false;
+    out.borrador = yo(`¿cómo sigues de ${zona}? ¿Pudiste ir a urgencias? Me cuentas qué te dijeron 🙏`);
+    return out;
+  }
+  if (dn === 'A') {
+    out.tipo = 'escribe'; out.felicita = false;
+    out.borrador = yo(`vi lo que marcaste en ${zona}. Eso necesita que te revise un médico o un fisio en persona antes de volver a cargar peso. Pide esa cita esta semana y me cuentas qué te dicen 🙏`);
+    return out;
+  }
+  if (dn === 'C') {
+    out.tipo = 'escribe'; out.felicita = false;
+    out.borrador = yo(`vi que el dolor en ${zona} no te dejó seguir. Hiciste bien en parar. Si en 3 días sigue igual o va peor, que te revise un médico o un fisio. Me cuentas cómo amaneces 🙏`);
+    return out;
+  }
+  if (dn === 'N2') {
+    out.felicita = false;
+    const saca = typeof painExclZones === 'function' && painExclZones(p.area).length > 0;
+    out.respuestas = [
+      yo(`vi que te dolió ${zona}${ej ? ' en ' + ej : ''}. ${saca ? 'Por unos días la app te quita lo que carga esa zona; lo demás sigue igual.' : 'Por unos días no le metas peso a esa zona; lo demás sigue igual.'} Mañana me cuentas cómo amaneces 🙏`),
+      yo(`gracias por avisarme lo que sentiste en ${zona}. Esa zona la dejamos quieta unos días, sin peso. Si en 5 días no mejora, que te revise un médico o un fisio.`),
+    ];
+    return out;
+  }
+  if (dn === 'N1') {
+    let alt = null;
+    try { alt = (typeof alternativaCoach === 'function' && p.exId) ? alternativaCoach(p.exId, o.lib, (typeof painZoneKeys === 'function') ? painZoneKeys(c, now) : []) : null; } catch (e) { alt = null; }
+    const altN = alt && alt.name ? respEjCorto(alt.name) : '';
+    out.respuestas = [
+      `¡Bien hecho${nom}! ${Series} en ${rn}. Vi la molestia en ${zona}${ej ? ' con ' + ej : ''}: mientras pasa, ${altN ? 'cámbialo por ' + altN + ' o bájale el peso' : 'bájale el peso'} y quédate donde no duela 🙏`,
+      `¡Bien hecho${nom}! Gracias por contarme lo de ${zona}. La próxima vez calienta un poco más y haz ${ej || 'ese ejercicio'} más liviano. Si la molestia sigue, lo cambiamos.`,
+    ];
+    return out;
+  }
+
+  // ── Sin dolor (o agujetas), en el orden aprobado.
+  const razones = [];
+  if (dn === 'N0') razones.push(`¡Bien hecho${nom}! Lo que sientes en ${zona} son agujetas: es normal después de entrenar y es buena señal. Calienta un poco más y muévete, que eso lo quita más rápido 💪`);
+  const previas = (Array.isArray(hist) ? hist : []).filter(x => x && String(x.sessionId || x.id || '') !== sid
+    && (parseInt(x.doneSets, 10) || 0) > 0 && isFinite(Date.parse(x.date)) && Date.parse(x.date) < tS);
+  // 1-2. Primer entreno · menos de la mitad (se pregunta, no se felicita)
+  if (total > 0 && done * 2 < total) {
+    out.felicita = false;
+    out.respuestas = [
+      yo(`vi ${previas.length ? 'que hiciste' : 'tu primer entreno:'} ${done} de ${total} series en ${rn}. ¿Todo bien? Cuéntame si fue el tiempo o algo te molestó.`),
+      yo(`¿qué pasó con ${rn}? Quedaron ${total - done} series sin marcar. Si fue el tiempo, te armo una versión más corta.`),
+    ];
+    return out;
+  }
+  if (!previas.length) razones.push(`¡${n ? n + ', p' : 'P'}rimer entreno hecho! ${Series} en ${rn}. Así se arranca 💪`);
+  // 3. Ánimo difícil
+  if (RESP_ANIMO_DIFICIL.indexOf(String(s.mood || '')) >= 0) razones.push(yo(`gracias por entrenar aunque el día estaba pesado. ${Series} en ${rn} 👏 Descansa bien.`));
+  // 4. Toca subir de peso: solo peso y repeticiones, en kilos (la doble progresión aprobada el 16-nov)
+  let sube = null;
+  if (Array.isArray(o.rutina) && o.rutina.length && typeof wfProximaSube === 'function') {
+    const hasta = (Array.isArray(hist) ? hist : []).filter(x => x && isFinite(Date.parse(x.date)) && Date.parse(x.date) <= tS);
+    const soloKg = o.rutina.filter(e => e && exTrack(e) === 'peso_reps' && !_esAsistida(e));
+    try { sube = soloKg.length ? wfProximaSube(hasta, soloKg, s, o.prs || {}, o.piso || 0) : null; } catch (e) { sube = null; }
+  }
+  if (sube) razones.push(`¡${n || 'Bien'}! En ${respEjCorto(sube.nombre)} llegaste al tope de repeticiones: la próxima subes a ${sube.valor} 💪`);
+  // 5. Récord, nunca la primera vez que hace el ejercicio
+  const rec = (Array.isArray(s.prs) ? s.prs : []).find(x => x && !x.isNew && x.name && Number(x.val) > 0);
+  if (rec) razones.push(`¡Bien hecho${nom}! Récord en ${respEjCorto(rec.name)}: ${_respRecTxt(rec)} 👏`);
+  // 6. Volvió tras 5 días o más
+  if (previas.length) {
+    const ult = previas.reduce((m, x) => Math.max(m, Date.parse(x.date)), 0);
+    const dd = _respDiasEntre(ult, tS);
+    if (dd >= RESP_VOLVIO_DIAS) razones.push(yo(`qué bueno verte de vuelta después de ${dd} días. Volver es lo que más cuesta, y ya lo hiciste 💪`));
+  }
+  // 7. 3 entrenos o más en la semana (de lunes a domingo)
+  const lunes = _respLunes(tS);
+  const enSemana = 1 + previas.filter(x => Date.parse(x.date) >= lunes).length;
+  if (enSemana >= RESP_SEMANA_MIN) razones.push(yo(`ya van ${enSemana} entrenos en la semana${total && done >= total ? ' y este también completo' : ''} 👏`));
+  // 8. Le faltó un ejercicio
+  const falto = exs.find(e => e && e.name && Array.isArray(e.sets) && e.sets.length && !hecho(e));
+  if (falto) razones.push(yo(`vi que ${respEjCorto(falto.name)} quedó sin hacer. ¿Fue el tiempo o la máquina estaba ocupada? Si fue la máquina, te lo cambio.`));
+  // 9. Cambió un ejercicio: hizo uno que no está en su rutina y a la rutina le quedó uno sin hacer
+  if (Array.isArray(o.rutina) && o.rutina.length) {
+    const ids = new Set(o.rutina.map(e => e && e.id).filter(Boolean));
+    const hizo = new Set(exs.map(e => e && e.id).filter(Boolean));
+    const nuevo = exs.find(e => e && e.id && e.name && !ids.has(e.id) && hecho(e));
+    const quito = o.rutina.find(e => e && e.id && e.name && !hizo.has(e.id));
+    if (nuevo && quito) razones.push(yo(`vi que cambiaste ${respEjCorto(quito.name)} por ${respEjCorto(nuevo.name)}. ¿Te gustó más? Si quieres, lo dejo así en tu rutina.`));
+  }
+  out.respuestas = razones.slice(0, 3);
+  // Siempre al menos dos para elegir, y con datos: nunca un «¡bien hecho!» suelto.
+  const base = [
+    total && done >= total ? `¡Bien hecho${nom}! ${rn} completo: ${total} de ${total} series 👏` : `¡Bien hecho${nom}! ${Series} en ${rn} 👏`,
+    yo(`vi tu entreno de ${rn}: ${series}. ¿Cómo te sentiste?`),
+  ];
+  for (let i = 0; out.respuestas.length < 2 && i < base.length; i++) out.respuestas.push(base[i]);
+  return out;
+}
+
+// «Responder entrenos» del Inicio del coach. clients = DB.clients · history = DB.history · msgs = DB.msgs ·
+// o = { now, lib, prs (DB.prs), piso: c => número }. Por persona, SOLO su entreno más reciente de las últimas 48 h,
+// si no tiene respuesta (un mensaje del coach con `note.ses` = ese entreno). Solo quien paga el coaching y está al día
+// (con el plan vencido no hay a quién prometerle una respuesta). Arriba el dolor U sin atender (aunque no haya entreno),
+// luego «la escribes tú», luego el resto: quien más lleva esperando, primero.
+function entrenosPorResponder(clients, history, msgs, o) {
+  o = o || {};
+  const now = _respNow(o.now);
+  const out = [];
+  (clients || []).forEach(c => {
+    if (!c || !c.id || c.suspended || isSelfClient(c) || !clientHasCoach(c) || premiumLocked(c, now)) return;
+    const nombre = String(c.name || '').trim().split(/\s+/)[0] || 'Sin nombre';
+    const hilo = Array.isArray(msgs && msgs[c.id]) ? msgs[c.id] : [];
+    const ultCoach = hilo.reduce((m, x) => (x && x.from === 'coach') ? Math.max(m, Date.parse(x.date) || 0) : m, 0);
+    // 🔴 Un dolor U sin un mensaje suyo DESPUÉS del aviso sale primero, haya o no entreno.
+    const urg = (Array.isArray(c.painCare) ? c.painCare : []).filter(p => {
+      const t = p && Date.parse(p.at);
+      return isFinite(t) && respDolorNivel(p) === 'U' && now - t >= -60e3 && now - t < RESP_VENTANA_MS && t > ultCoach;
+    }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+    if (urg) {
+      out.push({ cid: c.id, sid: null, key: 'u:' + urg.id, nombre, rutina: '', series: '', cuando: respCuando(urg.at, now),
+        t: Date.parse(urg.at), tel: String(c.phone || ''), tipo: 'urgente', dolor: 'U',
+        chip: { t: RESP_ZONA[urg.area] ? `Le dolió ${_respZona(urg.area)}` : 'Reportó dolor', k: 'rd' },
+        felicita: false, respuestas: [], borrador: '', aviso: respUrgenteTexto(urg) });
+      return;
+    }
+    const hist = Array.isArray(history && history[c.id]) ? history[c.id] : [];
+    const ses = hist.filter(s => {
+      const t = s && Date.parse(s.date);
+      if (!isFinite(t) || (parseInt(s.doneSets, 10) || 0) <= 0) return false;
+      if (now - t < -60e3 || now - t >= RESP_VENTANA_MS) return false;
+      return !!s.finishedAt || now - t >= RESP_EN_CURSO_MS;   // sin «terminé» y reciente: todavía puede estar entrenando
+    }).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    if (!ses) return;
+    const sid = String(ses.sessionId || ses.id || '');
+    if (!sid || hilo.some(m => m && m.from === 'coach' && m.note && String(m.note.ses || '') === sid)) return;
+    const rut = ((Array.isArray(c.routines) ? c.routines : []).find(r => r && r.id === ses.routineId) || {}).exercises || [];
+    const r = respuestasEntreno(ses, c, hist, { now, lib: o.lib, rutina: rut, prs: (o.prs || {})[c.id] || {},
+      piso: typeof o.piso === 'function' ? o.piso(c) : 0 });
+    const d = parseInt(ses.doneSets, 10) || 0, tt = parseInt(ses.totalSets, 10) || 0;
+    out.push(Object.assign({ cid: c.id, sid, key: 's:' + sid, nombre, rutina: String(ses.routineName || ''),
+      series: tt ? `${d} de ${tt} series` : `${d} series`, cuando: respCuando(ses.date, now), t: Date.parse(ses.date),
+      tel: String(c.phone || ''), aviso: '' }, r));
+  });
+  const peso = it => it.tipo === 'urgente' ? 0 : it.tipo === 'escribe' ? 1 : 2;
+  return out.sort((a, b) => peso(a) - peso(b) || a.t - b.t);
+}
+// La línea de debajo del título: «De ayer · 6 sin responder · unos 5 minutos». Unos 50 s por respuesta.
+function respSubtitulo(lista, now) {
+  const L = Array.isArray(lista) ? lista : [];
+  if (!L.length) return '';
+  const n = _respNow(now);
+  const ds = new Set(L.map(it => Math.max(0, _respDiasEntre(it.t, n))));
+  const de = ds.size === 1 ? (ds.has(0) ? 'De hoy' : ds.has(1) ? 'De ayer' : 'De los últimos 2 días')
+    : (ds.size === 2 && ds.has(0) && ds.has(1)) ? 'De hoy y ayer' : 'De los últimos 2 días';
+  const min = Math.max(1, Math.round(L.length * 50 / 60));
+  return `${de} · ${L.length} sin responder · ${min === 1 ? 'un minuto' : 'unos ' + min + ' minutos'}`;
+}
+// El mensaje que se guarda en su hilo: una nota del coach (sale arriba de «Hoy») atada a ESE entreno.
+function coachRespuestaMsg(texto, sid, now) {
+  const m = coachNoteMsg(String(texto || '').trim().slice(0, COACH_NOTE_MAX), null, now);
+  m.note.ses = String(sid || '');
+  return m;
+}
+// «sobre tu entreno de ayer» en la tarjeta de «Hoy». Sin ese entreno en su historial: «sobre tu entreno».
+function respSobreEntreno(hist, sid, now) {
+  const s = (Array.isArray(hist) ? hist : []).find(x => x && String(x.sessionId || x.id || '') === String(sid || ''));
+  const t = s && Date.parse(s.date);
+  if (!isFinite(t)) return 'sobre tu entreno';
+  const dd = _respDiasEntre(t, _respNow(now));
+  return dd <= 0 ? 'sobre tu entreno de hoy' : dd === 1 ? 'sobre tu entreno de ayer' : 'sobre tu entreno del ' + SHARE_DIAS[new Date(t).getDay()];
 }
 
 // ── La SALIDA de un candado y de una banda de cuenta, según el plan (v696, R18) ──────────────
@@ -16747,6 +17034,15 @@ if (typeof module !== 'undefined' && module.exports) {
     coachNoteMsg,
     coachNoteToShow,
     coachNoteAudience,
+    respEjCorto,
+    respDolorNivel,
+    respCuando,
+    respUrgenteTexto,
+    respuestasEntreno,
+    entrenosPorResponder,
+    respSubtitulo,
+    coachRespuestaMsg,
+    respSobreEntreno,
     parseLimitations,
     warmupContraindicated,
     warmupWarnZones,

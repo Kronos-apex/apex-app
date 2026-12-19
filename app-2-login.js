@@ -2141,6 +2141,8 @@ function renderHome(){
   });
   }
   // v756 (b) · UNA lista de Pendientes y la tarjeta de la Tienda (todo lo que eran avisos sueltos, tope de dos y tarjetas fijas).
+  // v825 · «Responder entrenos» va antes de Pendientes (el récord que ya se felicita ahí sale de Pendientes).
+  if(typeof renderResponder==='function')renderResponder();
   if(typeof renderPendientes==='function')renderPendientes();
   if(typeof tiendaRenderHome==='function')tiendaRenderHome();
   // Notificaciones del coach (2026-07-11): self-heal 1×/sesión + tarjeta si falta permiso.
@@ -2179,7 +2181,7 @@ function _pendDatos(){
     prueba:(typeof proTrialCoachList==='function'&&typeof _trialSeen==='function')?proTrialCoachList(DB.clients,DB.history,_trialSeen(),now):[],
     nuevas:(typeof newAccountsList==='function')?newAccountsList(DB.clients,DB.history,vistos,now).map(x=>({id:x.id,name:x.name,when:(typeof newAccountWhen==='function')?newAccountWhen(x.at,now):''})):[],
     descarga:(typeof deloadOverdue==='function')?deloadOverdue(DB.clients,now.getTime()):[],
-    pulso:(typeof coachPulse==='function')?coachPulse(DB.clients,DB.history,DB.prs,now.getTime(),{muted}):[],
+    pulso:((typeof coachPulse==='function')?coachPulse(DB.clients,DB.history,DB.prs,now.getTime(),{muted}):[]).filter(x=>!(x&&x.type==='record'&&typeof _respConRecord==='function'&&_respConRecord(x.id))),
   };
 }
 function renderPendientes(){
@@ -2371,6 +2373,112 @@ function dismissPulse(id,type){
   if(!id||!type)return;
   localStorage.setItem('coachpulse_'+id+'_'+type,String(Date.now()+3*86400000));
   renderPendientes();
+}
+
+// ── v825 · «RESPONDER ENTRENOS» en el Inicio del coach (auditoría de experiencia, tanda 3; dibujo aprobado el 19-dic) ──
+// Qué sale y qué dice cada respuesta lo decide `entrenosPorResponder` (avi-core, PURA); aquí solo se pinta y se guarda.
+// Tocar una respuesta la ENVÍA (así lo aprobó: «toca una y se envía»): va a su hilo como nota del coach atada a ese
+// entreno (`coachRespuestaMsg`) y ella la ve arriba de «Hoy». El aviso al teléfono es el mismo de una nota.
+// 🔒 El poll vuelve a pintar el Inicio: si él está escribiendo «la mía», la tarjeta no se repinta (perdería el texto y
+// el teclado), y el borrador vive en `_respBorr` por si algo la repinta igual.
+let _respLista=[], _respTodos=false, _respAbiertos=new Set(), _respEsc=null, _respBorr={}, _respEnviando=false;
+const RESP_VISIBLES=3, RESP_ABIERTOS=2;
+function _respCalcular(){
+  if(typeof entrenosPorResponder!=='function')return [];
+  try{
+    return entrenosPorResponder(DB.clients,DB.history,DB.msgs,{now:new Date(),lib:DB.exercises,prs:DB.prs,
+      piso:c=>(typeof repsFloorOf==='function'?repsFloorOf(c,Date.now()):0)});
+  }catch(e){ warn('AVI: responder entrenos falló (no bloquea):',e&&e.message); return []; }
+}
+function renderResponder(){
+  const el=document.getElementById('h-resp'); if(!el)return;
+  const a=document.activeElement;
+  if(a&&a.tagName==='TEXTAREA'&&el.contains(a))return;
+  _respLista=_respCalcular();
+  if(!_respLista.length){ el.style.display='none'; el.innerHTML=''; return; }
+  const ver=_respTodos?_respLista:_respLista.slice(0,RESP_VISIBLES);
+  const ico=(n,s)=>typeof aviIcon==='function'?aviIcon(n,s):'';
+  const fila=(it,i)=>{
+    const k=esc(it.key);
+    if(it.tipo==='urgente'){
+      const tel=String(it.tel||'').replace(/[^\d+]/g,'');
+      return `<div class="resp-urg" data-resp="${k}">
+        <div class="resp-urg-t">${ico('alert',16)}<b>${esc(it.nombre)} · urgente</b></div>
+        <div class="resp-urg-tx">${esc(it.aviso)}</div>
+        <div class="resp-urg-bt"><button type="button" class="btn bp bsm" onclick="respChat('${esc(it.cid)}')">Escribirle</button>${tel?`<a class="btn bg bsm" href="tel:${esc(tel)}">Llamar</a>`:''}</div>
+      </div>`;
+    }
+    const abierto=i<RESP_ABIERTOS||_respAbiertos.has(it.key)||_respEsc===it.key||it.tipo==='escribe';
+    const chip=it.chip?`<span class="resp-chip ${esc(it.chip.k||'')}">${esc(it.chip.t)}</span>`:'';
+    const meta=[it.series,it.cuando,it.tipo==='escribe'?'la escribes tú':(!it.felicita?'sin felicitar':'')].filter(Boolean).map(esc).join(' · ');
+    let cuerpo='';
+    if(!abierto) cuerpo=`<button type="button" class="resp-ver" onclick="respAbrir('${k}')">Ver respuestas ›</button>`;
+    else if(_respEsc===it.key||it.tipo==='escribe'){
+      const v=_respBorr[it.key]!=null?_respBorr[it.key]:(it.borrador||'');
+      cuerpo=`<textarea class="inp resp-ta" id="resp-ta-${k}" maxlength="600" rows="4" placeholder="Escribe tu respuesta a ${esc(it.nombre)}" oninput="respBorr('${k}',this.value)">${esc(v)}</textarea>
+        <div class="resp-ta-bt"><button type="button" class="btn bp bsm" onclick="respEnviarMia('${k}')">Enviar</button>${it.tipo==='escribe'?`<button type="button" class="btn bg bsm" onclick="respChat('${esc(it.cid)}')">Abrir el chat</button>`:`<button type="button" class="btn bg bsm" onclick="respEscribir(null)">Cancelar</button>`}</div>`;
+    } else {
+      cuerpo=(it.respuestas||[]).map((r,j)=>`<button type="button" class="resp-op" onclick="respEnviar('${k}',${j})">${esc(r)}</button>`).join('')
+        +`<button type="button" class="resp-mia" onclick="respEscribir('${k}')">${ico('pencil',16)}Escribir la mía</button>`;
+    }
+    return `<div class="resp-it" data-resp="${k}">
+      <div class="cav resp-av" style="${avcStyle(it.nombre)}" aria-hidden="true">${esc(ini(it.nombre))}</div>
+      <div class="resp-b">
+        <div class="resp-who"><b>${esc(it.nombre)}</b>${it.rutina?` · ${esc(it.rutina)}`:''}</div>
+        ${chip}<div class="resp-meta">${meta}</div>
+        ${cuerpo}
+      </div>
+    </div>`;
+  };
+  const mas=_respLista.length-ver.length;
+  el.style.display='block';
+  el.innerHTML=`<div class="card resp-card"><div class="resp-hd"><div class="ctitle">Responder entrenos</div><div class="resp-sub">${esc(typeof respSubtitulo==='function'?respSubtitulo(_respLista,new Date()):'')}</div></div>
+    <div class="resp-list">${ver.map(fila).join('')}</div>
+    ${mas>0?`<button type="button" class="resp-mas" onclick="respTodos()">Ver ${mas} más</button>`:''}</div>`;
+}
+function respTodos(){ _respTodos=true; renderResponder(); }
+function respAbrir(key){ _respAbiertos.add(key); renderResponder(); }
+function respBorr(key,v){ _respBorr[key]=v; }
+function respEscribir(key){
+  _respEsc=key||null; renderResponder();
+  if(key){ const ta=document.getElementById('resp-ta-'+key); if(ta){ ta.focus(); try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){} } }
+}
+function respChat(cid){ if(typeof openCoachChat==='function')openCoachChat(cid); }
+function respEnviar(key,j){
+  const it=_respLista.find(x=>x.key===key); if(!it||!it.sid)return;
+  const txt=(it.respuestas||[])[j]; if(!txt)return;
+  _respGuardar(it,txt);
+}
+function respEnviarMia(key){
+  const it=_respLista.find(x=>x.key===key); if(!it||!it.sid)return;
+  const ta=document.getElementById('resp-ta-'+key);
+  const txt=String((ta&&ta.value)||'').trim();
+  if(!txt){ toast('✏️ Escribe la respuesta'); return; }
+  if(ta)ta.blur();
+  _respGuardar(it,txt);
+}
+async function _respGuardar(it,txt){
+  if(_respEnviando)return;
+  _respEnviando=true;
+  try{
+    if(!DB.msgs[it.cid])DB.msgs[it.cid]=[];
+    const m=coachRespuestaMsg(txt,it.sid,new Date());
+    DB.msgs[it.cid].push(m);
+    delete _respBorr[it.key]; if(_respEsc===it.key)_respEsc=null;
+    renderResponder();
+    if(typeof renderPendientes==='function')renderPendientes();
+    try{ await svNow('ax_m',DB.msgs); }catch(e){ warn('AVI: la respuesta no se guardó en la nube (queda en la cola):',e&&e.message); }
+    const cn=getCoachName(), tit=(cn&&cn!=='Mi Coach')?(cn+' te respondió'):'Tu coach te respondió';
+    try{ pushToClient(it.cid,'💬 '+tit,m.text.length>80?m.text.slice(0,77)+'…':m.text,{type:'note',tag:'avi-note-'+it.cid}); }catch(e){}
+    toast('✉️ Enviado a '+it.nombre);
+  }finally{ _respEnviando=false; }
+}
+// v825 · ¿Su récord ya sale en «Responder entrenos», o él ya se lo felicitó ahí en la última semana? Entonces Pendientes
+// no pide felicitarlo otra vez (sin lo segundo, el aviso volvía justo después de responder).
+function _respConRecord(cid){
+  if((_respLista||[]).some(it=>it&&it.cid===cid&&(it.respuestas||[]).some(r=>/Récord en /.test(r))))return true;
+  const desde=Date.now()-7*864e5;
+  return ((DB.msgs||{})[cid]||[]).some(m=>m&&m.from==='coach'&&m.note&&m.note.ses&&/Récord en /.test(m.text||'')&&Date.parse(m.date)>=desde);
 }
 
 // ══════════════════════ HABITACIONES-REPORTE DEL PANEL ══════════════════════

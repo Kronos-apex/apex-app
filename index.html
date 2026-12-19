@@ -83,7 +83,7 @@ addEventListener('appinstalled',function(){window.__aviBIP=null;try{window._aviO
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="styles.css?v=824">
+<link rel="stylesheet" href="styles.css?v=825">
 
 <!-- Supabase Auth (Fase 2 — login real + RLS por usuario). Cargado con `defer`:
      el cliente se inicializa LAZY (solo al usar login/registro), así el boot
@@ -698,6 +698,9 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
       </div>
       <!-- v756 (b) · UNA lista de PENDIENTES (chats que esperan, planes por vencer, cuentas nuevas, descargas terminadas, motivos para
            felicitar): muestra 3 por urgencia y «Ver N más». Sin nada pendiente, la tarjeta no aparece. La pinta renderPendientes. -->
+      <!-- v825 · «Responder entrenos»: cada entreno de quien paga el coaching, con 2-3 respuestas armadas con SUS datos (tanda 3).
+           Lo urgente arriba. La pinta renderResponder; sin nada por responder, no aparece. -->
+      <div id="h-resp" style="display:none;margin-bottom:13px"></div>
       <div id="h-pend" style="display:none;margin-bottom:13px"></div>
       <!-- v756 (b) · la tarjeta de la TIENDA: pedidos por entregar, lo vendido este mes y lo que te deben. La pinta tiendaRenderHome. -->
       <div id="h-tienda" style="margin-bottom:13px"></div>
@@ -1565,19 +1568,19 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   </div>
 </div>
 
-<script src="avi-core.js?v=824"></script>
-<script src="muscle-map.js?v=824"></script>
-<script src="exercise-muscles.js?v=824"></script>
+<script src="avi-core.js?v=825"></script>
+<script src="muscle-map.js?v=825"></script>
+<script src="exercise-muscles.js?v=825"></script>
 <!-- App por dominio. ORDEN IMPORTA (carga = ejecución): toda función global queda disponible
      para las demás en runtime; el orden solo importa para el código que se ejecuta al cargar,
      que vive ordenado de fuente. Ver memoria de arquitectura. -->
-<script src="app-1-infra.js?v=824"></script>
-<script src="app-2-login.js?v=824"></script>
-<script src="app-3-coach.js?v=824"></script>
-<script src="app-4-entreno.js?v=824"></script>
-<script src="app-5-salud.js?v=824"></script>
-<script src="app-6-extra.js?v=824"></script>
-<script src="app-7-community.js?v=824"></script>
+<script src="app-1-infra.js?v=825"></script>
+<script src="app-2-login.js?v=825"></script>
+<script src="app-3-coach.js?v=825"></script>
+<script src="app-4-entreno.js?v=825"></script>
+<script src="app-5-salud.js?v=825"></script>
+<script src="app-6-extra.js?v=825"></script>
+<script src="app-7-community.js?v=825"></script>
 
 <!-- Tour guiado de novedades (v304): una slide por feature, pasos numerados, deep-links -->
 <div id="news-tour" class="news-tour hidden" role="dialog" aria-modal="true" aria-label="Novedades de la app">
@@ -2289,6 +2292,8 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
     <div class="wf-sub" id="wf-sub"></div>
     <div class="wf-statline" id="wf-stats"></div>
     <div class="wf-prs" id="wf-prs"></div>
+    <!-- v825 · «Andrés va a ver tu entreno y te responde en «Hoy»»: solo a quien paga el coaching -->
+    <div class="wf-nivel" id="wf-coach"></div>
     <!-- v824 · la subida de nivel es una línea del cierre (antes, otra pantalla con la foto de un hombre) -->
     <div class="wf-nivel" id="wf-nivel"></div>
     <div class="wf-feeling" id="wf-feeling">

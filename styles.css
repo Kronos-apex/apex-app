@@ -3075,6 +3075,35 @@ button.vt-tg{border:0;padding:0;cursor:pointer}
 .pend-go{color:var(--t3);font-size:18px;flex:0 0 auto}
 .pend-act{flex:0 0 auto;min-height:36px}
 .pend-more{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--br);padding:11px 0 4px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--gt);cursor:pointer}
+/* ── v825 · «Responder entrenos» en el Inicio del coach (tanda 3). Una persona por fila: quién, qué entreno, el chip del
+   dolor o del día difícil, y 2-3 respuestas que se envían con un toque. Lo urgente va en rojo y sin respuesta armada. ── */
+.resp-hd{padding:14px 14px 4px}
+.resp-sub{font-size:12.5px;color:var(--t2);margin-top:3px;line-height:1.4}
+.resp-list{padding:2px 14px 4px}
+.resp-it{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--br)}
+.resp-it:first-child{border-top:0}
+.resp-av{width:34px;height:34px;font-size:14px}
+.resp-b{flex:1;min-width:0}
+.resp-who{font-size:14px;color:var(--t1);line-height:1.35;overflow-wrap:anywhere}
+.resp-chip{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;background:var(--surface);color:var(--t2);border:1px solid var(--br)}
+.resp-chip.rd{background:var(--rdl);color:var(--rdt);border-color:transparent}
+.resp-chip.or{background:var(--orl);color:var(--ort);border-color:transparent}
+.resp-meta{font-size:12px;color:var(--t2);margin:4px 0 9px;line-height:1.4}
+.resp-op{display:block;width:100%;margin:0 0 8px;padding:10px 12px;min-height:44px;text-align:left;font-family:inherit;font-size:13.5px;line-height:1.45;color:var(--t1);background:var(--surface);border:1px solid var(--br);border-radius:var(--r);cursor:pointer;overflow-wrap:anywhere;transition:transform var(--dur-fast) var(--ease-out),background var(--dur-fast) var(--ease-out)}
+.resp-op:active{transform:scale(.98);background:var(--gl)}
+.resp-mia{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:10px 12px;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--gt);background:none;border:1.5px dashed var(--br2);border-radius:var(--r);cursor:pointer}
+.resp-mia svg{flex:none}
+.resp-ver{min-height:40px;padding:6px 0;font-family:inherit;font-size:13px;font-weight:700;color:var(--gt);background:none;border:0;cursor:pointer}
+.resp-ta{width:100%;min-height:104px;resize:vertical;font-size:14px;line-height:1.45}
+.resp-ta-bt{display:flex;gap:8px;margin-top:8px}
+.resp-ta-bt .btn{flex:1;min-height:44px}
+.resp-mas{display:block;width:100%;min-height:48px;padding:12px 0;font-family:inherit;font-size:14px;font-weight:700;color:var(--gt);background:none;border:0;border-top:1px solid var(--br);cursor:pointer}
+.resp-urg{margin:6px 0 8px;padding:12px;border:1.5px solid var(--rd);border-radius:var(--r);background:var(--rdl)}
+.resp-urg-t{display:flex;align-items:center;gap:7px;font-size:14.5px;color:var(--rdt)}
+.resp-urg-t svg{flex:none}
+.resp-urg-tx{margin:6px 0 10px;font-size:13.5px;line-height:1.45;color:var(--t1)}
+.resp-urg-bt{display:flex;gap:8px}
+.resp-urg-bt .btn{flex:1;min-height:44px;text-decoration:none}
 .hm-tienda{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-family:inherit;color:var(--t1);cursor:pointer;border-left:3px solid var(--or)!important;padding:12px 14px}
 .hm-ic{color:var(--ort);display:flex}
 .hm-mini{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:11.5px;color:var(--t2)}

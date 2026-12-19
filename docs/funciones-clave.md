@@ -135,6 +135,7 @@
   → modo `rebuild` (tarjeta «recuperar ritmo», NO descarga, `shockWriteRebuild` prellena el chat) en
   vez de `global`. El gate NO afecta al modo multi (1-2). Sin `now` → `global` (contrato base).
 - `coachPulse(clients, history, prs, now, opts)` (avi-core, v353) — función PURA para EL COACH: hasta 5 filas `{id,name,type,label}` con motivos POSITIVOS para escribirle a cada asesorado (record>estancado>deload>racha). **NO inactividad** (el banner de adherencia ya la grita). Determinista (desempate por nombre — el poll de 15s no debe saltar). `renderPulse` (app-2) → `#h-pulse` en Inicio; ✕ silencia la fila 3 días (`coachpulse_<cid>_<type>`). Detectores `_insRecordOf`/`_insStallOf` compartidos con `coachInsight`.
+- `entrenosPorResponder(clients, history, msgs, opts)` (avi-core, v825) — PURA. «Responder entrenos» del Inicio del coach: por persona con coaching al día, su entreno más reciente de 48 h sin respuesta (`note.ses`), con `respuestasEntreno(s, c, hist, opts)` → `{tipo:'arma'|'escribe', dolor, chip, felicita, respuestas[], borrador}`; un dolor U sin atender va arriba como `tipo:'urgente'`. `coachRespuestaMsg(texto, sid, now)` arma la nota atada al entreno; `coachNoteToShow` devuelve su `ses` y «Hoy» dice «Andrés te respondió · sobre tu entreno de ayer» (`respSobreEntreno`).
 
 ### Gamificación (v1.4 — nivel permanente + logros)
 - `gxLevel(total)` — nivel permanente 1–5 (`GX_LEVELS`), NO se reinicia
