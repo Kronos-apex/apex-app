@@ -7522,7 +7522,9 @@ test('🔴 v538 · el reorden y la sustitución PERSISTEN, y se limpian al cerra
   assert.match(cuerpo('todayMoveEx'), /_saveTodayWork\(/, 'reordenar sin guardar = el bug del PO');
   assert.match(cuerpo('_applySubstitute'), /_saveTodayWork\(/, 'sustituir sin guardar, igual');
   // Y al cerrar la sesión se limpia: el reorden era de HOY, no un cambio del plan.
-  assert.match(cuerpo('offerKeepReorder'), /clearTodayWork\(/, 'sin limpiar, el reorden se hereda al día siguiente');
+  // v819 · el trabajo se mudó a `guardarCambioDeHoy` (offerKeepReorder ahora pregunta con la hoja y la llama).
+  assert.match(cuerpo('guardarCambioDeHoy'), /clearTodayWork\(/, 'sin limpiar, el reorden se hereda al día siguiente');
+  assert.match(cuerpo('offerKeepReorder'), /guardarCambioDeHoy\(/, 'offerKeepReorder dejó de aplicar (y limpiar) el cambio de hoy');
   // 🔒 Y alguien tiene que RECUPERARLO al pintar. Sin esta línea la copia guardada existiría y no
   // la leería nadie hasta el siguiente cambio — o sea, después de que la persona ya vio el plan
   // al revés. Es «puerta cerrada, ventana abierta» (v509) aplicado a una restauración.
@@ -32366,6 +32368,102 @@ test('🔒 v818 · el botón de marcar se ve de 48 px, con palomita gris, y las 
   const gm = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
   assert.ok(/\$\{done\?'✓':'○'\}<\/button>/.test(gm), '🔴 cambió el token ✓/○ que leen la lógica y los harness');
   assert.ok(/el\._popT=setTimeout\([\s\S]{0,120}\},260\);/.test(gm), 'el fin del pop no va con su duración');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+// v819 · «¿Terminas por hoy?»: la hoja de AVI reemplaza los dos confirm() del cierre (auditoría de
+// experiencia, tanda 1, aprobada por el dueño el 19-dic). Harness: scripts/e2e/_verify-terminar-hoja.mjs
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+test('🔒 v819 · cambioRutinaHoy dice qué cambió hoy frente al plan', () => {
+  const E = (...ids) => ids.map(id => ({ id, name: 'N' + id }));
+  assert.strictEqual(core.cambioRutinaHoy(E('a', 'b', 'c'), E('a', 'b', 'c')), null);
+  assert.deepStrictEqual(core.cambioRutinaHoy(E('b', 'a', 'c'), E('a', 'b', 'c')), { tipo: 'orden' });
+  // «Cambiar ejercicio» pone el nuevo en el MISMO lugar: es el caso que nombra a los dos.
+  assert.deepStrictEqual(core.cambioRutinaHoy(E('a', 'x', 'c'), E('a', 'b', 'c')), { tipo: 'cambio', viejo: 'Nb', nuevo: 'Nx' });
+  assert.deepStrictEqual(core.cambioRutinaHoy(E('x', 'y', 'c'), E('a', 'b', 'c')), { tipo: 'varios', n: 2, orden: false });
+  assert.deepStrictEqual(core.cambioRutinaHoy(E('c', 'x', 'a'), E('a', 'b', 'c')), { tipo: 'varios', n: 1, orden: true });
+  assert.deepStrictEqual(core.cambioRutinaHoy(E('a', 'c'), E('a', 'b', 'c')), { tipo: 'varios', n: 1, orden: false });
+  assert.strictEqual(core.cambioRutinaHoy(null, undefined), null);
+  assert.strictEqual(core.cambioRutinaHoy([null, { id: 'a' }], [{ id: 'a' }]), null);
+  assert.strictEqual(core.cambioRutinaHoy([{ id: 5 }], [{ id: '5' }]), null, 'un id número y el mismo en texto son el mismo ejercicio');
+});
+
+test('🔒 v819 · cambioRutinaTexto: los nombres van en negrita como trozos, nunca como HTML', () => {
+  const plano = tr => tr.map(p => (p.b != null ? '*' + p.b + '*' : p.t)).join('');
+  assert.strictEqual(plano(core.cambioRutinaTexto({ tipo: 'cambio', viejo: 'Curl femoral', nuevo: 'Aducción' }, true)),
+    'Hoy cambiaste *Curl femoral* por *Aducción*. ¿Y la próxima vez?');
+  assert.strictEqual(plano(core.cambioRutinaTexto({ tipo: 'cambio', viejo: 'A', nuevo: 'B' }, false)), 'Hoy cambiaste *A* por *B*.');
+  assert.strictEqual(plano(core.cambioRutinaTexto({ tipo: 'orden' }, false)), 'Hoy cambiaste el orden de los ejercicios.');
+  assert.strictEqual(plano(core.cambioRutinaTexto({ tipo: 'varios', n: 1, orden: true }, false)), 'Hoy cambiaste un ejercicio y el orden.');
+  assert.strictEqual(plano(core.cambioRutinaTexto({ tipo: 'varios', n: 3, orden: false }, true)), 'Hoy cambiaste 3 ejercicios. ¿Y la próxima vez?');
+  // Un cambio sin nombre no deja «por .» colgando.
+  assert.strictEqual(plano(core.cambioRutinaTexto({ tipo: 'cambio', viejo: '', nuevo: 'B' }, false)), 'Hoy cambiaste un ejercicio.');
+  assert.deepStrictEqual(core.cambioRutinaTexto(null, true), []);
+  // El nombre viaja tal cual en un trozo `b` y se pinta con textContent: lo que escribió el coach no es HTML.
+  assert.strictEqual(core.cambioRutinaTexto({ tipo: 'cambio', viejo: '<img src=x onerror=alert(1)>', nuevo: 'B' }, false)[1].b, '<img src=x onerror=alert(1)>');
+});
+
+test('🔒 v819 · terminarHojaModelo: la hoja pregunta por terminar solo si faltan series, y por el cambio solo si lo hubo', () => {
+  const c = { tipo: 'cambio', viejo: 'A', nuevo: 'B' };
+  assert.deepStrictEqual(core.terminarHojaModelo({ done: 0, total: 8, cambio: c }), { tipo: 'nada' });
+  const m = core.terminarHojaModelo({ done: 1, total: 8, cambio: c });
+  assert.strictEqual(m.tipo, 'terminar');
+  assert.strictEqual(m.titulo, '¿Terminas por hoy?');
+  assert.strictEqual(m.texto.map(p => (p.b != null ? p.b : p.t)).join(''), 'Llevas 1 de 8 series. Lo que hiciste queda guardado.');
+  assert.strictEqual(m.ok, 'Guardar y terminar');
+  assert.strictEqual(m.no, 'Seguir entrenando');
+  assert.strictEqual(m.cambio, c);
+  assert.strictEqual(m.pregunta, true);
+  const sin = core.terminarHojaModelo({ done: 1, total: 8, cambio: null });
+  assert.strictEqual(sin.tipo, 'terminar');
+  assert.strictEqual(sin.cambio, null);
+  assert.strictEqual(sin.pregunta, false);
+  const ch = core.terminarHojaModelo({ done: 8, total: 8, cambio: c });
+  assert.deepStrictEqual([ch.tipo, ch.titulo, ch.ok, ch.no, ch.pregunta], ['cambio', '¿Y la próxima vez?', 'Listo', null, false]);
+  assert.deepStrictEqual(core.terminarHojaModelo({ done: 8, total: 8, cambio: null }), { tipo: 'directo' });
+  assert.strictEqual(core.terminarHojaModelo({ done: 9, total: 8 }).tipo, 'directo', 'series de más cuentan como completo, no como «faltan»');
+  assert.deepStrictEqual(core.terminarHojaModelo(null), { tipo: 'nada' });
+});
+
+test('🔒 CABLEADO v819 · el cierre ya no abre ventanas del navegador: pregunta con la hoja de AVI', () => {
+  const fs = require('fs'), path = require('path');
+  const a4 = fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8').replace(/\r/g, '');
+  const a6 = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8').replace(/\r/g, '');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const cuerpo = (src, f) => {
+    const i = src.indexOf('function ' + f + '(');
+    assert.ok(i >= 0, 'falta ' + f);
+    const j = src.indexOf('\nfunction ', i + 10);
+    return sinComentarios(src.slice(i, j > 0 ? j : src.length));
+  };
+  for (const [src, f] of [[a4, 'finishSessionEarly'], [a4, 'offerKeepReorder'], [a4, 'guardarCambioDeHoy'], [a4, 'closeWorkoutFinish'], [a6, 'gmFinishEarly']])
+    assert.ok(!/\bconfirm\s*\(/.test(cuerpo(src, f)), `🔴 ${f} volvió a abrir una ventana del navegador (confirm)`);
+  // Con series pendientes se pregunta ANTES de guardar, y la respuesta del cambio se aplica DESPUÉS de guardar.
+  const g = cuerpo(a6, 'gmFinishEarly');
+  const iPreg = g.indexOf('terminarPreguntar('), iFse = g.indexOf('finishSessionEarly()'), iApl = g.indexOf('guardarCambioDeHoy(');
+  assert.ok(iPreg > 0 && iFse > iPreg, '🔴 gmFinishEarly guarda sin preguntar «¿Terminas por hoy?»');
+  assert.ok(/hoja\.tipo\s*===\s*'terminar'/.test(g), 'la hoja de terminar se pide solo cuando faltan series');
+  assert.ok(iApl > iFse, '🔴 el «Siempre» se aplica antes de guardar la sesión');
+  // El plan solo cambia con «Siempre».
+  assert.ok(/if\s*\(\s*a\s*!==\s*b\s*&&\s*siempre\s*\)/.test(cuerpo(a4, 'guardarCambioDeHoy')), '🔴 el plan cambia sin que la persona elija «Siempre»');
+  // offerKeepReorder pregunta con la hoja, y sin cambio limpia igual (dos llamadas a guardarCambioDeHoy).
+  const o = cuerpo(a4, 'offerKeepReorder');
+  assert.ok(/terminarPreguntar\(/.test(o) && (o.match(/guardarCambioDeHoy\(/g) || []).length === 2, 'offerKeepReorder dejó de preguntar con la hoja o de limpiar sin cambio');
+  // La subida de nivel espera la respuesta (si no, sale encima de la hoja).
+  const cw = cuerpo(a4, 'closeWorkoutFinish');
+  assert.ok(/offerKeepReorder\(\s*\(\)\s*=>\s*\{[^]*showLevelUp/.test(cw), '🔴 la subida de nivel ya no espera la respuesta: tapa la hoja');
+  assert.strictEqual((cw.match(/showLevelUp/g) || []).length, 1, 'la subida de nivel se llama también fuera de la respuesta');
+  // Cerrar sin elegir: si preguntaba por terminar = seguir entrenando; si solo por el cambio = «Solo hoy».
+  assert.ok(/t\.tipo\s*===\s*'cambio'[^\n]*alOk\(false\)/.test(cuerpo(a4, '_terminarSinElegir')),
+    '🔴 cerrar la hoja sin elegir dejó de valer «Solo hoy» (o empezó a terminar el entreno)');
+  // La hoja, sus botones y la caja que se esconde de verdad.
+  for (const idb of ['m-terminar', 'te-t', 'te-s', 'te-cambio', 'te-cambio-tx', 'te-solo', 'te-siempre', 'te-ok', 'te-no'])
+    assert.ok(html.includes(`id="${idb}"`), 'falta #' + idb + ' en index.html');
+  assert.ok(/id="te-solo"[^>]*aria-checked="true"/.test(html), '«Solo hoy» tiene que venir marcado');
+  assert.ok(/<div class="te-seg" role="radiogroup"/.test(html), '«Solo hoy / Siempre» perdió su grupo para el lector de pantalla');
+  assert.ok(css.includes('#m-terminar [hidden]{display:none}'), '🔴 sin esta regla «Seguir entrenando» (.btn) se ve aunque esté escondido');
+  assert.ok(css.includes('.te-op{min-height:48px'), '«Solo hoy» y «Siempre» miden 48 de alto');
 });
 
 // ══════════════════════════════════════════════════════

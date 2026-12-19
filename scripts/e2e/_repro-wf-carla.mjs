@@ -252,19 +252,23 @@ try {
   //    y llamar a la función por dentro lo daría por bueno sin probar que alguien la llame.
   const _btnFin = `document.querySelector('#gm-session-actions button[onclick="gmFinishEarly()"]')`;
   const wfTexto = () => ev(`JSON.stringify({title:(document.getElementById('wf-title')||{}).textContent||'',stats:(document.getElementById('wf-stats')||{}).textContent||'',series:(document.querySelector('#wf-stats .wf-cifra-series b')||{}).textContent||''})`).then(JSON.parse);
-  // El `confirm()` de finishSessionEarly bloquearía el hilo en headless: se estuba para poder
-  // probar los DOS lados de la decisión (aceptar y cancelar), que es lo que interesa.
-  const confirmDice = v => ev(`(()=>{if(!window._realConfirm)window._realConfirm=window.confirm;window.confirm=()=>${v?'true':'false'};})()`);
+  // v819 · Con series pendientes «Finalizar» abre la hoja de AVI «¿Terminas por hoy?» (antes un `confirm()`
+  // que aquí se estubaba). Se prueban los DOS lados tocando sus botones: «Guardar y terminar» y «Seguir entrenando».
+  const hojaOn = () => ev(`(()=>{const m=document.getElementById('m-terminar');return !!(m&&m.classList.contains('on'));})()`);
 
   log('\n=== W10: TERMINAR TEMPRANO (1 de 3 series) abre la celebración ===');
   await setR('WF Temprano', `({byTrack})=>{const r=byTrack('reps');r.sets=3;return [r];}`);
-  await sleep(500); await resetWf(); await confirmDice(true);
+  await sleep(500); await resetWf();
   await ev(`${MARCA}(0,0)`);
   await sleep(400);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   const hayBoton = await ev(`!!${_btnFin}`);
   check('W10a el botón «Finalizar entrenamiento» existe en el guiado', hayBoton === true, String(hayBoton));
   await ev(`(()=>{const b=${_btnFin};if(b)b.click();})()`);
+  await sleep(600);
+  const hoja10 = await hojaOn();
+  check('W10a2 con series pendientes sale la hoja «¿Terminas por hoy?»', hoja10 === true, String(hoja10));
+  await ev(`document.getElementById('te-ok').click()`);
   await sleep(1400);
   s = await wf();
   const t10 = await wfTexto();
@@ -297,12 +301,14 @@ try {
 
   log('\n=== W12: CANCELAR el aviso NO celebra ni guarda nada ===');
   await setR('WF Cancela', `({byTrack})=>{const r=byTrack('reps');r.sets=3;return [r];}`);
-  await sleep(500); await resetWf(); await confirmDice(false);
+  await sleep(500); await resetWf();
   await ev(`${MARCA}(0,0)`);
   await sleep(400);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   await ev(`(()=>{const b=${_btnFin};if(b)b.click();})()`);
-  await sleep(1200);
+  await sleep(600);
+  await ev(`document.getElementById('te-no').click()`);
+  await sleep(800);
   s = await wf();
   const noCerrada = await ev(`(()=>{const h=(DB.history[CUR.clientId]||[]).find(x=>x.routineId==='rTest');return !!(h&&h.finishedAt);})()`);
   check('W12 cancelar no abre la celebración ni cierra la sesión', s.on === false && noCerrada === false, JSON.stringify({ on: s.on, finishedAt: noCerrada }));
@@ -310,12 +316,11 @@ try {
 
   log('\n=== W13: sin NINGUNA serie marcada no hay nada que celebrar ===');
   await setR('WF Vacio', `({byTrack})=>{const r=byTrack('reps');r.sets=3;return [r];}`);
-  await sleep(500); await resetWf(); await confirmDice(true);
+  await sleep(500); await resetWf();
   await ev(`(()=>{const b=${_btnFin};if(b)b.click();})()`);
   await sleep(1000);
   s = await wf();
   check('W13 con 0 series no se abre la celebración', s.on === false, JSON.stringify(s));
-  await ev(`(()=>{if(window._realConfirm)window.confirm=window._realConfirm;})()`);
   await resetWf();
 
 } catch (e) { results.push('FATAL ' + e.message); }

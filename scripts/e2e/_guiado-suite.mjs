@@ -180,7 +180,8 @@ try {
   await sleep(400);
   s = JSON.parse(await ev(`JSON.stringify({d00:isDone('rTest',0,0),d01:isDone('rTest',0,1),d10:isDone('rTest',1,0),step:GM.currentStep,embedded:_gmIsEmbedded(),visible:!document.getElementById('guided-mode').classList.contains('hidden')})`));
   check('S5 P2 reiniciar: todo desmarcado, paso 0, guiado sigue embebido', !s.d00 && !s.d01 && !s.d10 && s.step === 0 && s.embedded && s.visible, JSON.stringify(s));
-  await ev(`(()=>{setDone('rTest',0,0,true);gmRender();gmFinishEarly();})()`);
+  // v819 · con series pendientes «Finalizar» abre la hoja «¿Terminas por hoy?»: se toca «Guardar y terminar».
+  await ev(`(()=>{setDone('rTest',0,0,true);gmRender();gmFinishEarly();const m=document.getElementById('m-terminar');if(m&&m.classList.contains('on'))document.getElementById('te-ok').click();})()`);
   await sleep(500);
   s = JSON.parse(await ev(`JSON.stringify((()=>{const h=(DB.history[CUR.clientId]||[]).find(x=>x.routineId==='rTest');return {embedded:_gmIsEmbedded(),visible:!document.getElementById('guided-mode').classList.contains('hidden'),hist:!!h,doneSets:h&&h.doneSets,timers:!!(GM.restTimer||GM.hiit||GM.holding)};})())`));
   check('S5 P2 finalizar: guarda historial parcial (1 serie); el embebido NO se oculta (es el tab) y sin timers', s.hist && s.doneSets === 1 && s.embedded && s.visible && !s.timers, JSON.stringify(s));

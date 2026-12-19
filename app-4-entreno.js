@@ -3055,19 +3055,82 @@ function _applySubstitute(newEx){
 }
 // Al finalizar: si la estructura (orden o ejercicios) cambió vs el plan guardado, ofrece
 // conservarlo para la próxima. Si dice que no, el cambio fue solo por hoy.
-function offerKeepReorder(){
+// v819 · Antes esto era un `confirm()` del navegador. Ahora `cambioDeHoy` mide QUÉ cambió (avi-core
+// `cambioRutinaHoy`), `offerKeepReorder(despues)` lo pregunta en la hoja de AVI y `guardarCambioDeHoy`
+// aplica la respuesta. `despues` corre cuando ya respondió (la subida de nivel espera, no tapa la hoja).
+function cambioDeHoy(){
+  if(!CUR.todayDirty||!CUR.todayWorking) return null;
+  const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c) return null;
+  const stored=(c.routines||[]).find(r=>r.id===CUR.todayWorking.id); if(!stored) return null;
+  return cambioRutinaHoy(CUR.todayWorking.exercises,stored.exercises);
+}
+function offerKeepReorder(despues){
+  const fin=()=>{ if(typeof despues==='function') despues(); };
+  const cambio=cambioDeHoy();
+  if(cambio&&document.getElementById('m-terminar')){
+    // Ya terminó: la hoja lleva solo la parte del cambio («¿Y la próxima vez?»).
+    terminarPreguntar(terminarHojaModelo({done:1,total:1,cambio}),siempre=>{ guardarCambioDeHoy(siempre); fin(); });
+    return;
+  }
+  guardarCambioDeHoy(false); fin();
+}
+function guardarCambioDeHoy(siempre){
   if(!CUR.todayDirty||!CUR.todayWorking){CUR.todayDirty=false;return;}
   const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c){CUR.todayDirty=false;return;}
   const stored=(c.routines||[]).find(r=>r.id===CUR.todayWorking.id);
   if(!stored){CUR.todayDirty=false;CUR.todayWorking=null;return;}
   const a=CUR.todayWorking.exercises.map(e=>e.id).join(',');
   const b=(stored.exercises||[]).map(e=>e.id).join(',');
-  if(a!==b&&confirm('Cambiaste tu rutina hoy (orden o ejercicios). ¿Guardar estos cambios para la próxima vez?')){
+  if(a!==b&&siempre){
     stored.exercises=CUR.todayWorking.exercises.map(e=>({...e}));
     sv('ax_c',DB.clients); toast('✅ Guardado para la próxima');
   } else if(a!==b){ toast('Solo por hoy 👍'); }
   clearTodayWork(CUR.todayWorking&&CUR.todayWorking.id);   // v538: el reorden era de HOY
   CUR.todayDirty=false; CUR.todayWorking=null;
+}
+
+// v819 · La hoja `#m-terminar` («¿Terminas por hoy?»). `modelo` sale de `terminarHojaModelo` (avi-core) y
+// `alOk(siempre)` recibe la respuesta del cambio («Solo hoy» = false). Cerrarla SIN elegir (tocar fuera, el
+// botón atrás, Escape) es «Seguir entrenando» si preguntaba por terminar y «Solo hoy» si solo preguntaba por
+// el cambio: el plan nunca cambia sin que la persona toque «Siempre».
+let _terminar=null, _terminarObs=null;
+function _trozosEn(el,trozos){
+  if(!el) return;
+  el.textContent='';
+  (trozos||[]).forEach(p=>{
+    if(p&&p.b!=null){ const b=document.createElement('b'); b.textContent=String(p.b); el.appendChild(b); }
+    else if(p) el.appendChild(document.createTextNode(String(p.t||'')));
+  });
+}
+function terminarPreguntar(modelo,alOk){
+  const m=document.getElementById('m-terminar');
+  if(!m||!modelo||(modelo.tipo!=='terminar'&&modelo.tipo!=='cambio')) return;
+  const $=id=>document.getElementById(id);
+  _terminar={tipo:modelo.tipo,alOk,siempre:false};
+  $('te-t').textContent=modelo.titulo||'';
+  _trozosEn($('te-s'),modelo.texto); $('te-s').hidden=!(modelo.texto&&modelo.texto.length);
+  $('te-cambio').hidden=!modelo.cambio;
+  _trozosEn($('te-cambio-tx'),cambioRutinaTexto(modelo.cambio,modelo.pregunta));
+  terminarElegir(false);
+  $('te-ok').textContent=modelo.ok||'Listo';
+  $('te-no').textContent=modelo.no||''; $('te-no').hidden=!modelo.no;
+  if(!_terminarObs&&typeof MutationObserver==='function'){
+    _terminarObs=new MutationObserver(()=>{ if(!m.classList.contains('on')&&_terminar) _terminarSinElegir(); });
+    _terminarObs.observe(m,{attributes:true,attributeFilter:['class']});
+  }
+  om('m-terminar');
+}
+function terminarElegir(siempre){
+  if(_terminar) _terminar.siempre=!!siempre;
+  const s=document.getElementById('te-solo'), p=document.getElementById('te-siempre');
+  if(s) s.setAttribute('aria-checked',String(!siempre));
+  if(p) p.setAttribute('aria-checked',String(!!siempre));
+}
+function terminarOk(){ const t=_terminar; _terminar=null; cm('m-terminar'); if(t&&typeof t.alOk==='function') t.alOk(!!t.siempre); }
+function terminarNo(){ _terminarSinElegir(); cm('m-terminar'); }
+function _terminarSinElegir(){
+  const t=_terminar; _terminar=null;
+  if(t&&t.tipo==='cambio'&&typeof t.alOk==='function') t.alOk(false);   // solo el cambio → «Solo hoy»
 }
 
 // (renderClientExList y updateBlockHeader — la LISTA CLÁSICA de "Hoy" completa —
@@ -3245,10 +3308,10 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
 // eran el camino del 100% (`updateClientProgress` y `checkAndShowCongrats`). Medido el 6-sep:
 // 4 de 213 cierres usaron este botón, con el 24,5% de las sesiones sin cerrar nunca.
 // El llamador celebra con lo que se devuelve; `null` = no guardó (0 series o canceló el confirm).
-function finishSessionEarly(){
-  const routine=CUR.activeRoutine;if(!routine)return null;
+// v819 · Cuenta las series de la sesión: la usan `finishSessionEarly` y la hoja «¿Terminas por hoy?».
+function sesionConteo(routine){
   let total=0,done=0,totalVol=0;
-  (routine.exercises||[]).forEach((ex,ei)=>{
+  ((routine&&routine.exercises)||[]).forEach((ex,ei)=>{
     const sets=parseInt(ex.sets)||3;total+=sets;
     for(let si=0;si<sets;si++){
       if(isDone(routine.id,ei,si)){
@@ -3257,8 +3320,14 @@ function finishSessionEarly(){
       }
     }
   });
+  return {done,total,totalVol};
+}
+function finishSessionEarly(){
+  const routine=CUR.activeRoutine;if(!routine)return null;
+  const {done,total,totalVol}=sesionConteo(routine);
   if(done===0){toast('Marca al menos una serie para guardar tu entreno 💪');return null;}
-  if(done<total && !confirm(`Llevas ${done} de ${total} series. ¿Guardar tu entrenamiento de hoy con lo que llevas?`))return null;
+  // v819 · Ya no pregunta con `confirm()`: si faltan series, `gmFinishEarly` mostró antes la hoja
+  // «¿Terminas por hoy?», y el cambio de hoy lo aplica quien llama (o se pregunta al cerrar la celebración).
   saveSessionToHistory(routine,totalVol,done,true,true); // "Finalizar temprano" → marca finishedAt (sesión cerrada, no parcial)
   // Mismo blindaje que updateClientProgress (caso Carla 2026-07-07): ahora que de esto cuelga
   // la celebración, un throw aquí NO puede dejar a la persona sin su pantalla de cierre.
@@ -3267,7 +3336,6 @@ function finishSessionEarly(){
   catch(e){ warn('AVI: checkAndUpdatePRs falló:',e&&e.message); try{ _logAppError('error','fse-prs: '+(e&&e.message),e&&e.stack&&String(e.stack).split('\n')[1]); }catch(_e){} }
   try{ renderPRsInProfile(CUR.clientId); renderClientExProgress(CUR.clientId); }
   catch(e){ warn('AVI: refresh de PRs/progreso falló:',e&&e.message); try{ _logAppError('error','fse-refresh: '+(e&&e.message),e&&e.stack&&String(e.stack).split('\n')[1]); }catch(_e){} }
-  offerKeepReorder();
   return {done,total,totalVol,newPRs,partial:done<total};
 }
 
@@ -3948,8 +4016,9 @@ function wfShare(){
 function closeWorkoutFinish(){
   document.getElementById('workout-finish').classList.remove('on');
   document.body.style.overflow='';
-  offerKeepReorder(); // ¿guardar el reorden/cambio de hoy para la próxima?
-  if(_pendingLevelUp){const L=_pendingLevelUp;_pendingLevelUp=null;setTimeout(()=>showLevelUp(L),250);}
+  // ¿Guardar el cambio de hoy para la próxima? v819: con la hoja de AVI, y la subida de nivel sale DESPUÉS de
+  // la respuesta (con el `confirm()` todo se congelaba; con la hoja, la subida de nivel la taparía).
+  offerKeepReorder(()=>{ if(_pendingLevelUp){const L=_pendingLevelUp;_pendingLevelUp=null;setTimeout(()=>showLevelUp(L),250);} });
 }
 function wfConfetti(){
   const colors=['#10E0A0','#52B788','#D3F4E8','#13B583','#F2C94C','#ffffff'];

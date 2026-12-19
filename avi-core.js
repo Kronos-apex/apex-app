@@ -15484,6 +15484,72 @@ function mudanzaQueuePending(entries) {
   return false;
 }
 
+// ── v819 · «¿Terminas por hoy?»: la hoja de AVI que reemplaza los dos confirm() del cierre ──
+// Auditoría de experiencia (tanda 1, aprobada por el dueño el 19-dic). Antes, «Finalizar entrenamiento» con
+// series pendientes abría una ventana del navegador y, si había cambiado un ejercicio, otra más. Ahora es UNA
+// hoja: la parte de terminar solo si faltan series y la del cambio solo si lo hubo («Solo hoy» viene marcado).
+//
+// cambioRutinaHoy(hoy, guardada) — qué cambió HOY frente a la rutina guardada, mirando los ids en orden.
+//   null                                → nada (mismo orden y mismos ejercicios)
+//   {tipo:'orden'}                      → los mismos ejercicios en otro orden
+//   {tipo:'cambio', viejo, nuevo}       → UN ejercicio cambiado por otro en su mismo lugar (lo que hace «Cambiar ejercicio»)
+//   {tipo:'varios', n, orden}           → lo demás: n ejercicios distintos y si además cambió el orden
+function cambioRutinaHoy(hoy, guardada) {
+  const H = (Array.isArray(hoy) ? hoy : []).filter(Boolean);
+  const G = (Array.isArray(guardada) ? guardada : []).filter(Boolean);
+  const idsH = H.map(e => String(e.id)), idsG = G.map(e => String(e.id));
+  if (idsH.length === idsG.length && idsH.every((x, i) => x === idsG[i])) return null;
+  const setH = new Set(idsH), setG = new Set(idsG);
+  const nuevos = idsH.filter(x => !setG.has(x)).length, quitados = idsG.filter(x => !setH.has(x)).length;
+  if (!nuevos && !quitados && idsH.length === idsG.length) return { tipo: 'orden' };
+  if (idsH.length === idsG.length) {
+    const dif = [];
+    idsH.forEach((x, i) => { if (x !== idsG[i]) dif.push(i); });
+    if (dif.length === 1) {
+      const i = dif[0];
+      return { tipo: 'cambio', viejo: String(G[i].name || '').trim(), nuevo: String(H[i].name || '').trim() };
+    }
+  }
+  const comunesH = idsH.filter(x => setG.has(x)), comunesG = idsG.filter(x => setH.has(x));
+  const orden = comunesH.length !== comunesG.length || comunesH.some((x, i) => x !== comunesG[i]);
+  return { tipo: 'varios', n: Math.max(nuevos, quitados, 1), orden };
+}
+
+// cambioRutinaTexto(c, conPregunta) — el texto de la caja del cambio, en TROZOS para pintarlos con
+// textContent (los nombres van en negrita sin pasar por innerHTML): [{t:'texto'}, {b:'en negrita'}].
+function cambioRutinaTexto(c, conPregunta) {
+  if (!c || !c.tipo) return [];
+  const fin = conPregunta ? '. ¿Y la próxima vez?' : '.';
+  if (c.tipo === 'orden') return [{ t: 'Hoy cambiaste el orden de los ejercicios' + fin }];
+  if (c.tipo === 'cambio' && c.viejo && c.nuevo) {
+    return [{ t: 'Hoy cambiaste ' }, { b: c.viejo }, { t: ' por ' }, { b: c.nuevo }, { t: fin }];
+  }
+  const n = Math.max(1, parseInt(c.n, 10) || 1);
+  const cuantos = n === 1 ? 'un ejercicio' : n + ' ejercicios';
+  return [{ t: 'Hoy cambiaste ' + cuantos + (c.orden ? ' y el orden' : '') + fin }];
+}
+
+// terminarHojaModelo({done, total, cambio}) — qué pregunta la hoja al tocar «Finalizar» o «Continuar».
+//   {tipo:'nada'}       → 0 series: no hay nada que guardar (quien llama avisa, sin hoja)
+//   {tipo:'terminar'}   → faltan series: «¿Terminas por hoy?» + la caja del cambio si lo hubo
+//   {tipo:'cambio'}     → completó todo y cambió algo: solo la parte del cambio
+//   {tipo:'directo'}    → completó todo sin cambios: no se pregunta nada
+function terminarHojaModelo(o) {
+  const done = Math.max(0, parseInt(o && o.done, 10) || 0);
+  const total = Math.max(0, parseInt(o && o.total, 10) || 0);
+  const cambio = (o && o.cambio && o.cambio.tipo) ? o.cambio : null;
+  if (done === 0) return { tipo: 'nada' };
+  if (done < total) {
+    return {
+      tipo: 'terminar', titulo: '¿Terminas por hoy?',
+      texto: [{ t: 'Llevas ' }, { b: String(done) }, { t: ' de ' }, { b: String(total) }, { t: ' series. Lo que hiciste queda guardado.' }],
+      cambio, pregunta: !!cambio, ok: 'Guardar y terminar', no: 'Seguir entrenando',
+    };
+  }
+  if (cambio) return { tipo: 'cambio', titulo: '¿Y la próxima vez?', texto: [], cambio, pregunta: false, ok: 'Listo', no: null };
+  return { tipo: 'directo' };
+}
+
 // ── Exportación dual: navegador (global) + Node (module.exports) ──
 // ── EL CANAL POR EL QUE LLEGÓ (v699, 3-oct-2026) ─────────────────────────────────────────────────────
 // Pedido del PO: medir qué canal (Instagram, TikTok, el estado de WhatsApp, una recomendación…) trae a
@@ -16862,6 +16928,9 @@ if (typeof module !== 'undefined' && module.exports) {
     kgSugeridoGris,
     kgAGuardar,
     repsFaltan,
+    cambioRutinaHoy,
+    cambioRutinaTexto,
+    terminarHojaModelo,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,

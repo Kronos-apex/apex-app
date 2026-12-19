@@ -83,7 +83,7 @@ addEventListener('appinstalled',function(){window.__aviBIP=null;try{window._aviO
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="styles.css?v=818">
+<link rel="stylesheet" href="styles.css?v=819">
 
 <!-- Supabase Auth (Fase 2 — login real + RLS por usuario). Cargado con `defer`:
      el cliente se inicializa LAZY (solo al usar login/registro), así el boot
@@ -1557,19 +1557,19 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
   </div>
 </div>
 
-<script src="avi-core.js?v=818"></script>
-<script src="muscle-map.js?v=818"></script>
-<script src="exercise-muscles.js?v=818"></script>
+<script src="avi-core.js?v=819"></script>
+<script src="muscle-map.js?v=819"></script>
+<script src="exercise-muscles.js?v=819"></script>
 <!-- App por dominio. ORDEN IMPORTA (carga = ejecución): toda función global queda disponible
      para las demás en runtime; el orden solo importa para el código que se ejecuta al cargar,
      que vive ordenado de fuente. Ver memoria de arquitectura. -->
-<script src="app-1-infra.js?v=818"></script>
-<script src="app-2-login.js?v=818"></script>
-<script src="app-3-coach.js?v=818"></script>
-<script src="app-4-entreno.js?v=818"></script>
-<script src="app-5-salud.js?v=818"></script>
-<script src="app-6-extra.js?v=818"></script>
-<script src="app-7-community.js?v=818"></script>
+<script src="app-1-infra.js?v=819"></script>
+<script src="app-2-login.js?v=819"></script>
+<script src="app-3-coach.js?v=819"></script>
+<script src="app-4-entreno.js?v=819"></script>
+<script src="app-5-salud.js?v=819"></script>
+<script src="app-6-extra.js?v=819"></script>
+<script src="app-7-community.js?v=819"></script>
 
 <!-- Tour guiado de novedades (v304): una slide por feature, pasos numerados, deep-links -->
 <div id="news-tour" class="news-tour hidden" role="dialog" aria-modal="true" aria-label="Novedades de la app">
@@ -1891,6 +1891,25 @@ window.__aviSplashAt = (window.performance && performance.now) ? performance.now
     <div class="co-btns">
       <button type="button" class="btn bp bfull" id="co-seguir" onclick="gmCortarSeguir()">Seguir</button>
       <button type="button" class="btn bo bfull" onclick="gmCortarIgual()">Cambiar igual</button>
+    </div>
+  </div>
+</div>
+<!-- v819 · «¿Terminas por hoy?»: la hoja de AVI que reemplaza los dos confirm() del cierre (terminarPreguntar, app-4). -->
+<div class="mdbg mdbg-sheet" id="m-terminar">
+  <div class="md md-sheet" role="dialog" aria-modal="true" aria-labelledby="te-t">
+    <div class="md-sheet-grip" aria-hidden="true"></div>
+    <div class="oc-t" id="te-t"></div>
+    <div class="oc-s" id="te-s"></div>
+    <div class="te-cambio" id="te-cambio" hidden>
+      <div class="te-cambio-tx" id="te-cambio-tx"></div>
+      <div class="te-seg" role="radiogroup" aria-labelledby="te-cambio-tx">
+        <button type="button" class="te-op" id="te-solo" role="radio" aria-checked="true" onclick="terminarElegir(false)">Solo hoy</button>
+        <button type="button" class="te-op" id="te-siempre" role="radio" aria-checked="false" onclick="terminarElegir(true)">Siempre</button>
+      </div>
+    </div>
+    <div class="co-btns">
+      <button type="button" class="btn bp bfull" id="te-ok" onclick="terminarOk()">Guardar y terminar</button>
+      <button type="button" class="btn bg bfull" id="te-no" onclick="terminarNo()">Seguir entrenando</button>
     </div>
   </div>
 </div>

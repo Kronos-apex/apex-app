@@ -1053,8 +1053,18 @@ function gmAnimoLineaHTML(adapt,mood){
 // ── Finalizar/Reiniciar desde el guiado (plan unificación P2) ──
 // Reusan las funciones de la clásica (mismo guardado de historial/PRs y mismo reset de
 // claves); aquí solo se re-sincroniza el estado GM y sus overlays/timers.
-function gmFinishEarly(){
-  const stats=finishSessionEarly(); if(!stats) return; // no guardó (0 series o canceló el confirm)
+// v819 · Con series pendientes, primero la hoja «¿Terminas por hoy?» (antes, un `confirm()` del navegador y,
+// si cambió un ejercicio, otro más). La hoja vuelve a llamar con la respuesta: `decision.siempre` dice si el
+// cambio de hoy se queda en el plan. Sin series pendientes no se pregunta: el cambio, si lo hubo, se pregunta
+// al cerrar la celebración (`closeWorkoutFinish`).
+function gmFinishEarly(decision){
+  if(!decision){
+    const r=CUR.activeRoutine, n=r?sesionConteo(r):null;
+    const hoja=n?terminarHojaModelo({done:n.done,total:n.total,cambio:cambioDeHoy()}):null;
+    if(hoja&&hoja.tipo==='terminar'){ terminarPreguntar(hoja,siempre=>gmFinishEarly({siempre})); return; }
+  }
+  const stats=finishSessionEarly(); if(!stats) return; // no guardó (0 series)
+  if(decision) guardarCambioDeHoy(!!decision.siempre); // lo que eligió en la hoja: «Solo hoy» o «Siempre»
   // La rutina se captura ANTES de cerrar: `closeGuidedMode` limpia el estado del guiado.
   const routine=CUR.activeRoutine;
   // 🔴 El ORDEN importa: `closeGuidedMode` devuelve `document.body.style.overflow` a '' en el
@@ -1069,7 +1079,7 @@ function gmFinishEarly(){
   // El toast solo si la celebración NO salió (guard del día ya consumido, o la pantalla no está
   // en el DOM): sin él la persona se quedaría sin ninguna señal de que su entreno se guardó.
   const wf=document.getElementById('workout-finish');
-  if(!wf||!wf.classList.contains('on')) toast('✅ Entrenamiento guardado');
+  if(!wf||!wf.classList.contains('on')){ toast('✅ Entrenamiento guardado'); offerKeepReorder(); }
 }
 function gmResetSession(){
   if(!resetSession()) return; // canceló el confirm (o no hay rutina)
