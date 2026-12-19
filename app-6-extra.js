@@ -749,12 +749,16 @@ function _gmFilaPlegada(ei,ex,steps,modo){
   return b;
 }
 // v788 · lo que se puede hacer con el ejercicio, con PALABRAS: «Técnica» (guía y video), «Me duele» (el reporte
-// de dolor) y «Más» (la hoja: cambiarlo por otro, hacerlo antes o después; `ejMasOpciones`, avi-core).
+// de dolor) y «Más» (la hoja: hacerlo antes o después; `ejMasOpciones`, avi-core).
+// v822 · «Cambiar» a la vista (tanda 2): era lo más usado y vivía dentro de «Más» (3 toques → 2). Cuatro botones
+// iguales; con un solo ejercicio no hay a dónde moverlo y «Más» no sale (`--n` = cuántos hay).
 function gmAccionesHTML(ei,ex){
-  return `<div class="gm-ex-acc">`
-    +`<button type="button" class="gm-acc-btn" onclick="openExDetail('${ex.id}')">${_gmIco('help',16,'❓')}<span>Técnica</span></button>`
-    +`<button type="button" class="gm-acc-btn" onclick="gmReportPain(${ei})">${_gmIco('alert',16,'⚠️')}<span>Me duele</span></button>`
-    +`<button type="button" class="gm-acc-btn" aria-haspopup="dialog" onclick="gmEjMas(${ei})">${_gmIco('more',16,'⋯')}<span>Más</span></button>`
+  const _mas=ejMasOpciones(ei,GM.exercises.length).length>0;
+  return `<div class="gm-ex-acc" style="--n:${_mas?4:3}">`
+    +`<button type="button" class="gm-acc-btn" onclick="openExDetail('${ex.id}')">${_gmIco('help',18,'❓')}<span>Técnica</span></button>`
+    +`<button type="button" class="gm-acc-btn" aria-haspopup="dialog" onclick="todaySubstitute(${ei})">${_gmIco('repeat',18,'🔄')}<span>Cambiar</span></button>`
+    +`<button type="button" class="gm-acc-btn" onclick="gmReportPain(${ei})">${_gmIco('alert',18,'⚠️')}<span>Me duele</span></button>`
+    +(_mas?`<button type="button" class="gm-acc-btn" aria-haspopup="dialog" onclick="gmEjMas(${ei})">${_gmIco('more',18,'⋯')}<span>Más</span></button>`:'')
     +`</div>`;
 }
 function gmEjMas(ei){
@@ -767,7 +771,6 @@ function gmEjMas(ei){
 }
 function gmEjMasElegir(ei,accion){
   cm('m-ejmas');
-  if(accion==='cambiar') return todaySubstitute(ei);
   if(accion==='antes') return gmMoveEx(ei,-1);
   if(accion==='despues') return gmMoveEx(ei,1);
 }
@@ -3776,7 +3779,7 @@ const AVI_NEWS=[
   // ejercicio abierto, botones con nombre, el ánimo al tocar «Empezar», la plancha que se cuenta sola y el volumen en
   // el cierre. Sin público marcado: el guiado es de TODOS, también del tier libre.
   {v:793, icon:'dumbbell', t:'Tu entreno, más limpio', d:'Ahora ves abierto solo el ejercicio en el que vas, y cada botón dice lo que hace. La plancha se cuenta sola y, al terminar, vuelves a ver el volumen que levantaste.',
-   steps:['En «Hoy», toca «Empezar mi entreno» y cuéntanos cómo te sientes, o sáltalo','Toca otro ejercicio de la lista si quieres verlo; el que terminas se cierra solo','Debajo del ejercicio: «Técnica» para ver cómo se hace, «Me duele» si algo te molesta y «Más» para cambiarlo o moverlo']},
+   steps:['En «Hoy», toca «Empezar mi entreno» y cuéntanos cómo te sientes, o sáltalo','Toca otro ejercicio de la lista si quieres verlo; el que terminas se cierra solo','Debajo del ejercicio: «Técnica» para ver cómo se hace, «Cambiar» si la máquina está ocupada, «Me duele» si algo te molesta y «Más» para moverlo']},
   // v721 — Aprobado por el PO: el calentamiento por receta (Coach Pro, Valery y Laura). Se VE distinto —un
   // bloque nuevo de cardio suave y piezas nuevas—, así que se explica. Sin público marcado: todo el que
   // entrena tiene calentamiento, también el tier libre.

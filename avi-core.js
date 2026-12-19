@@ -3521,7 +3521,8 @@ function guiadoLineaTexto(ex, modo, hechas, total) {
 // de UX, 11-dic). «Hacerlo antes» no va en el primero ni «Hacerlo después» en el último (eran flechas apagadas).
 function ejMasOpciones(ei, n) {
   const i = parseInt(ei, 10), t = parseInt(n, 10) || 0;
-  const ops = [{ accion: 'cambiar', ico: 'repeat', tt: 'Cambiar por otro ejercicio', ts: 'Si la máquina está ocupada o no la hay' }];
+  // v822 · «Cambiar» salió de aquí: va a la vista, al lado de «Técnica» (tanda 2). «Más» queda para el orden.
+  const ops = [];
   if (i > 0) ops.push({ accion: 'antes', ico: 'arrowup', tt: 'Hacerlo antes', ts: '' });
   if (i >= 0 && i < t - 1) ops.push({ accion: 'despues', ico: 'arrowdown', tt: 'Hacerlo después', ts: '' });
   return ops;
@@ -15572,6 +15573,70 @@ function exTipoTexto(tipo) {
   return Object.prototype.hasOwnProperty.call(EX_TIPO_TEXTO, s) ? EX_TIPO_TEXTO[s] : s;
 }
 
+// ── v822 · «Cambiar» a la vista y «¿Solo hoy o siempre?» en el MOMENTO del cambio ──
+// Auditoría de experiencia (tanda 2, opción A, 19-dic). Cambiar un ejercicio es lo más usado después de anotar
+// series (14 de 19 personas, 83 veces al mes) y estaba dentro de «Más»; si era solo por hoy o para siempre se
+// preguntaba al TERMINAR. Ahora el selector trae «Solo hoy | Siempre» arriba («Solo hoy» marcado) y el toque en
+// el ejercicio ya aplica la respuesta.
+// Cada cambio decidido «Solo hoy» queda anotado en la copia de trabajo del día como {v, vn, n}: v/vn = el
+// ejercicio del PLAN (id y nombre) y n = el que lo reemplaza hoy. Con eso el cierre ya no vuelve a preguntar por
+// él, y un «Siempre» al terminar (por un reorden) nunca escribe en el plan un cambio que fue solo de hoy.
+function cambioDecididoAnotar(lista, viejo, nuevo) {
+  const L = (Array.isArray(lista) ? lista : []).filter(x => x && x.v != null && x.n != null)
+    .map(x => ({ v: String(x.v), vn: String(x.vn || ''), n: String(x.n) }));
+  const vid = viejo && viejo.id != null ? String(viejo.id) : '';
+  const nid = nuevo && nuevo.id != null ? String(nuevo.id) : '';
+  if (!vid || !nid || vid === nid) return L;
+  // El que se cambia ya era un cambio de hoy: el origen sigue siendo el del plan.
+  const i = L.findIndex(x => x.n === vid);
+  if (i >= 0) {
+    if (L[i].v === nid) { L.splice(i, 1); return L; }   // volvió al del plan: ya no hay cambio
+    L[i] = { v: L[i].v, vn: L[i].vn, n: nid };
+    return L;
+  }
+  L.push({ v: vid, vn: String((viejo && viejo.name) || '').slice(0, 80), n: nid });
+  return L;
+}
+
+// planConCambiosDeHoy(hoy, guardada, lista) — la rutina de HOY sin los cambios ya decididos «Solo hoy»: cada
+// ejercicio que reemplaza a otro solo por hoy vuelve a ser el del plan (con sus series, reps y descanso). Es lo
+// que se compara al terminar y lo que se guarda si la persona elige «Siempre» para un reorden. Cada anotación
+// se usa UNA vez (el mismo ejercicio puede estar dos veces en la rutina).
+function planConCambiosDeHoy(hoy, guardada, lista) {
+  const H = (Array.isArray(hoy) ? hoy : []).filter(Boolean);
+  const G = (Array.isArray(guardada) ? guardada : []).filter(Boolean);
+  const pend = (Array.isArray(lista) ? lista : []).filter(x => x && x.v != null && x.n != null);
+  const usadas = new Set();
+  return H.map(e => {
+    const k = pend.findIndex((x, j) => !usadas.has(j) && String(x.n) === String(e.id));
+    if (k < 0) return e;
+    usadas.add(k);
+    const d = pend[k];
+    const o = G.find(g => String(g.id) === String(d.v));
+    return o ? Object.assign({}, o) : Object.assign({}, e, { id: d.v, name: d.vn || e.name });
+  });
+}
+
+// planConCambioSiempre(guardada, viejoId, nuevoEx, lista, ei) — «Siempre» en el momento: el plan con ESE cambio
+// y nada más (ni el orden de hoy ni otros cambios de hoy). Si el que se cambia ya era un cambio «Solo hoy», se
+// reemplaza el del plan que había detrás. Conserva series, reps y descanso del plan; la pareja de biserie no se
+// hereda (igual que en el cambio de hoy). Devuelve el arreglo nuevo, o null si ese ejercicio no está en el plan.
+function planConCambioSiempre(guardada, viejoId, nuevoEx, lista, ei) {
+  const G = Array.isArray(guardada) ? guardada : [];
+  if (!nuevoEx || nuevoEx.id == null || viejoId == null) return null;
+  const d = (Array.isArray(lista) ? lista : []).find(x => x && String(x.n) === String(viejoId));
+  const origen = d ? String(d.v) : String(viejoId);
+  if (origen === String(nuevoEx.id)) return null;
+  const i = (ei != null && G[ei] && String(G[ei].id) === origen) ? ei : G.findIndex(g => g && String(g.id) === origen);
+  if (i < 0) return null;
+  const viejo = G[i];
+  const nuevo = Object.assign({}, nuevoEx, { sets: viejo.sets, reps: viejo.reps, restSec: viejo.restSec });
+  delete nuevo.ssNext;
+  const out = G.map(e => (e ? Object.assign({}, e) : e));
+  out[i] = nuevo;
+  return out;
+}
+
 // ── Exportación dual: navegador (global) + Node (module.exports) ──
 // ── EL CANAL POR EL QUE LLEGÓ (v699, 3-oct-2026) ─────────────────────────────────────────────────────
 // Pedido del PO: medir qué canal (Instagram, TikTok, el estado de WhatsApp, una recomendación…) trae a
@@ -16957,6 +17022,9 @@ if (typeof module !== 'undefined' && module.exports) {
     saludoToca,
     EX_TIPO_TEXTO,
     exTipoTexto,
+    cambioDecididoAnotar,
+    planConCambiosDeHoy,
+    planConCambioSiempre,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,

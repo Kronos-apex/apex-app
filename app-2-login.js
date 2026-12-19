@@ -917,6 +917,7 @@ function pkSearchAll(){
 
 function renderPickerForTarget(){
   const list=document.getElementById('pk-list');
+  const _pkModo=document.getElementById('pk-modo'); if(_pkModo) _pkModo.hidden=(pickerTarget!=='substitute');   // v822
   const env=CUR.pkEnv||'all';
   // 🔴 EN UNA SUSTITUCIÓN SE FILTRA POR LA ZONA QUE DUELE, NO SOLO POR MÚSCULO.
   // Este selector se abre solo tras un reporte de dolor de nivel 🔴 (`painSubmit` → `todaySubstitute`)
@@ -978,7 +979,8 @@ function renderPickerForTarget(){
   }
   // Sustituir (usuario en "Hoy"): elegir el reemplazo → _applySubstitute.
   if(pickerTarget==='substitute'){
-    if(titleEl)titleEl.textContent='🔄 Cambiar ejercicio';
+    // v822 · el título nombra el ejercicio que se cambia (debajo va «Solo hoy | Siempre»).
+    if(titleEl)titleEl.textContent=(CUR.subFrom&&CUR.subFrom.name)?'Cambiar '+CUR.subFrom.name:'Cambiar ejercicio';
     list.innerHTML='';
     // v808 · el ejercicio que se cambia NO se ofrece como reemplazo de sí mismo; y, sin búsqueda, la alternativa
     // que escogió el coach va PRIMERO (si pasa el filtro de entorno y la zona que duele). Con búsqueda, la lista de siempre.

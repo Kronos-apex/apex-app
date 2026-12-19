@@ -87,7 +87,9 @@ const MARCA = (ei, si) => ev(`(()=>{const i=document.querySelector('#gm-set-${ei
   const k=document.querySelector('#gm-set-${ei}-${si} .gm-sinput[data-field="kg"]');
   if(k&&!k.readOnly&&!k.value){k.value='20';k.dispatchEvent(new Event('input',{bubbles:true}));k.dispatchEvent(new Event('change',{bubbles:true}));}
   const b=document.getElementById('gm-chk-${ei}-${si}');if(b)b.click();if(GM.restTimer)gmSkipRest();return !!b;})()`);
-const CAMBIAR = `(()=>{CUR.subEi=1;_applySubstitute(DB.exercises.find(e=>e.id==='e60'));return (_todayWork()||{exercises:[]}).exercises.map(e=>e.id).join(',');})()`;
+// v822 · un cambio de EJERCICIO ya se responde en el momento («Solo hoy | Siempre» en el selector; lo prueba
+// _verify-cambiar-momento). Lo que sigue preguntándose al terminar es el ORDEN: el curl femoral pasa al final.
+const CAMBIAR = `(()=>{gmMoveEx(1,1);return (_todayWork()||{exercises:[]}).exercises.map(e=>e.id).join(',');})()`;
 const FINALIZAR = `(()=>{const b=document.querySelector('#gm-session-actions button[onclick="gmFinishEarly()"]');if(!b)return false;b.click();return true;})()`;
 const HOJA = `JSON.stringify((()=>{const m=document.getElementById('m-terminar');const v=id=>{const e=document.getElementById(id);return e?{tx:e.textContent.trim(),vis:!!(e.offsetParent||e.getClientRects().length)}:null;};
   return {existe:!!m,on:!!(m&&m.classList.contains('on')),t:v('te-t'),s:v('te-s'),caja:v('te-cambio'),cambio:v('te-cambio-tx'),ok:v('te-ok'),no:v('te-no'),
@@ -103,7 +105,7 @@ try {
   let m = await ev(MONTAR('claro'));
   check('T0 montaje: el guiado se pintó con la persona inventada', m?.ok && m?.gm, JSON.stringify(m));
   const cambio = await ev(CAMBIAR); await sleep(500);
-  check('T1a el cambio de hoy quedó (curl femoral → aducción)', cambio === 'e42,e60,e45', cambio);
+  check('T1a el cambio de hoy quedó (el curl femoral pasó al final)', cambio === 'e42,e45,e15', cambio);
   await MARCA(0, 0); await sleep(400);
   const d0 = dialogos.length;
   await ev(FINALIZAR); await sleep(700);
@@ -112,7 +114,7 @@ try {
   check('T1c ninguna ventana del navegador', dialogos.length === d0, dialogos.slice(d0).join(' | '));
   check('T1d título «¿Terminas por hoy?»', h.t?.tx === '¿Terminas por hoy?', h.t?.tx);
   check('T1e dice cuántas lleva: «Llevas 1 de 8 series. Lo que hiciste queda guardado.»', h.s?.tx === 'Llevas 1 de 8 series. Lo que hiciste queda guardado.', h.s?.tx);
-  check('T1f nombra el cambio con los dos ejercicios', h.caja?.vis && h.cambio?.tx === `Hoy cambiaste ${VIEJO} por ${NUEVO}. ¿Y la próxima vez?`, h.cambio?.tx);
+  check('T1f nombra el cambio', h.caja?.vis && h.cambio?.tx === 'Hoy cambiaste el orden de los ejercicios. ¿Y la próxima vez?', h.cambio?.tx);
   check('T1g «Solo hoy» viene marcado', h.solo === 'true' && h.siempre === 'false', h.solo + '/' + h.siempre);
   check('T1h botones «Guardar y terminar» y «Seguir entrenando»', h.ok?.tx === 'Guardar y terminar' && h.no?.tx === 'Seguir entrenando' && h.no?.vis, h.ok?.tx + ' / ' + h.no?.tx);
   await foto('t1-hoja-claro');
@@ -123,7 +125,7 @@ try {
   let s = JSON.parse(await ev(ESTADO)); h = JSON.parse(await ev(HOJA));
   check('T1j «Guardar y terminar» cierra la hoja y abre la celebración', !h.on && s.wf, JSON.stringify({ hoja: h.on, wf: s.wf }));
   check('T1k la sesión queda cerrada (finishedAt)', s.cerradas === 1, String(s.cerradas));
-  check('T1l «Siempre» cambió el plan guardado', s.plan === 'e42,e60,e45', s.plan);
+  check('T1l «Siempre» cambió el plan guardado', s.plan === 'e42,e45,e15', s.plan);
   check('T1m el cambio de hoy se limpió (no se hereda mañana)', !s.work && !s.dirty, JSON.stringify({ work: s.work, dirty: s.dirty }));
   await ev(`closeWorkoutFinish()`); await sleep(600);
   h = JSON.parse(await ev(HOJA));
@@ -153,7 +155,7 @@ try {
   // ── T4: al 100% con cambio; cerrar la hoja sin elegir = «Solo hoy»; el nivel sale DESPUÉS ──
   m = await ev(MONTAR('claro'));
   await ev(CAMBIAR); await sleep(500);
-  for (const [ei, n] of [[0, 3], [1, 3], [2, 2]]) for (let si = 0; si < n; si++) { await MARCA(ei, si); await sleep(300); }
+  for (const [ei, n] of [[0, 3], [1, 2], [2, 3]]) for (let si = 0; si < n; si++) { await MARCA(ei, si); await sleep(300); }
   await sleep(1200);
   s = JSON.parse(await ev(ESTADO));
   check('T4a al 100% sale la celebración sola', s.wf, JSON.stringify({ wf: s.wf }));
@@ -163,7 +165,7 @@ try {
   h = JSON.parse(await ev(HOJA));
   check('T4b «Continuar» abre la hoja del cambio (no una ventana del navegador)', h.on && dialogos.length === d4, JSON.stringify({ on: h.on, dialogos: dialogos.slice(d4) }));
   check('T4c es SOLO la parte del cambio: «¿Y la próxima vez?» + «Listo», sin «Seguir entrenando»', h.t?.tx === '¿Y la próxima vez?' && h.ok?.tx === 'Listo' && !h.no?.vis && !h.s?.vis, JSON.stringify({ t: h.t?.tx, ok: h.ok?.tx, no: h.no?.vis, s: h.s?.vis }));
-  check('T4d el texto nombra el cambio sin repetir la pregunta', h.cambio?.tx === `Hoy cambiaste ${VIEJO} por ${NUEVO}.`, h.cambio?.tx);
+  check('T4d el texto nombra el cambio sin repetir la pregunta', h.cambio?.tx === 'Hoy cambiaste el orden de los ejercicios.', h.cambio?.tx);
   await foto('t4-cambio-claro');
   check('T4e la subida de nivel ESPERA la respuesta (no sale encima de la hoja)', (await ev(`window._nivel`)) === 0, String(await ev(`window._nivel`)));
   await fondo(); await sleep(700);
@@ -176,13 +178,13 @@ try {
   // ── T5: al 100% con cambio + «Siempre» + «Listo» ──
   m = await ev(MONTAR('claro'));
   await ev(CAMBIAR); await sleep(500);
-  for (const [ei, n] of [[0, 3], [1, 3], [2, 2]]) for (let si = 0; si < n; si++) { await MARCA(ei, si); await sleep(300); }
+  for (const [ei, n] of [[0, 3], [1, 2], [2, 3]]) for (let si = 0; si < n; si++) { await MARCA(ei, si); await sleep(300); }
   await sleep(1200);
   await ev(`closeWorkoutFinish()`); await sleep(700);
   await ev(`document.getElementById('te-siempre').click()`); await sleep(200);
   await ev(`document.getElementById('te-ok').click()`); await sleep(700);
   s = JSON.parse(await ev(ESTADO)); h = JSON.parse(await ev(HOJA));
-  check('T5 «Siempre» + «Listo» cambia el plan y cierra la hoja', !h.on && s.plan === 'e42,e60,e45' && !s.work, JSON.stringify({ hoja: h.on, plan: s.plan, work: s.work }));
+  check('T5 «Siempre» + «Listo» cambia el plan y cierra la hoja', !h.on && s.plan === 'e42,e45,e15' && !s.work, JSON.stringify({ hoja: h.on, plan: s.plan, work: s.work }));
 
   // ── T6: sin ninguna serie no hay hoja ──
   m = await ev(MONTAR('claro'));

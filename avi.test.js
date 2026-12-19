@@ -31102,13 +31102,13 @@ test('🔴 v788 · los botones del ejercicio dicen qué hacen; mover y cambiar v
   const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   const { ejMasOpciones } = core;
   const ac = (ei, n) => ejMasOpciones(ei, n).map(o => o.accion);
-  assert.deepStrictEqual(ac(0, 6), ['cambiar', 'despues'], '🔴 el primero ofrece «Hacerlo antes»');
-  assert.deepStrictEqual(ac(3, 6), ['cambiar', 'antes', 'despues']);
-  assert.deepStrictEqual(ac(5, 6), ['cambiar', 'antes'], '🔴 el último ofrece «Hacerlo después»');
-  assert.deepStrictEqual(ac(0, 1), ['cambiar'], '🔴 con un solo ejercicio no hay a dónde moverlo');
+  // v822 · «Cambiar» salió de «Más»: va a la vista (tanda 2). «Más» queda para el orden.
+  assert.deepStrictEqual(ac(0, 6), ['despues'], '🔴 el primero ofrece «Hacerlo antes»');
+  assert.deepStrictEqual(ac(3, 6), ['antes', 'despues']);
+  assert.deepStrictEqual(ac(5, 6), ['antes'], '🔴 el último ofrece «Hacerlo después»');
+  assert.deepStrictEqual(ac(0, 1), [], '🔴 con un solo ejercicio no hay a dónde moverlo');
   const o = ejMasOpciones(2, 6);
-  assert.deepStrictEqual(o.map(x => x.tt), ['Cambiar por otro ejercicio', 'Hacerlo antes', 'Hacerlo después']);
-  assert.strictEqual(o[0].ts, 'Si la máquina está ocupada o no la hay');
+  assert.deepStrictEqual(o.map(x => x.tt), ['Hacerlo antes', 'Hacerlo después']);
   const app = sinComentarios(rd('app-6-extra.js'));
   const gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
   // La tarjeta: tres botones con palabra, en vez de los cinco íconos sueltos.
@@ -31122,7 +31122,7 @@ test('🔴 v788 · los botones del ejercicio dicen qué hacen; mover y cambiar v
   const mas = app.slice(app.indexOf('function gmEjMas('), app.indexOf('function gmAbrirEj('));
   assert.ok(/ejMasOpciones\(ei,GM\.exercises\.length\)/.test(mas) && /\$\{esc\(o\.tt\)\}/.test(mas) && /\$\{esc\(o\.ts\)\}/.test(mas) && /om\('m-ejmas'\)/.test(mas), '🔴 la hoja «Más» no sale del modelo o va sin esc()');
   assert.ok(/document\.getElementById\('em-t'\)\.textContent=ex\.name;/.test(mas), '🔴 el nombre del ejercicio entra a la hoja sin textContent');
-  assert.ok(/if\(accion==='cambiar'\) return todaySubstitute\(ei\);/.test(mas) && /if\(accion==='antes'\) return gmMoveEx\(ei,-1\);/.test(mas)
+  assert.ok(/if\(accion==='antes'\) return gmMoveEx\(ei,-1\);/.test(mas)
     && /if\(accion==='despues'\) return gmMoveEx\(ei,1\);/.test(mas), '🔴 una opción de «Más» hace otra cosa');
   const html = rd('index.html');
   assert.ok(/<div class="mdbg mdbg-sheet" id="m-ejmas">\s*<div class="md md-sheet" role="dialog" aria-modal="true" aria-labelledby="em-t">/.test(html), '🔴 la hoja «Más» no es una ventana con nombre');
@@ -31131,7 +31131,7 @@ test('🔴 v788 · los botones del ejercicio dicen qué hacen; mover y cambiar v
   // El consejo del primer día ya no habla de un ícono sin nombre.
   assert.ok(/Toca <strong>Técnica<\/strong> en un ejercicio para ver su <strong>video<\/strong>\./.test(app), '🔴 el consejo del primer día habla del ❓');
   const css = rd('styles.css').replace(/\r/g, '');
-  assert.ok(/\.gm-acc-btn\{[^}]*min-height:40px/.test(css), '🔴 los botones del ejercicio quedaron chicos para el dedo');
+  assert.ok(/\.gm-acc-btn\{[^}]*min-height:58px/.test(css), '🔴 los botones del ejercicio quedaron chicos para el dedo (v822: 58 px)');
 });
 test('🔴 v789 · «¿Cómo te sientes hoy?» sale al tocar Empezar, no arriba del guiado', () => {
   const fs = require('fs'), path = require('path');
@@ -31309,6 +31309,7 @@ test('🔴 v793 · la novedad «Tu entreno, más limpio» explica el guiado nuev
   const botones = [
     ['«Empezar mi entreno»', /onclick="expandTodayWorkout\(\)">[^<]*Empezar mi entreno<\/button>/, a4],
     ['«Técnica»', /class="gm-acc-btn"[^>]*>[^<]*<span>Técnica<\/span>/, a6],
+    ['«Cambiar»', /class="gm-acc-btn"[^>]*>[^<]*<span>Cambiar<\/span>/, a6],   // v822
     ['«Me duele»', /class="gm-acc-btn"[^>]*>[^<]*<span>Me duele<\/span>/, a6],
     ['«Más»', /class="gm-acc-btn"[^>]*>[^<]*<span>Más<\/span>/, a6],
   ];
@@ -32532,6 +32533,105 @@ test('🔒 CABLEADO v821 · el tipo se pinta traducido, el cardio cabe en el aro
   assert.ok(/nextEl\.textContent='El cardio se marca solo al llegar a 0\.'/.test(tramo), 'el aviso de que se marca solo se perdió');
   assert.ok(/#cn-help-btn\{min-height:44px\}/.test(lee('styles.css')), '🔴 «Ayuda» volvió a tocarse en 36 px');
   assert.ok(lee('styles.css').includes('.dt-tab{flex:1 0 auto;position:relative;min-height:44px;'), '🔴 las pestañas (Progreso, ficha, Asesorados, Tienda) volvieron a 38 px');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+// v822 · «Cambiar» a la vista y «¿Solo hoy o siempre?» en el momento del cambio (tanda 2, opción A)
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+test('🔒 v822 · cambioDecididoAnotar: el origen es siempre el del plan; volver al del plan borra la nota', () => {
+  const { cambioDecididoAnotar: anota } = core;
+  const A = { id: 'eA', name: 'Sentadilla' }, B = { id: 'eB', name: 'Prensa' }, C = { id: 'eC', name: 'Hack' };
+  assert.deepStrictEqual(anota([], A, B), [{ v: 'eA', vn: 'Sentadilla', n: 'eB' }]);
+  // A→B y luego B→C: el plan tenía A, así que la nota dice A→C (no B→C).
+  assert.deepStrictEqual(anota(anota([], A, B), B, C), [{ v: 'eA', vn: 'Sentadilla', n: 'eC' }], '🔴 la cadena perdió el ejercicio del plan');
+  assert.deepStrictEqual(anota(anota([], A, B), B, A), [], '🔴 volver al del plan dejó una nota vieja');
+  assert.deepStrictEqual(anota([], A, A), [], 'cambiar por el mismo no anota nada');
+  assert.deepStrictEqual(anota(null, null, B), [], 'sin datos no anota nada');
+  const viejas = [{ v: 'eX', vn: 'X', n: 'eY' }];
+  anota(viejas, A, B);
+  assert.deepStrictEqual(viejas, [{ v: 'eX', vn: 'X', n: 'eY' }], '🔴 anotar modificó la lista que recibió');
+});
+
+test('🔒 v822 · planConCambiosDeHoy: lo respondido «Solo hoy» vuelve a ser el del plan; un reorden se conserva', () => {
+  const { planConCambiosDeHoy: plan, cambioRutinaHoy } = core;
+  const G = [{ id: 'eA', name: 'Sentadilla', sets: 4 }, { id: 'eB', name: 'Remo', sets: 3 }, { id: 'eC', name: 'Curl', sets: 3 }];
+  const solo = [{ v: 'eA', vn: 'Sentadilla', n: 'eZ' }];
+  // Solo el cambio «Solo hoy»: el cierre no tiene nada que preguntar.
+  const hoy1 = [{ id: 'eZ', name: 'Prensa', sets: 4 }, G[1], G[2]];
+  const p1 = plan(hoy1, G, solo);
+  assert.deepStrictEqual(p1.map(e => e.id), ['eA', 'eB', 'eC']);
+  assert.strictEqual(p1[0].sets, 4); assert.strictEqual(p1[0].name, 'Sentadilla');
+  assert.strictEqual(cambioRutinaHoy(p1, G), null, '🔴 el cierre vuelve a preguntar por un cambio que ya se respondió');
+  // CONTROL: sin la nota, el mismo día SÍ es un cambio (si no, la prueba de arriba aprobaría por casualidad).
+  assert.strictEqual(cambioRutinaHoy(plan(hoy1, G, []), G).tipo, 'cambio');
+  // «Solo hoy» + un reorden: queda SOLO el reorden.
+  const hoy2 = [G[1], { id: 'eZ', name: 'Prensa' }, G[2]];
+  assert.deepStrictEqual(plan(hoy2, G, solo).map(e => e.id), ['eB', 'eA', 'eC']);
+  assert.strictEqual(cambioRutinaHoy(plan(hoy2, G, solo), G).tipo, 'orden', '🔴 el cambio «Solo hoy» se coló en la pregunta del orden');
+  // Cada nota se usa una vez: si el nuevo ya estaba en el plan en otro puesto, ese se queda.
+  const G3 = [{ id: 'eA' }, { id: 'eZ' }], hoy3 = [{ id: 'eZ' }, { id: 'eZ' }];
+  assert.deepStrictEqual(plan(hoy3, G3, solo).map(e => e.id), ['eA', 'eZ']);
+  // Si el del plan ya no está (el coach lo quitó), vuelve con su id y nombre anotados.
+  assert.deepStrictEqual(plan([{ id: 'eZ', name: 'Prensa' }], [], solo).map(e => [e.id, e.name]), [['eA', 'Sentadilla']]);
+  assert.deepStrictEqual(plan(null, G, solo), []);
+});
+
+test('🔒 v822 · planConCambioSiempre: «Siempre» cambia ESE ejercicio en el plan y nada más', () => {
+  const { planConCambioSiempre: siempre } = core;
+  const G = [{ id: 'eA', name: 'Sentadilla', sets: 4, reps: '8-10', restSec: 120, ssNext: true }, { id: 'eB', name: 'Remo', sets: 3, reps: '10', restSec: 90 }];
+  const Z = { id: 'eZ', name: 'Prensa', sets: 3, reps: '12', restSec: 60, muscle: 'quads' };
+  const r = siempre(G, 'eA', Z, [], 0);
+  assert.deepStrictEqual(r.map(e => e.id), ['eZ', 'eB']);
+  assert.deepStrictEqual([r[0].sets, r[0].reps, r[0].restSec], [4, '8-10', 120], '🔴 «Siempre» no conservó series, reps y descanso del plan');
+  assert.strictEqual(r[0].muscle, 'quads');
+  assert.ok(!('ssNext' in r[0]), '🔴 el nuevo heredó la pareja de biserie');
+  assert.strictEqual(G[0].id, 'eA', '🔴 modificó el plan que recibió (tiene que devolver uno nuevo)');
+  // El orden de HOY no importa: se busca el ejercicio en el plan.
+  assert.deepStrictEqual(siempre(G, 'eA', Z, [], 1).map(e => e.id), ['eZ', 'eB']);
+  // Antes fue «Solo hoy» A→Y y ahora Y→Z «Siempre»: en el plan se reemplaza A.
+  assert.deepStrictEqual(siempre(G, 'eY', Z, [{ v: 'eA', vn: 'Sentadilla', n: 'eY' }], 0).map(e => e.id), ['eZ', 'eB']);
+  assert.strictEqual(siempre(G, 'eQ', Z, [], 0), null, 'si no está en el plan, no inventa nada');
+  assert.strictEqual(siempre(G, 'eA', null, [], 0), null);
+  assert.strictEqual(siempre(G, 'eZ', Z, [{ v: 'eZ', n: 'eZ' }], 0), null, 'cambiar por el mismo no toca el plan');
+});
+
+test('🔒 CABLEADO v822 · «Cambiar» a la vista, «Solo hoy | Siempre» en el selector y el cierre sin repetir la pregunta', () => {
+  const fs = require('fs'), path = require('path');
+  const lee = n => fs.readFileSync(path.join(__dirname, n), 'utf8').replace(/\r/g, '');
+  const a6 = sinComentarios(lee('app-6-extra.js')), a4 = sinComentarios(lee('app-4-entreno.js')), a2 = sinComentarios(lee('app-2-login.js'));
+  const trozo = (src, ini, fin) => { const i = src.indexOf(ini); assert.ok(i >= 0, 'falta ' + ini); return src.slice(i, src.indexOf(fin, i + ini.length)); };
+  // Las acciones: «Cambiar» abre el selector en UN toque, y va segundo (al lado de «Técnica»).
+  const acc = trozo(a6, 'function gmAccionesHTML(', '\nfunction ');
+  const orden = ['<span>Técnica</span>', '<span>Cambiar</span>', '<span>Me duele</span>', '<span>Más</span>'].map(x => acc.indexOf(x));
+  assert.ok(orden.every(x => x > 0) && orden.every((x, i) => !i || x > orden[i - 1]), '🔴 las acciones no son «Técnica · Cambiar · Me duele · Más»: ' + orden);
+  assert.ok(/onclick="todaySubstitute\(\$\{ei\}\)">[^`]*<span>Cambiar<\/span>/.test(acc), '🔴 «Cambiar» no abre el selector directo');
+  assert.ok(/ejMasOpciones\(ei,GM\.exercises\.length\)\.length>0/.test(acc), 'con un solo ejercicio «Más» no puede salir vacío');
+  // El selector: «Solo hoy» marcado al abrir, y la caja solo al cambiar un ejercicio de Hoy.
+  const ts = trozo(a4, 'function todaySubstitute(', '\nfunction ');
+  assert.ok(/pkModoElegir\(false\)/.test(ts), '🔴 el selector abre sin volver a «Solo hoy»: el plan podría cambiar sin tocar «Siempre»');
+  const rp = trozo(a2, 'function renderPickerForTarget(', '\nfunction ');
+  assert.ok(/_pkModo\.hidden=\(pickerTarget!=='substitute'\)/.test(rp), '🔴 «Solo hoy | Siempre» sale también en el selector del coach');
+  const html = lee('index.html');
+  assert.ok(/<div class="pk-modo" id="pk-modo" hidden>/.test(html) && /id="pk-solo" role="radio" aria-checked="true" onclick="pkModoElegir\(false\)"/.test(html)
+    && /id="pk-siempre" role="radio" aria-checked="false" onclick="pkModoElegir\(true\)"/.test(html), '🔴 falta «Solo hoy | Siempre» en el selector');
+  assert.ok(!/\.pk-modo\{[^}]*display:/.test(lee('styles.css')), '🔴 .pk-modo con display le gana a [hidden] y la caja sale en el selector del coach');
+  // Aplicar: «Siempre» usa planConCambioSiempre y guarda; «Solo hoy» anota; la nota viaja en la copia de trabajo.
+  const ap = trozo(a4, 'function _applySubstitute(', '\nfunction ');
+  assert.ok(/if\(CUR\.subSiempre&&_st\)\{[\s\S]*planConCambioSiempre\(_st\.exercises,old\.id,newEx,w\.decididos,ei\)[\s\S]*sv\('ax_c',DB\.clients\)/.test(ap), '🔴 «Siempre» no cambia el plan en el momento');
+  assert.ok(/cambioDecididoAnotar\(w\.decididos,old,newEx\)/.test(ap), '🔴 «Solo hoy» no queda anotado: el cierre volvería a preguntar');
+  assert.ok(ap.indexOf('cambioDecididoAnotar(') < ap.indexOf('_saveTodayWork(w)'), 'la nota se guarda con la copia de trabajo');
+  assert.ok(/CUR\.subSiempre=false;/.test(ap), '🔴 «Siempre» queda pegado para el próximo cambio');
+  assert.ok(/dc:Array\.isArray\(w\.decididos\)\?w\.decididos:\[\]/.test(trozo(a4, 'function _saveTodayWork(', '\nfunction ')), '🔴 la respuesta «Solo hoy» no sobrevive a una recarga');
+  assert.ok(/decididos=\(Array\.isArray\(g&&g\.dc\)\?g\.dc:\[\]\)/.test(trozo(a4, 'function _restoreTodayWork(', '\nfunction ')), '🔴 al recargar se pierde lo que ya se respondió');
+  // El cierre: solo pregunta lo que no se respondió, y un «Siempre» por el orden no guarda los «Solo hoy».
+  assert.ok(/cambioRutinaHoy\(planConCambiosDeHoy\(CUR\.todayWorking\.exercises,stored\.exercises,CUR\.todayWorking\.decididos\),stored\.exercises\)/.test(trozo(a4, 'function cambioDeHoy(', '\nfunction ')), '🔴 el cierre vuelve a preguntar por un cambio ya respondido');
+  const gc = trozo(a4, 'function guardarCambioDeHoy(', '\nfunction ');
+  assert.ok(/const hoyPlan=planConCambiosDeHoy\(/.test(gc) && /stored\.exercises=hoyPlan\.map/.test(gc) && !/stored\.exercises=CUR\.todayWorking\.exercises/.test(gc), '🔴 «Siempre» al terminar guarda en el plan un cambio que era solo de hoy');
+  // «Más» ya no trae «Cambiar»; las acciones miden ≥ 44 y van 2×2 con letra grande.
+  assert.ok(!/accion==='cambiar'/.test(trozo(a6, 'function gmEjMasElegir(', '\nfunction ')));
+  const css = lee('styles.css');
+  assert.ok(/\.gm-ex-acc\{display:grid;grid-template-columns:repeat\(var\(--n,4\),minmax\(0,1fr\)\)/.test(css), '🔴 las acciones dejaron de ser cuatro botones iguales');
+  assert.ok(/html\[data-fs="lg"\] \.gm-ex-acc,html\[data-fs="xl"\] \.gm-ex-acc\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/.test(css), '🔴 con letra grande «Técnica» y «Cambiar» se salen del botón');
 });
 
 // ══════════════════════════════════════════════════════

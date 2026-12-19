@@ -825,10 +825,18 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 /* v788 · la hoja «Más» de un ejercicio (#m-ejmas): el nombre arriba, en verde, y las opciones de .oc-op */
 .em-t{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gt);margin:0 0 6px}
 /* v788 · las acciones del ejercicio con palabras (antes cinco íconos sin texto) */
-.gm-ex-acc{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
-.gm-acc-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--br2);background:transparent;color:var(--t1);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* v822 · cuatro botones iguales «Técnica · Cambiar · Me duele · Más» (tanda 2). Con «Grande» y «Muy grande» van en
+   2×2: en una fila «Técnica» y «Cambiar» se salían del botón (medido en la maqueta). */
+.gm-ex-acc{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin:-4px 0 12px}
+.gm-acc-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 2px;border-radius:var(--r);border:1.5px solid var(--br2);background:transparent;color:var(--t1);font-family:inherit;font-size:12.5px;line-height:1.1;font-weight:700;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 120ms var(--ease-out)}
 .gm-acc-btn .avic{color:var(--t2);flex-shrink:0}
-.gm-acc-btn:active{background:var(--bg)}
+.gm-acc-btn:active{background:var(--bg);transform:scale(.97)}
+html[data-fs="lg"] .gm-ex-acc,html[data-fs="xl"] .gm-ex-acc{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-fs="lg"] .gm-acc-btn,html[data-fs="xl"] .gm-acc-btn{flex-direction:row;gap:8px;min-height:52px}
+/* v822 · «Solo hoy | Siempre» arriba del selector al cambiar un ejercicio (sin display: lo oculta [hidden]). */
+.pk-modo{border:1px solid var(--br);border-radius:var(--r);background:var(--bg);padding:10px 12px;margin:2px 0 10px}
+.pk-modo .te-seg{margin-top:0}
+.pk-modo-s{font-size:12px;color:var(--t2);margin-top:7px;line-height:1.35}
 .md{background:var(--w);border-radius:18px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--sh2);animation:mIn .2s ease}
 .mdlg{max-width:660px}
 @keyframes mIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}

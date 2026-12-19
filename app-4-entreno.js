@@ -2971,6 +2971,7 @@ function _saveTodayWork(w){
     localStorage.setItem(_workKey(w.id), JSON.stringify({
       d:new Date().toDateString(),
       ex:(w.exercises||[]).filter(Boolean).map(e=>({id:e.id,sets:e.sets,reps:e.reps,restSec:e.restSec})),
+      dc:Array.isArray(w.decididos)?w.decididos:[],   // v822 · los cambios ya decididos «Solo hoy»
     }));
   }catch(e){}
 }
@@ -2986,8 +2987,11 @@ function _restoreTodayWork(baseR){
   try{
     if(typeof restoreWorkOrder!=='function')return null;
     const raw=localStorage.getItem(_workKey(baseR.id)); if(!raw)return null;
-    const exercises=restoreWorkOrder(JSON.parse(raw),baseR.exercises,DB.exercises,new Date().toDateString());
-    return exercises?{...baseR,exercises}:null;
+    const g=JSON.parse(raw);
+    const exercises=restoreWorkOrder(g,baseR.exercises,DB.exercises,new Date().toDateString());
+    // v822 · lo que ya se respondió «Solo hoy» sobrevive a la recarga: al terminar no se vuelve a preguntar.
+    const decididos=(Array.isArray(g&&g.dc)?g.dc:[]).filter(x=>x&&x.v!=null&&x.n!=null);
+    return exercises?{...baseR,exercises,decididos}:null;
   }catch(e){ return null; }
 }
 // Copia de trabajo del día (se crea al primer cambio; ligada a la rutina base por id).
@@ -3034,12 +3038,20 @@ function todaySubstitute(ei){
   // v809: con un cardio o un HIIT corriendo, se pregunta ANTES de abrir el selector (el descanso se para sin preguntar).
   _antesDeCambiarHoy(function(){
     CUR.subEi=ei; pickerTarget='substitute';
+    pkModoElegir(false);   // v822 · cada cambio empieza en «Solo hoy»: el plan nunca cambia sin tocar «Siempre»
     CUR.subFrom={id:ex.id,name:ex.name||''};   // v808: el que se cambia (el selector lo quita y busca su alternativa)
     CUR.pkFilter=ex.muscle||'all'; CUR.pkEnv='all';
     const es=document.getElementById('pk-env'); if(es)es.value='all';
     if(typeof _pkResetQ==='function')_pkResetQ();
     buildFilterBtns('pk-f',pkFilter,CUR.pkFilter); renderPickerForTarget(); om('m-picker');
   });
+}
+// v822 · «Solo hoy | Siempre» arriba del selector cuando se cambia un ejercicio de Hoy (tanda 2, opción A).
+function pkModoElegir(siempre){
+  CUR.subSiempre=!!siempre;
+  const s=document.getElementById('pk-solo'), p=document.getElementById('pk-siempre');
+  if(s) s.setAttribute('aria-checked',String(!CUR.subSiempre));
+  if(p) p.setAttribute('aria-checked',String(!!CUR.subSiempre));
 }
 function _applySubstitute(newEx){
   const w=_todayWork(); if(!w)return; const ei=CUR.subEi; const old=w.exercises[ei]; if(!old)return;
@@ -3054,6 +3066,25 @@ function _applySubstitute(newEx){
   delete w.exercises[ei].ssNext; // no heredar la pareja de biserie del anterior
   if(typeof normalizeBisets==='function')normalizeBisets(w.exercises);
   _clearSessionKeys(w.id,ei); // ejercicio nuevo → empieza limpio
+  // v822 · la respuesta se aplica AHORA. «Siempre» cambia ese ejercicio en el plan (y nada más: ni el orden de
+  // hoy ni otros cambios de hoy); «Solo hoy» queda anotado para que el cierre no vuelva a preguntar por él.
+  let _siempre=false;
+  try{
+    const _cp=DB.clients.find(x=>x.id===CUR.clientId);
+    const _st=_cp&&(_cp.routines||[]).find(r=>r.id===w.id);
+    if(CUR.subSiempre&&_st){
+      const _np=planConCambioSiempre(_st.exercises,old.id,newEx,w.decididos,ei);
+      if(_np){
+        _st.exercises=_np;
+        if(typeof normalizeBisets==='function')normalizeBisets(_st.exercises);
+        sv('ax_c',DB.clients); _siempre=true;
+      }
+    }
+    w.decididos=_siempre
+      ? (w.decididos||[]).filter(x=>x&&String(x.n)!==String(old.id))
+      : cambioDecididoAnotar(w.decididos,old,newEx);
+  }catch(e){ warn('AVI: aplicar «Solo hoy / Siempre» falló (no bloquea):',e&&e.message); }
+  CUR.subSiempre=false;
   _saveTodayWork(w);            // v538: igual que el reorden — media mitad en memoria no sirve
   CUR.todayDirty=true; cm('m-picker');
   // v572: MISMO trato que el reorden — el botón 🔄 vive en la misma fila que ↑↓ y traía el patrón
@@ -3064,7 +3095,7 @@ function _applySubstitute(newEx){
     const c=DB.clients.find(x=>x.id===CUR.clientId); renderClientToday(c,CUR.todayOverride);
   };
   if(typeof _gmKeepAnchor==='function') _gmKeepAnchor('gm-ex-'+ei,_pinta); else _pinta();
-  toast('🔄 Ejercicio cambiado');
+  toast(_siempre?'✅ Cambiado también para la próxima':'🔄 Cambiado solo por hoy');
 }
 // Al finalizar: si la estructura (orden o ejercicios) cambió vs el plan guardado, ofrece
 // conservarlo para la próxima. Si dice que no, el cambio fue solo por hoy.
@@ -3075,7 +3106,8 @@ function cambioDeHoy(){
   if(!CUR.todayDirty||!CUR.todayWorking) return null;
   const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c) return null;
   const stored=(c.routines||[]).find(r=>r.id===CUR.todayWorking.id); if(!stored) return null;
-  return cambioRutinaHoy(CUR.todayWorking.exercises,stored.exercises);
+  // v822 · los cambios ya respondidos «Solo hoy» no cuentan: solo queda por preguntar lo que no se respondió.
+  return cambioRutinaHoy(planConCambiosDeHoy(CUR.todayWorking.exercises,stored.exercises,CUR.todayWorking.decididos),stored.exercises);
 }
 function offerKeepReorder(despues){
   const fin=()=>{ if(typeof despues==='function') despues(); };
@@ -3092,10 +3124,13 @@ function guardarCambioDeHoy(siempre){
   const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c){CUR.todayDirty=false;return;}
   const stored=(c.routines||[]).find(r=>r.id===CUR.todayWorking.id);
   if(!stored){CUR.todayDirty=false;CUR.todayWorking=null;return;}
-  const a=CUR.todayWorking.exercises.map(e=>e.id).join(',');
+  // v822 · lo que se respondió «Solo hoy» en el momento vuelve a ser el del plan: un «Siempre» aquí (por un
+  // reorden) guarda el orden, nunca un cambio que la persona dijo que era solo de hoy.
+  const hoyPlan=planConCambiosDeHoy(CUR.todayWorking.exercises,stored.exercises,CUR.todayWorking.decididos);
+  const a=hoyPlan.map(e=>e.id).join(',');
   const b=(stored.exercises||[]).map(e=>e.id).join(',');
   if(a!==b&&siempre){
-    stored.exercises=CUR.todayWorking.exercises.map(e=>({...e}));
+    stored.exercises=hoyPlan.map(e=>({...e}));
     sv('ax_c',DB.clients); toast('✅ Guardado para la próxima');
   } else if(a!==b){ toast('Solo por hoy 👍'); }
   clearTodayWork(CUR.todayWorking&&CUR.todayWorking.id);   // v538: el reorden era de HOY
