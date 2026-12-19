@@ -9,6 +9,9 @@ import WebSocket from 'ws';
 import { spawn } from 'node:child_process';
 const PORT = 8768;
 const APP = `http://localhost:${PORT}/`;
+// v814 · la serie ya no se marca sin el número de reps (`_gmPideReps`): esta prueba tocaba el chulo con la casilla
+// vacía y desde entonces nada se marcaba (W1-W11 en rojo, 19-dic). Como una persona: escribe las reps si faltan y marca.
+const MARCA = `((ei,si)=>{const i=document.querySelector('#gm-set-'+ei+'-'+si+' .gm-sinput[data-field="reps"]');if(i&&!i.readOnly&&!i.value){i.value='10';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));}const b=document.getElementById('gm-chk-'+ei+'-'+si);if(b)b.click();})`;
 import { EMAIL, PASS } from './_creds.mjs';
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PROFILE = process.env.TEMP + '/cdp-wf-' + Date.now();
@@ -105,10 +108,10 @@ try {
   log('\n=== W1: completar EN ORDEN (2 series reps) ===');
   await setR('WF Orden', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(400);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
-  await ev(`document.getElementById('gm-chk-0-1').click()`);
+  await ev(`${MARCA}(0,1)`);
   await sleep(900);
   let s = await wf();
   check('W1 la celebración aparece al completar en orden', s.on, JSON.stringify(s));
@@ -118,10 +121,10 @@ try {
   log('\n=== W2: completar FUERA de orden ===');
   await setR('WF Desorden', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-1').click()`); // segunda primero (no es el paso activo)
+  await ev(`${MARCA}(0,1)`); // segunda primero (no es el paso activo)
   await sleep(300);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
-  await ev(`document.getElementById('gm-chk-0-0').click()`); // la saltada, de última
+  await ev(`${MARCA}(0,0)`); // la saltada, de última
   await sleep(900);
   s = await wf();
   check('W2 la celebración aparece al completar fuera de orden', s.on, JSON.stringify(s));
@@ -131,7 +134,7 @@ try {
   log('\n=== W3: última serie = plancha (crono 2s) ===');
   await setR('WF Plancha', `({lib,byTrack})=>{const r=byTrack('reps');r.sets=1;const p=lib('e17');p.sets=1;return [r,p];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(300);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   await ev(`(()=>{const row=document.getElementById('gm-set-1-0');row.querySelector('.gm-sinput[data-field="secs"]').value='2';row.querySelector('.gm-timer-go').click();})()`);
@@ -144,7 +147,7 @@ try {
   log('\n=== W4: última serie = HIIT (2s/1s × 2) ===');
   await setR('WF Hiit', `({lib,byTrack})=>{const r=byTrack('reps');r.sets=1;const h=lib('e189');h.sets=2;h.hiit={work:2,rest:1};return [r,h];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(300);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   await ev(`document.getElementById('gm-hiit-btn-1').click()`);
@@ -157,7 +160,7 @@ try {
   log('\n=== W5: última serie = cardio (v289) ===');
   await setR('WF Cardio', `({byTrack})=>{const r=byTrack('reps');r.sets=1;const c=byTrack('cardio');c.sets=1;return [r,c];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(300);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   await ev(`(()=>{const inp=document.getElementById('gm-cardio-min-1');if(inp){inp.value='1';setLog('rTest',1,0,'min','1');}document.getElementById('gm-cardio-btn-1').click();})()`);
@@ -172,7 +175,7 @@ try {
   log('\n=== W6: des-marcar y re-marcar (guard anti re-pop) ===');
   await setR('WF Guard', `({byTrack})=>{const r=byTrack('reps');r.sets=1;return [r];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(900);
   s = await wf();
   const first = s.on;
@@ -194,7 +197,7 @@ try {
   const plan = JSON.parse(await ev(`JSON.stringify({steps:GM.steps.length,exs:GM.exercises.length})`));
   log('    plan adaptado -> ' + JSON.stringify(plan));
   for (let i = 0; i < plan.steps; i++) {
-    await ev(`(()=>{const st=GM.steps[GM.currentStep];if(!st)return;if(GM.restTimer)gmSkipRest();const chk=document.getElementById('gm-chk-'+st.ei+'-'+st.si);if(chk)chk.click();})()`);
+    await ev(`(()=>{const st=GM.steps[GM.currentStep];if(!st)return;if(GM.restTimer)gmSkipRest();${MARCA}(st.ei,st.si);})()`);
     await sleep(350);
     await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   }
@@ -210,7 +213,7 @@ try {
   await setR('WF Blindaje', `({byTrack})=>{const r=byTrack('reps');r.sets=1;return [r];}`);
   await sleep(500); await resetWf();
   await ev(`(()=>{window._realPRs=checkAndUpdatePRs;checkAndUpdatePRs=()=>{throw new Error('repro-carla');};window._logCount=0;window._realLog=_logAppError;_logAppError=(k,m,s)=>{window._logCount++;window._lastLog=m;};})()`);
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(900);
   s = await wf();
   const logged = JSON.parse(await ev(`JSON.stringify({n:window._logCount,msg:window._lastLog||''})`));
@@ -225,7 +228,7 @@ try {
   // rompe wfConfetti... no: rompe algo ANTES del classList.add — renderPRsInProfile no está
   // dentro de showWorkoutFinish. Usamos fmtDuration (línea de chips, antes del add).
   await ev(`(()=>{window._realFmt=fmtDuration;fmtDuration=()=>{throw new Error('repro-mitad');};})()`);
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(900);
   s = await wf();
   const blocked = !s.on; // con el throw, la pantalla no salió esta vez…
@@ -256,7 +259,7 @@ try {
   log('\n=== W10: TERMINAR TEMPRANO (1 de 3 series) abre la celebración ===');
   await setR('WF Temprano', `({byTrack})=>{const r=byTrack('reps');r.sets=3;return [r];}`);
   await sleep(500); await resetWf(); await confirmDice(true);
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(400);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   const hayBoton = await ev(`!!${_btnFin}`);
@@ -282,10 +285,10 @@ try {
   // habríamos degradado la celebración de quien sí llegó al final.
   await setR('WF Completo', `({byTrack})=>{const r=byTrack('reps');r.sets=2;return [r];}`);
   await sleep(500); await resetWf();
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(400);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
-  await ev(`document.getElementById('gm-chk-0-1').click()`);
+  await ev(`${MARCA}(0,1)`);
   await sleep(1200);
   s = await wf();
   const t11 = await wfTexto();
@@ -295,7 +298,7 @@ try {
   log('\n=== W12: CANCELAR el aviso NO celebra ni guarda nada ===');
   await setR('WF Cancela', `({byTrack})=>{const r=byTrack('reps');r.sets=3;return [r];}`);
   await sleep(500); await resetWf(); await confirmDice(false);
-  await ev(`document.getElementById('gm-chk-0-0').click()`);
+  await ev(`${MARCA}(0,0)`);
   await sleep(400);
   await ev(`(()=>{if(GM.restTimer)gmSkipRest();})()`);
   await ev(`(()=>{const b=${_btnFin};if(b)b.click();})()`);
