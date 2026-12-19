@@ -1853,8 +1853,6 @@ function _aviCloseTopOverlay(){
   if(tnr&&tnr.classList.contains('on')){closeTiendaRoom();return true;}
   const pfr=document.getElementById('perfil-room');
   if(pfr&&pfr.classList.contains('on')){if(typeof closePerfilRoom==='function')closePerfilRoom();else pfr.classList.remove('on');return true;}
-  const luo=document.getElementById('level-up');
-  if(luo&&luo.classList.contains('on')){closeLevelUp();return true;}
   const wfo=document.getElementById('workout-finish');
   if(wfo&&wfo.classList.contains('on')){closeWorkoutFinish();return true;}
   // Tour de novedades (v304): el atrás lo cierra y marca visto (como "Saltar").

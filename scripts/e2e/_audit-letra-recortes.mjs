@@ -74,7 +74,7 @@ const VER = k => `(()=>{ const e=document.querySelector('[data-qrec="${k}"]'); i
 const DESVER = k => `(()=>{ const e=document.querySelector('[data-qrec="${k}"]'); if(e){ e.style.outline=''; e.style.outlineOffset=''; } return 1; })()`;
 const LETRA = fs => `(()=>{ applyTextSize('${fs}'); return document.documentElement.getAttribute('data-fs')||'normal'; })()`;
 const LIMPIAR = `(()=>{ document.querySelectorAll('.sroom.on,.mdbg.on').forEach(r=>r.classList.remove('on'));
-  ['workout-finish','premium-upsell','level-up'].forEach(i=>{ const e=document.getElementById(i); if(e) e.classList.remove('on'); });
+  ['workout-finish','premium-upsell'].forEach(i=>{ const e=document.getElementById(i); if(e) e.classList.remove('on'); });
   try{ AVINAV.layers=0; }catch(e){} if(typeof _syncRoomBodyClass==='function') _syncRoomBodyClass(); return 1; })()`;
 // La raíz «arriba» es la capa abierta más alta: la ventana, si hay; si no, la habitación.
 const ARRIBA = `(()=>{ const m=[...document.querySelectorAll('.mdbg.on .md')].pop(); if(m) return '.mdbg.on .md';
@@ -111,7 +111,6 @@ const ASESORADO = [
   ['v-lista-mercado', `openShopList()`, 'arriba'],
   ['guiado', `${abrirTab('cn-today')}; expandTodayWorkout()`, '#guided-mode', LLENAR_GUIADO],
   ['fin-entreno', `showWorkoutFinish(DB.clients[0].routines[0],{done:12,total:12,totalVol:4850,newPRs:[{name:'Press de Banca con Barra',kg:87.5,reps:5}]})`, '#workout-finish'],
-  ['subir-nivel', `showLevelUp(GX_LEVELS[3])`, '#level-up'],
 ];
 const COACH = [
   ...PANELES.map(([n, sel, abrir]) => [n, abrir, sel]),

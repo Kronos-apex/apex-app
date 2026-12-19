@@ -65,7 +65,7 @@ const MONTAR = (tema, fs) => `(()=>{try{
   DB.prs={}; DB.bodyweight={}; DB.nutrition={}; DB.medidas={}; DB.photos={};
   CUR.clientId='${CID}'; CUR.loggedAs='client'; CUR.trainAgain=false; CUR.todayOverride=null; CUR.todayExpanded=null;
   CUR.todayWorking=null; CUR.todayDirty=false;
-  try{ _wfShownFor=null; _pendingLevelUp=null; }catch(e){}
+  try{ _wfShownFor=null; }catch(e){}
   Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^mood|^wshow_|^work_|^barra_|^lastre_|^wu_|^wuopen_/.test(k)).forEach(k=>localStorage.removeItem(k));
   if(typeof AVI_NEWS!=='undefined')localStorage.setItem('ax_news_seen',String(AVI_NEWS.reduce((m,x)=>Math.max(m,x.v),0)));
   try{Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted',requestPermission:async()=>'granted'}});}catch(e){}

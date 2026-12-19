@@ -3518,16 +3518,18 @@ function showWorkoutFinish(routine,stats){
     if(prs&&prs.length)entry.prs=prs.slice(0,6).map(pr=>({name:pr.name,val:pr.val!=null?pr.val:pr.kg,unit:pr.unit||'kg',reps:pr.reps,isNew:!!pr.isNew}));
     svNow('ax_hist',DB.history);
   }
-  // ¿Esta sesión cruzó un umbral de nivel (gamificación)? Se celebra al CERRAR este
-  // overlay (no compite con el cierre). Guard por nivel ya celebrado en este dispositivo.
+  // ¿Esta sesión cruzó un nivel (gamificación)? v824 · es una LÍNEA de este mismo cierre (tanda 3, dibujo
+  // aprobado el 19-dic): antes salía otra pantalla al tocar «Continuar», con la foto de un hombre también para
+  // las mujeres. Guarda por nivel ya celebrado en este teléfono (`gx_lvlup_<id>`), como antes. «Constante · 10 entrenos»
+  // no se parte (&nbsp;): con letra grande quedaba «· 10 entrenos» sola en el renglón de abajo.
+  const _wfNivel=document.getElementById('wf-nivel');
+  if(_wfNivel)_wfNivel.innerHTML='';
   try{
-    const tot=((DB.history||{})[CUR.clientId]||[]).length;
-    if(tot>0){
-      const L=gxLevel(tot).cur, seenKey='gx_lvlup_'+CUR.clientId;
-      const seen=parseInt(localStorage.getItem(seenKey)||'0',10)||0;
-      if(L.n>gxLevel(tot-1).cur.n && L.n>seen){
-        _pendingLevelUp=L; localStorage.setItem(seenKey,String(L.n));
-      }
+    const tot=((DB.history||{})[CUR.clientId]||[]).length, seenKey='gx_lvlup_'+CUR.clientId;
+    const L=nivelSubido(tot,parseInt(localStorage.getItem(seenKey)||'0',10)||0);
+    if(L){
+      localStorage.setItem(seenKey,String(L.n));
+      if(_wfNivel)_wfNivel.innerHTML=`<div class="wf-linea">${typeof aviIcon==='function'?aviIcon('flame',18):''}<span>Subiste a nivel <b>${esc(L.name)}</b>&nbsp;·&nbsp;${tot}&nbsp;entrenos</span></div>`;
     }
   }catch(e){}
   // La foto que le corresponde a ESTA persona. `window.AVI_FINISH_PHOTO` sigue mandando si
@@ -4127,9 +4129,9 @@ function wfShare(){
 function closeWorkoutFinish(){
   document.getElementById('workout-finish').classList.remove('on');
   document.body.style.overflow='';
-  // ¿Guardar el cambio de hoy para la próxima? v819: con la hoja de AVI, y la subida de nivel sale DESPUÉS de
-  // la respuesta (con el `confirm()` todo se congelaba; con la hoja, la subida de nivel la taparía).
-  offerKeepReorder(()=>{ if(_pendingLevelUp){const L=_pendingLevelUp;_pendingLevelUp=null;setTimeout(()=>showLevelUp(L),250);} });
+  // ¿Guardar el cambio de hoy para la próxima? v819: con la hoja de AVI. v824: la subida de nivel ya no es otra
+  // pantalla detrás de esta (es una línea del cierre), así que no queda nada que encadenar.
+  offerKeepReorder();
 }
 function wfConfetti(){
   const colors=['#10E0A0','#52B788','#D3F4E8','#13B583','#F2C94C','#ffffff'];
@@ -4184,24 +4186,6 @@ function closePremiumUpsell(){
   document.body.style.overflow='';
 }
 
-const LU_DEFAULT_PHOTO='media/brand/reveal.jpg';
-let _pendingLevelUp=null; // detectado en showWorkoutFinish → se celebra al cerrar ese overlay
-function showLevelUp(lvl){
-  document.getElementById('lu-photo').style.backgroundImage=`url('${window.AVI_LEVELUP_PHOTO||LU_DEFAULT_PHOTO}')`;
-  document.getElementById('lu-num').textContent=lvl.n;
-  document.getElementById('lu-name').textContent=lvl.name;
-  const next=GX_LEVELS[GX_LEVELS.findIndex(l=>l.n===lvl.n)+1]||null;
-  document.getElementById('lu-sub').textContent=next
-    ? `Tu constancia te trajo hasta aquí — y tu nivel nunca se reinicia. Siguiente meta: ${next.name} (${next.min} entrenos).`
-    : 'Nivel máximo. Eres élite AVI — esto ya es un estilo de vida. 🏆';
-  document.getElementById('level-up').classList.add('on');
-  document.body.style.overflow='hidden';
-  wfConfetti();
-}
-function closeLevelUp(){
-  document.getElementById('level-up').classList.remove('on');
-  document.body.style.overflow='';
-}
 
 // ALL ROUTINES
 // Intro editorial de la semana — voz de coach, contextual al objetivo del asesorado.

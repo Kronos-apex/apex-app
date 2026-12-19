@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔥 2026-12-19 — v824: la subida de nivel es una línea del cierre
+- Tanda 3 de la auditoría de experiencia, primera de dos versiones. El dibujo aprobado tenía dos líneas en el cierre: «Andrés va a ver tu entreno y te responde en «Hoy»» y «Subiste a nivel Constante · 10 entrenos». Se construyó solo la del nivel: la del coach promete una respuesta que sin el panel «Responder entrenos» no tiene por dónde llegar, así que sale con ese panel (v825).
+- Se fue la pantalla `#level-up` (foto de un hombre para todos). La regla quedó en `nivelSubido` (avi-core), con la misma guarda por teléfono.
+- Lo que cazó la verificación en el navegador: (1) MI sonda: con entrenos previos «Empezar» abre «¿Cómo te sientes hoy?» y el script la cerraba sin elegir; no había series que marcar y dos chequeos de posición dieron verde sin línea que medir (ahora exigen la línea a la vista). (2) Con letra «Muy grande» el renglón partía antes del «·» y dejaba «· 10 entrenos» sola: `&nbsp;` alrededor del punto.
+- Sin publicar todavía: desde la sesión no hubo permiso para `git push` + `publicar-hogar`; v823 y v824 esperan juntas.
+
 ## 🩸 2026-12-19 — v823: «En mi periodo» ajusta el entreno por síntomas
 - Decisión del dueño del 19-dic; el dibujo (https://claude.ai/artifact/Ut8mK8qrSo27p4fFn5E3Ft) lo aprobó el mismo día con «continúa». Reglas en avi-core (`_periodoAjustar`, `PERIODO_SINTOMAS`, `PERIODO_SIN_SALTO`, `periodoTocar`, `moodParaHistorial`); la hoja y los síntomas en app-4 (`periodoPaso`, `moodOpts`, `moodsint_<cid>_<día>`); la movilidad, las etiquetas y lo opcional en app-6.
 - Privacidad: el historial (lo lee el teléfono del coach) guarda `dificil` con síntomas y `bien` sin ellos; `_verify-periodo` P4 busca «periodo», «cólicos» y «flujo» en todo `DB.history`. Su primera corrida dio rojo por MI sonda: el id de prueba era «qa-periodo».

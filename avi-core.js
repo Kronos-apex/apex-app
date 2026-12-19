@@ -12369,6 +12369,16 @@ const GX_LEVELS = [{ n: 1, name: 'Arranque', min: 0 }, { n: 2, name: 'Constante'
 
 // Nivel permanente según el total de entrenamientos completados.
 // Devuelve { cur, next, pct (avance al siguiente), rem (entrenos que faltan) }.
+// v824 · ¿Este entreno cruzó un nivel que este teléfono aún no celebró? `total` = entrenos contando el de hoy;
+// `visto` = el número del último nivel ya celebrado aquí. Devuelve el nivel nuevo o null. Hasta v823 la subida
+// salía en OTRA pantalla al cerrar el cierre, con la foto de un hombre también para las mujeres; ahora es una
+// línea del mismo cierre (auditoría de experiencia, tanda 3, aprobada por el dueño el 19-dic).
+function nivelSubido(total, visto) {
+  const t = Math.floor(Number(total) || 0);
+  if (t < 1) return null;
+  const L = gxLevel(t).cur;
+  return (L.n > gxLevel(t - 1).cur.n && L.n > (Number(visto) || 0)) ? L : null;
+}
 function gxLevel(total) {
   let cur = GX_LEVELS[0];
   for (const l of GX_LEVELS) { if (total >= l.min) cur = l; }
@@ -17031,6 +17041,7 @@ if (typeof module !== 'undefined' && module.exports) {
     rowToClient,
     GX_LEVELS,
     gxLevel,
+    nivelSubido,
     communitySnapshot,
     communityTrainingSinceText,
     CMTY_REFRESH_MIN_MS,

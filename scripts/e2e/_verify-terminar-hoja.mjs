@@ -69,7 +69,7 @@ const MONTAR = tema => `(()=>{try{
   DB.prs={}; DB.bodyweight={}; DB.nutrition={}; DB.medidas={}; DB.photos={};
   CUR.clientId='${CID}'; CUR.loggedAs='client'; CUR.trainAgain=false; CUR.todayOverride=null; CUR.todayExpanded=null;
   CUR.todayWorking=null; CUR.todayDirty=false;
-  try{ _wfShownFor=null; _pendingLevelUp=null; }catch(e){}
+  try{ _wfShownFor=null; }catch(e){}
   Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^mood_|^wshow_|^work_|^barra_|^lastre_/.test(k)).forEach(k=>localStorage.removeItem(k));
   if(typeof AVI_NEWS!=='undefined')localStorage.setItem('ax_news_seen',String(AVI_NEWS.reduce((m,x)=>Math.max(m,x.v),0)));
   try{Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted',requestPermission:async()=>'granted'}});}catch(e){}
@@ -152,14 +152,13 @@ try {
   s = JSON.parse(await ev(ESTADO)); h = JSON.parse(await ev(HOJA));
   check('T3b el botón atrás cierra la hoja y no guarda nada', !h.on && !s.wf && s.cerradas === 0, JSON.stringify({ hoja: h.on, wf: s.wf, cerradas: s.cerradas }));
 
-  // ── T4: al 100% con cambio; cerrar la hoja sin elegir = «Solo hoy»; el nivel sale DESPUÉS ──
+  // ── T4: al 100% con cambio; cerrar la hoja sin elegir = «Solo hoy» (v824: el nivel ya no es otra pantalla detrás) ──
   m = await ev(MONTAR('claro'));
   await ev(CAMBIAR); await sleep(500);
   for (const [ei, n] of [[0, 3], [1, 2], [2, 3]]) for (let si = 0; si < n; si++) { await MARCA(ei, si); await sleep(300); }
   await sleep(1200);
   s = JSON.parse(await ev(ESTADO));
   check('T4a al 100% sale la celebración sola', s.wf, JSON.stringify({ wf: s.wf }));
-  await ev(`(()=>{window._nivel=0;window._showLevelUpReal=showLevelUp;showLevelUp=()=>{window._nivel++;};_pendingLevelUp={n:'prueba'};})()`);
   const d4 = dialogos.length;
   await ev(`document.querySelector('#workout-finish [onclick="closeWorkoutFinish()"]').click()`); await sleep(700);
   h = JSON.parse(await ev(HOJA));
@@ -167,13 +166,11 @@ try {
   check('T4c es SOLO la parte del cambio: «¿Y la próxima vez?» + «Listo», sin «Seguir entrenando»', h.t?.tx === '¿Y la próxima vez?' && h.ok?.tx === 'Listo' && !h.no?.vis && !h.s?.vis, JSON.stringify({ t: h.t?.tx, ok: h.ok?.tx, no: h.no?.vis, s: h.s?.vis }));
   check('T4d el texto nombra el cambio sin repetir la pregunta', h.cambio?.tx === 'Hoy cambiaste el orden de los ejercicios.', h.cambio?.tx);
   await foto('t4-cambio-claro');
-  check('T4e la subida de nivel ESPERA la respuesta (no sale encima de la hoja)', (await ev(`window._nivel`)) === 0, String(await ev(`window._nivel`)));
   await fondo(); await sleep(700);
   s = JSON.parse(await ev(ESTADO));
   check('T4f cerrar sin elegir = «Solo hoy»: el plan NO cambia', s.plan === 'e42,e15,e45', s.plan);
   check('T4g y el cambio de hoy se limpia igual', !s.work && !s.dirty, JSON.stringify({ work: s.work, dirty: s.dirty }));
-  check('T4h la subida de nivel sale después de responder', (await ev(`window._nivel`)) === 1, String(await ev(`window._nivel`)));
-  await ev(`(()=>{showLevelUp=window._showLevelUpReal;})()`);
+  check('T4h después de responder no sale otra pantalla (el nivel es una línea del cierre desde v824)', (await ev(`!document.getElementById('level-up')&&!document.querySelector('.mdbg.on')`)) === true);
 
   // ── T5: al 100% con cambio + «Siempre» + «Listo» ──
   m = await ev(MONTAR('claro'));

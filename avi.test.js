@@ -32453,10 +32453,9 @@ test('🔒 CABLEADO v819 · el cierre ya no abre ventanas del navegador: pregunt
   // offerKeepReorder pregunta con la hoja, y sin cambio limpia igual (dos llamadas a guardarCambioDeHoy).
   const o = cuerpo(a4, 'offerKeepReorder');
   assert.ok(/terminarPreguntar\(/.test(o) && (o.match(/guardarCambioDeHoy\(/g) || []).length === 2, 'offerKeepReorder dejó de preguntar con la hoja o de limpiar sin cambio');
-  // La subida de nivel espera la respuesta (si no, sale encima de la hoja).
+  // v824 · la subida de nivel ya no es otra pantalla encadenada detrás de la hoja: es una línea del cierre.
   const cw = cuerpo(a4, 'closeWorkoutFinish');
-  assert.ok(/offerKeepReorder\(\s*\(\)\s*=>\s*\{[^]*showLevelUp/.test(cw), '🔴 la subida de nivel ya no espera la respuesta: tapa la hoja');
-  assert.strictEqual((cw.match(/showLevelUp/g) || []).length, 1, 'la subida de nivel se llama también fuera de la respuesta');
+  assert.ok(/offerKeepReorder\(\)/.test(cw) && !/showLevelUp|_pendingLevelUp/.test(cw), '🔴 «Continuar» volvió a encadenar otra pantalla después de la hoja');
   // Cerrar sin elegir: si preguntaba por terminar = seguir entrenando; si solo por el cambio = «Solo hoy».
   assert.ok(/t\.tipo\s*===\s*'cambio'[^\n]*alOk\(false\)/.test(cuerpo(a4, '_terminarSinElegir')),
     '🔴 cerrar la hoja sin elegir dejó de valer «Solo hoy» (o empezó a terminar el entreno)');
@@ -32806,6 +32805,50 @@ test('🔴 v823 · la hoja «¿Cómo lo llevas hoy?», la movilidad en el calent
   ['per-top', 'per-back', 'per-q', 'per-s', 'per-chips', 'per-chip', 'per-bx', 'per-tx', 'per-priv', 'per-go', 'gm-hoy-tag'].forEach(c =>
     assert.strictEqual((css.match(new RegExp('^\\.' + c + '\\{', 'gm')) || []).length, 1, '🔴 la clase .' + c + ' está declarada dos veces'));
   assert.ok(/\.per-chip\{[^}]*min-height:58px/.test(css) && /\.per-back\{[^}]*min-height:36px/.test(css) && /\.per-go\{min-height:48px\}/.test(css), '🔴 las casillas o los botones quedaron chicos para el dedo');
+});
+
+// ══════════════════════════════════════════════════════
+// v824 · LA SUBIDA DE NIVEL ES UNA LÍNEA DEL CIERRE (auditoría de experiencia, tanda 3, dibujo aprobado el 19-dic)
+// Hasta v823, al tocar «Continuar» salía OTRA pantalla con el nivel y la foto de un hombre, también para las mujeres.
+// ══════════════════════════════════════════════════════
+test('🔴 v824 · nivelSubido: solo el entreno que cruza el nivel, y una vez por teléfono', () => {
+  const { nivelSubido } = core;
+  assert.strictEqual(nivelSubido(10, 0).name, 'Constante', 'el entreno 10 sube a Constante');
+  assert.strictEqual(nivelSubido(30, 2).name, 'Comprometido');
+  assert.strictEqual(nivelSubido(120, 4).name, 'Élite AVI');
+  assert.strictEqual(nivelSubido(10, 2), null, '🔴 un nivel ya celebrado en este teléfono vuelve a salir');
+  assert.strictEqual(nivelSubido(11, 0), null, '🔴 sale el nivel en un entreno que no lo cruzó');
+  assert.strictEqual(nivelSubido(9, 0), null);
+  assert.strictEqual(nivelSubido(1, 0), null, 'el primer entreno no es «subir» de nivel: Arranque es el de partida');
+  for (const x of [0, -3, NaN, null, undefined, 'x']) assert.strictEqual(nivelSubido(x, 0), null, 'sin entrenos no hay nivel: ' + x);
+  // Cada entreno de 1 a 130 sube como mucho una vez y exactamente en los 4 umbrales.
+  const subidas = [];
+  for (let t = 1, visto = 0; t <= 130; t++) { const L = nivelSubido(t, visto); if (L) { subidas.push(t); visto = L.n; } }
+  assert.deepStrictEqual(subidas, [10, 30, 60, 120]);
+});
+test('🔴 v824 · la subida de nivel es una línea del cierre: ya no hay otra pantalla', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => sinComentarios(fs.readFileSync(path.join(__dirname, f), 'utf8')).replace(/\r/g, '');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const a4 = rd('app-4-entreno.js');
+  assert.ok(!/id="level-up"/.test(html), '🔴 volvió la pantalla del nivel');
+  for (const f of ['app-1-infra.js', 'app-2-login.js', 'app-3-coach.js', 'app-4-entreno.js', 'app-5-salud.js', 'app-6-extra.js', 'app-7-community.js']) {
+    if (!fs.existsSync(path.join(__dirname, f))) continue;
+    assert.ok(!/showLevelUp|closeLevelUp|_pendingLevelUp|'level-up'/.test(rd(f)), '🔴 ' + f + ' sigue llamando a la pantalla del nivel');
+  }
+  // La línea va entre «Lo mejor de hoy» y «¿Cómo te sentiste hoy?», como en el dibujo.
+  const iP = html.indexOf('id="wf-prs"'), iN = html.indexOf('id="wf-nivel"'), iF = html.indexOf('id="wf-feeling"');
+  assert.ok(iP > 0 && iN > iP && iF > iN, '🔴 la línea del nivel no va entre «Lo mejor de hoy» y «¿Cómo te sentiste?»');
+  const sw = a4.slice(a4.indexOf('function showWorkoutFinish('), a4.indexOf('\nfunction ', a4.indexOf('function showWorkoutFinish(') + 10));
+  assert.ok(/const L=nivelSubido\(tot,parseInt\(localStorage\.getItem\(seenKey\)/.test(sw), '🔴 el cierre no decide el nivel con nivelSubido y lo ya celebrado');
+  assert.ok(/localStorage\.setItem\(seenKey,String\(L\.n\)\)/.test(sw), '🔴 el nivel no queda anotado como celebrado: saldría en cada cierre');
+  assert.ok(/_wfNivel\.innerHTML='';/.test(sw), '🔴 la línea del nivel no se limpia: el cierre siguiente la repetiría');
+  assert.ok(/Subiste a nivel <b>\$\{esc\(L\.name\)\}<\/b>&nbsp;·&nbsp;\$\{tot\}&nbsp;entrenos/.test(sw), '🔴 la línea del nivel cambió o va sin esc()');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  for (const c of ['wf-linea', 'wf-nivel']) assert.strictEqual((css.match(new RegExp('^\\.' + c + '\\{', 'gm')) || []).length, 1, '🔴 la clase .' + c + ' está declarada dos veces');
+  assert.ok(/\.wf-nivel:empty\{display:none\}/.test(css), 'sin nivel, el hueco de la línea queda vacío');
+  assert.ok(/\.wf-linea\{[^}]*background:linear-gradient\(135deg,rgba\(4,8,10,\.62\)/.test(css), '🔴 la línea perdió su fondo propio: el contraste dependería de la foto');
+  assert.ok(!/#level-up|\.lu-ring|\.lu-num/.test(css), 'quedaron estilos de la pantalla que ya no existe');
 });
 
 // ══════════════════════════════════════════════════════
