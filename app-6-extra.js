@@ -371,12 +371,10 @@ function gmMoveEx(ei,dir){
 }
 
 // ══════════ REPORTE DE DOLOR (pedido Camilo 2026-07-07) ══════════
-// v314 (estudio, mejora 5): micro-celebración al marcar — pop de 450ms en el check.
-// Solo presentación; respeta prefers-reduced-motion vía CSS.
-// CANDADO: al quitar .gm-pop el animation-name volvería a checkDone (.gm-check.checked) y
-// per spec esa animación ARRANCARÍA fresca → doble rebote a los 500ms. El inline 'none' lo
-// corta; se limpia al inicio del próximo pop (los re-renders crean elementos nuevos, sin inline).
-function _gmPop(el){ if(!el)return; clearTimeout(el._popT); el.style.animation=''; el.classList.remove('gm-pop'); void el.offsetWidth; el.classList.add('gm-pop'); el._popT=setTimeout(()=>{try{el.style.animation='none';el.classList.remove('gm-pop');}catch(e){}},500); }
+// v314 (estudio, mejora 5): micro-celebración al marcar — pop corto en el check (v818: 200 ms; antes 450).
+// Solo presentación; respeta prefers-reduced-motion vía CSS. El inline 'none' al terminar impide que
+// otra animación de .gm-check.checked arranque fresca al quitar la clase; se limpia al inicio del próximo pop.
+function _gmPop(el){ if(!el)return; clearTimeout(el._popT); el.style.animation=''; el.classList.remove('gm-pop'); void el.offsetWidth; el.classList.add('gm-pop'); el._popT=setTimeout(()=>{try{el.style.animation='none';el.classList.remove('gm-pop');}catch(e){}},260); }
 // F4 (v308): íconos de marca en el guiado — SOLO presentación (innerHTML). Los tokens de
 // estado ✓/○/▶/⏸ que la lógica y el harness leen por textContent NO se tocan.
 const _gmIco=(n,sz,fb)=>typeof aviIcon==='function'?aviIcon(n,sz):fb;

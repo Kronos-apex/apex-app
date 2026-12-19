@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🎯 2026-12-19 — v818: el botón de marcar la serie se ve de 48 px y dice qué hace
+- Auditoría de experiencia (18/19-dic, tanda 1, aprobada: «arranca con la primera tanda»). `.gm-check` 38 → 48 px visibles (respondía en 44 por el `::after`), palomita gris por CSS (`::before`; el texto sigue «○»/«✓» porque la lógica y los harness lo leen), `:active` escala .97, pop 450 → 200 ms a 1,08 y fuera `checkDone` (corría en cada re-render). `.gm-sinput` 48 de alto y 18 px; con «Grande» el botón va a 40 (≈47 en pantalla), «Muy grande» sigue en 34 (≈48).
+- Probado: test 🔒 v818 (sabotaje 48→38 lo pone rojo), `_verify-casillas-letra` 55/69 IGUAL que en v817 (las 14 fallas son previas: la sonda espera reps llenas desde v814 y «102.5» no cabe a 360 · Muy grande), capturas claro/oscuro/grande miradas. PENDIENTE re-verificación de Fable.
+
 ## 🔀 2026-12-18 — v817: el panel del coach y los dos aparatos ya no pisan colecciones enteras
 - R26 (S2 #2). `unirColumnaAlEscribir` (avi-core) + `_unirConNube`/`_unirHistPropio` (app-1): panel, fila propia, reconexión y cola del coach unen con la nube antes de subir. El historial: la nube primero (en la misma sesión gana quien escribe).
 - Probado: arnés de S2 antes/después, suite rápida 1828/1842 (+4), 9 sabotajes. Fuera: pagos/plantillas/biblioteca desde dos aparatos del coach.

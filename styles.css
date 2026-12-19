@@ -1384,7 +1384,6 @@ html[data-fs="lg"] .vm-row,html[data-fs="xl"] .vm-row{grid-template-columns:1fr 
 
 /* PR celebration */
 @keyframes prPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
-@keyframes checkDone{0%{transform:scale(1)}35%{transform:scale(.75)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes confettiFall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(60px) rotate(360deg);opacity:0}}
 .pr-banner{background:linear-gradient(135deg,#06402E,#13B583);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;color:white;display:flex;align-items:center;gap:12px;animation:prPop .4s ease-out;box-shadow:0 4px 20px rgba(45,106,79,.4)}
@@ -1641,11 +1640,11 @@ html[data-fs="lg"] .vm-row,html[data-fs="xl"] .vm-row{grid-template-columns:1fr 
 /* v313 (estudio, mejora 2): compartir — secundario sobre la foto, no compite con Continuar */
 .wf-btn.wf-share{background:rgba(4,8,10,.58);color:#EAFBF4;border:1.5px solid rgba(16,224,160,.55);box-shadow:none;margin-bottom:10px;backdrop-filter:blur(6px)}
 /* v314 (estudio, mejora 3): anclas de salto en Progreso — pegajosas al hacer scroll */
-/* v314 (estudio, mejora 5): micro-celebración al marcar una serie. CANDADO: el selector
-   lleva .checked porque .gm-check.checked (más abajo) trae animation:checkDone y con igual
-   especificidad ganaría por orden — el pop solo existe los 450ms de la marca (clase _gmPop). */
-@keyframes gmPop{0%{transform:scale(1)}45%{transform:scale(1.32);box-shadow:0 0 0 7px rgba(16,224,160,.22)}100%{transform:scale(1)}}
-.gm-check.checked.gm-pop{animation:gmPop .45s cubic-bezier(.2,.8,.3,1.2)}
+/* v314 (estudio, mejora 5): micro-celebración al marcar una serie; solo existe mientras dura la clase
+   .gm-pop que pone _gmPop. El selector lleva .checked para ganarle a cualquier regla de .gm-check.checked. */
+/* v818 · se marca ≈25 veces por entreno: el pop es corto (200 ms, escala 1,08). Antes 450 ms a 1,32 + checkDone en cada re-render. */
+@keyframes gmPop{0%{transform:scale(1)}45%{transform:scale(1.08);box-shadow:0 0 0 5px rgba(16,224,160,.22)}100%{transform:scale(1)}}
+.gm-check.checked.gm-pop{animation:gmPop .2s var(--ease-out)}
 @media (prefers-reduced-motion:reduce){.gm-check.checked.gm-pop{animation:none}}
 /* ── MOMENTOS FULL-BLEED: upsell Premium + subida de nivel (reusan el molde .wf-*) ── */
 #premium-upsell,#level-up{position:fixed;inset:0;z-index:905;display:none;background:#04080A;overflow:hidden}
@@ -1801,7 +1800,7 @@ html[data-fs="lg"] .vm-row,html[data-fs="xl"] .vm-row{grid-template-columns:1fr 
 .gm-set-num{width:28px;height:28px;border-radius:50%;background:var(--br);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--t3);transition:background var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
 .gm-set-row.active-set .gm-set-num{background:var(--g);color:white}
 .gm-set-row.set-done .gm-set-num{background:var(--g);color:white}
-.gm-sinput{background:var(--w);border:1.5px solid var(--br2);border-radius:8px;padding:8px 3px;font-family:inherit;font-size:16px;font-weight:700;color:var(--t1);text-align:center;width:100%;-moz-appearance:textfield}
+.gm-sinput{background:var(--w);border:1.5px solid var(--br2);border-radius:8px;padding:8px 3px;min-height:48px;font-family:inherit;font-size:18px;font-weight:700;color:var(--t1);text-align:center;width:100%;-moz-appearance:textfield}
 .gm-sinput::-webkit-outer-spin-button,.gm-sinput::-webkit-inner-spin-button{-webkit-appearance:none}
 .gm-sinput:focus{outline:none;border-color:var(--g2)}
 .gm-sinput[readonly]{background:transparent;border-color:transparent;color:var(--t2)}
@@ -1871,11 +1870,16 @@ html .gm-sinput.gm-falta:not([readonly]){border-color:var(--rd);background:var(-
 .gm-rest-salto-in-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gm-rest-salto-in-opt{min-height:44px;padding:6px 8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.10);color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .hist-rir{font-size:10px;font-weight:600;color:var(--t2);margin-top:2px}
-.gm-check{position:relative;width:38px;height:38px;border-radius:10px;border:2px solid var(--br2);background:transparent;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out);flex-shrink:0}
+/* v818 · el botón que más se toca (≈25 veces por entreno) se VE del tamaño que responde (antes 38 visibles y 44 de toque)
+   y dice qué hace: palomita gris que se pone verde. El «○» sigue en el texto: la lógica y los harness lo leen. */
+.gm-check{position:relative;width:48px;height:48px;border-radius:12px;border:2px solid color-mix(in srgb,var(--t3) 55%,transparent);background:color-mix(in srgb,var(--t3) 8%,transparent);cursor:pointer;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;transition:background var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out),transform var(--dur-fast) var(--ease-out);flex-shrink:0}
+.gm-check:not(.checked){font-size:0}
+.gm-check:not(.checked)::before{content:'✓';font-size:22px;line-height:1;color:color-mix(in srgb,var(--t3) 80%,transparent)}
+.gm-check:active{transform:scale(.97)}
 /* Área táctil 44px efectiva sin agrandar el cuadro visual (mín. móvil recomendado). */
-.gm-check::after{content:'';position:absolute;inset:-3px;border-radius:12px}
+.gm-check::after{content:'';position:absolute;inset:-4px;border-radius:14px}
 .gm-check:hover{border-color:var(--g2)}
-.gm-check.checked{background:var(--g);border-color:var(--g);color:white;animation:checkDone .3s cubic-bezier(.4,0,.2,1)}
+.gm-check.checked{background:var(--g);border-color:var(--g);color:white}
 /* Filas auxiliares del guiado: calentamiento (ámbar) + dropset (azul) */
 .gm-set-row.gm-warm .gm-set-num.warm{background:rgba(232,151,58,.16);color:var(--ylt);font-size:15px}
 .gm-set-row.gm-warm.set-done{background:rgba(232,151,58,.08);border-color:#E8973A55}
@@ -1992,6 +1996,9 @@ html[data-fs="lg"] .gm-set-row, html[data-fs="xl"] .gm-set-row{ grid-template-co
 html[data-fs="xl"] .gm-ex-card{ padding-left:12px; padding-right:12px; }
 html[data-fs="xl"] .gm-sinput{ font-size:15px; }
 html[data-fs="xl"] .gm-set-row .gm-check{ width:34px; height:34px; }
+/* v818 · con el zoom (1,18 y 1,40) estos tamaños ya dan ≈48 px en pantalla sin quitarle ancho al número */
+html[data-fs="lg"] .gm-set-row .gm-check{ width:40px; height:40px; }
+html[data-fs="lg"] .gm-sinput, html[data-fs="xl"] .gm-sinput{ min-height:40px; }
 /* v790 · con letra XL «▶ Empezar» no cabe al lado de los segundos: baja a su renglón, a todo el ancho */
 html[data-fs="xl"] .gm-set-tiempo{ grid-template-columns:28px 1fr; row-gap:8px; }
 html[data-fs="xl"] .gm-set-tiempo .gm-timer-go{ grid-column:1/-1; }

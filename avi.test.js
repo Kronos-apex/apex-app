@@ -32345,6 +32345,29 @@ test('v817 · CABLEADO: la fila propia, la subida al reconectar y la cola del co
   assert.strictEqual((pcw.match(/await _unirConNube\(/g) || []).length, 2, '🔴 el panel no une en su fila y en la del asesorado');
 });
 
+// v818 · Auditoría de experiencia (19-dic), tanda 1: marcar la serie es el toque más repetido de la app
+// (5.381 series en 30 días). Se VE del tamaño que responde y dice qué hace; las casillas crecen a 48 de alto.
+test('🔒 v818 · el botón de marcar se ve de 48 px, con palomita gris, y las casillas miden 48 de alto', () => {
+  const fs = require('fs'), path = require('path');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\r/g, '');
+  const regla = sel => { const i = css.indexOf('\n' + sel + '{'); return i < 0 ? '' : css.slice(i + sel.length + 2, css.indexOf('}', i)); };
+  const chk = regla('.gm-check');
+  assert.ok(/width:48px;height:48px;/.test(chk), '🔴 el botón de marcar volvió a verse de 38 px');
+  assert.ok(/inset:-4px/.test(regla('.gm-check::after')), '🔴 el borde invisible de toque se achicó');
+  assert.ok(/font-size:0/.test(regla('.gm-check:not(.checked)')) && /content:'✓'/.test(regla('.gm-check:not(.checked)::before')),
+    '🔴 sin marcar volvió a verse el «○»: no dice qué hace');
+  assert.ok(/transform:scale\(\.97\)/.test(regla('.gm-check:active')), '🔴 el botón dejó de responder al presionarlo');
+  assert.ok(!/animation/.test(regla('.gm-check.checked')), '🔴 volvió una animación en cada serie hecha: se repite en cada re-render');
+  const pop = regla('.gm-check.checked.gm-pop');
+  assert.ok(/gmPop \.2s/.test(pop), '🔴 el pop al marcar volvió a durar más de 200 ms');
+  assert.ok(/min-height:48px/.test(regla('.gm-sinput')), '🔴 las casillas de kilos y repeticiones volvieron a 36 de alto');
+  assert.ok(/html\[data-fs="lg"\] \.gm-set-row \.gm-check\{ width:40px; height:40px; \}/.test(css), '🔴 con letra «Grande» el botón le quita ancho al número');
+  // El «○» sigue en el texto: la lógica y los harness leen ✓/○ por textContent.
+  const gm = fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8');
+  assert.ok(/\$\{done\?'✓':'○'\}<\/button>/.test(gm), '🔴 cambió el token ✓/○ que leen la lógica y los harness');
+  assert.ok(/el\._popT=setTimeout\([\s\S]{0,120}\},260\);/.test(gm), 'el fin del pop no va con su duración');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
