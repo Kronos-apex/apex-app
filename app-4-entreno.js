@@ -219,8 +219,21 @@ function initClientView(client){
 
 // Momento de bienvenida personalizado al entrar — saluda por su nombre y
 // conecta con el coach y con el día de hoy. Nuestra alma, no la de Nike.
+// v820 · Solo la PRIMERA vez que abre la app en el día (por persona, en este celular), 3 s, y nunca con un
+// entreno de hoy empezado o terminado: volver a la app a mitad del entreno no puede taparle la serie.
+const SALUDO_DIA_KEY='ax_cw_dia_';
+function _entrenoDeHoyEmpezado(client){
+  const hoy=new Date().toDateString();
+  try{
+    return ((client&&client.routines)||[]).some(r=>r&&localStorage.getItem('session_date_'+r.id)===hoy&&_todayHasProgress(r));
+  }catch(e){ return false; }
+}
 function showClientWelcome(client){
   const el=document.getElementById('cwelcome'); if(!el||!client) return;
+  const _dia=habitDayKey(), _k=SALUDO_DIA_KEY+client.id;
+  let _ultimo=null; try{ _ultimo=localStorage.getItem(_k); }catch(e){}
+  if(!saludoToca({hoy:_dia,ultimo:_ultimo,entrenoEmpezado:_entrenoDeHoyEmpezado(client)})) return;
+  try{ localStorage.setItem(_k,_dia); }catch(e){}
   const first=esc((client.name||'').split(' ')[0]||'crack');
   const h=new Date().getHours();
   const hi=h<13?'¡Buenos días':(h<20?'¡Buenas tardes':'¡Buenas noches');
@@ -239,7 +252,7 @@ function showClientWelcome(client){
   document.getElementById('cw-line').innerHTML=line;
   el.classList.add('on');
   clearTimeout(window._cwTimer);
-  window._cwTimer=setTimeout(hideClientWelcome, 5200);
+  window._cwTimer=setTimeout(hideClientWelcome, SALUDO_MS);
 }
 function hideClientWelcome(){
   const el=document.getElementById('cwelcome'); if(el)el.classList.remove('on');

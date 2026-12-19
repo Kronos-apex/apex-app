@@ -32466,6 +32466,38 @@ test('🔒 CABLEADO v819 · el cierre ya no abre ventanas del navegador: pregunt
   assert.ok(css.includes('.te-op{min-height:48px'), '«Solo hoy» y «Siempre» miden 48 de alto');
 });
 
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+// v820 · el saludo de bienvenida: 1.ª apertura del día, 3 s, nunca con un entreno empezado (tanda 1)
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+test('🔒 v820 · saludoToca: la primera apertura del día y nunca con un entreno empezado', () => {
+  assert.strictEqual(core.SALUDO_MS, 3000, 'el saludo dura 3 s (antes 5,2 s)');
+  assert.strictEqual(core.saludoToca({ hoy: '2026-12-19', ultimo: null, entrenoEmpezado: false }), true, 'primera vez en este celular');
+  assert.strictEqual(core.saludoToca({ hoy: '2026-12-19', ultimo: '2026-12-18', entrenoEmpezado: false }), true, 'primera apertura de un día nuevo');
+  assert.strictEqual(core.saludoToca({ hoy: '2026-12-19', ultimo: '2026-12-19', entrenoEmpezado: false }), false, '🔴 la segunda apertura del día volvió a saludar');
+  assert.strictEqual(core.saludoToca({ hoy: '2026-12-19', ultimo: null, entrenoEmpezado: true }), false, '🔴 el saludo tapa un entreno empezado');
+  assert.strictEqual(core.saludoToca({ hoy: '', ultimo: null }), false, 'sin día no se decide nada');
+  assert.strictEqual(core.saludoToca(null), false);
+});
+
+test('🔒 CABLEADO v820 · showClientWelcome pregunta a saludoToca, anota el día y dura SALUDO_MS', () => {
+  const fs = require('fs'), path = require('path');
+  const a4 = fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8').replace(/\r/g, '');
+  const i = a4.indexOf('function showClientWelcome(');
+  assert.ok(i > 0, 'falta showClientWelcome');
+  const f = sinComentarios(a4.slice(i, a4.indexOf('\nfunction ', i + 10)));
+  const iToca = f.indexOf('saludoToca('), iOn = f.indexOf("classList.add('on')"), iSet = f.indexOf('localStorage.setItem(_k,_dia)');
+  assert.ok(iToca > 0 && iOn > iToca, '🔴 el saludo se muestra sin preguntar si toca');
+  assert.ok(/if\s*\(\s*!saludoToca\(/.test(f), 'si no toca, tiene que salir antes de pintar');
+  assert.ok(iSet > iToca && iSet < iOn, 'el día se anota cuando de verdad se va a mostrar');
+  assert.ok(/entrenoEmpezado\s*:\s*_entrenoDeHoyEmpezado\(client\)/.test(f), '🔴 el saludo dejó de mirar si hay un entreno empezado');
+  assert.ok(/setTimeout\(hideClientWelcome,\s*SALUDO_MS\)/.test(f) && !/5200/.test(f), '🔴 el saludo volvió a durar 5,2 s');
+  // «Empezado» se lee de donde el entreno guarda su progreso, y solo de rutinas con sesión de HOY
+  // (las de otro día conservan sus `done_` hasta que se vuelven a pintar).
+  const j = a4.indexOf('function _entrenoDeHoyEmpezado(');
+  const g = sinComentarios(a4.slice(j, a4.indexOf('\nfunction ', j + 10)));
+  assert.ok(/session_date_/.test(g) && /toDateString\(\)/.test(g) && /_todayHasProgress\(/.test(g), '«entreno empezado» tiene que mirar la sesión de HOY');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

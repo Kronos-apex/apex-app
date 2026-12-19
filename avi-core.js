@@ -15550,6 +15550,18 @@ function terminarHojaModelo(o) {
   return { tipo: 'directo' };
 }
 
+// ── v820 · El saludo de bienvenida: la PRIMERA apertura del día, 3 s, y nunca con un entreno empezado ──
+// Auditoría de experiencia (tanda 1, aprobada por el dueño el 19-dic). Salía en CADA apertura y tapaba la
+// pantalla 5,2 s, también al volver a la app a mitad del entreno (el celular la cierra entre series).
+// `hoy` y `ultimo` son claves de día (`habitDayKey`); `ultimo` = el día en que se mostró por última vez.
+const SALUDO_MS = 3000;
+function saludoToca(o) {
+  const hoy = o && o.hoy;
+  if (!hoy || typeof hoy !== 'string') return false;
+  if (o.entrenoEmpezado) return false;
+  return o.ultimo !== hoy;
+}
+
 // ── Exportación dual: navegador (global) + Node (module.exports) ──
 // ── EL CANAL POR EL QUE LLEGÓ (v699, 3-oct-2026) ─────────────────────────────────────────────────────
 // Pedido del PO: medir qué canal (Instagram, TikTok, el estado de WhatsApp, una recomendación…) trae a
@@ -16931,6 +16943,8 @@ if (typeof module !== 'undefined' && module.exports) {
     cambioRutinaHoy,
     cambioRutinaTexto,
     terminarHojaModelo,
+    SALUDO_MS,
+    saludoToca,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,
