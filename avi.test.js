@@ -32498,6 +32498,42 @@ test('🔒 CABLEADO v820 · showClientWelcome pregunta a saludoToca, anota el d�
   assert.ok(/session_date_/.test(g) && /toDateString\(\)/.test(g) && /_todayHasProgress\(/.test(g), '«entreno empezado» tiene que mirar la sesión de HOY');
 });
 
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+// v821 · detalles de la tanda 1: «Peso corporal», la etiqueta del cardio cabe y «Ayuda» de 44 px
+// ═════════════════════════════════════════════════════════════════════════════════════════════════
+test('🔒 v821 · exTipoTexto: «Bodyweight» se lee «Peso corporal»; los demás tipos quedan igual', () => {
+  assert.strictEqual(core.exTipoTexto('Bodyweight'), 'Peso corporal');
+  assert.strictEqual(core.exTipoTexto(' Bodyweight '), 'Peso corporal');
+  for (const t of ['Compuesto', 'Aislamiento', 'Funcional', 'HIIT', 'Cardio', 'Movilidad', 'Isométrico']) assert.strictEqual(core.exTipoTexto(t), t);
+  assert.strictEqual(core.exTipoTexto(null), '');
+  assert.strictEqual(core.exTipoTexto('constructor'), 'constructor', 'un tipo raro no saca nada del prototipo');
+  // Ningún tipo del catálogo queda en inglés en pantalla (HIIT es la palabra que se usa en el gimnasio).
+  const fs = require('fs'), path = require('path');
+  const infra = fs.readFileSync(path.join(__dirname, 'app-1-infra.js'), 'utf8');
+  const tipos = [...new Set([...infra.matchAll(/type:'([^']+)'/g)].map(m => m[1]))].filter(x => x !== 'signup');
+  const ingles = tipos.map(core.exTipoTexto).filter(x => /^(Bodyweight|Compound|Isolation|Mobility|Functional)$/.test(x));
+  assert.deepStrictEqual(ingles, [], 'tipos en inglés en pantalla: ' + ingles.join(', '));
+});
+
+test('🔒 CABLEADO v821 · el tipo se pinta traducido, el cardio cabe en el aro, «Ayuda» y las pestañas miden 44', () => {
+  const fs = require('fs'), path = require('path');
+  const lee = n => fs.readFileSync(path.join(__dirname, n), 'utf8');
+  const a6 = sinComentarios(lee('app-6-extra.js')), a2 = sinComentarios(lee('app-2-login.js')), a3 = sinComentarios(lee('app-3-coach.js'));
+  assert.ok(/getElementById\('exd-type'\)\.textContent = \(typeof exTipoTexto==='function'\) \? exTipoTexto\(ex\.type\)/.test(a6),
+    '🔴 la ficha de técnica volvió a pintar el tipo crudo («Bodyweight»)');
+  for (const [src, n] of [[a2, 'app-2'], [a3, 'app-3']])
+    assert.ok(!/esc\(e\.type\)/.test(src), `🔴 ${n} pinta el tipo crudo`);
+  // La etiqueta del aro del cardio es UNA palabra (el aro mide 160 px y va en mayúsculas espaciadas).
+  const i = a6.indexOf("titleEl.textContent='🚴 ¡Dale! Cardio en marcha'");
+  assert.ok(i > 0, 'falta el arranque del cardio');
+  const tramo = a6.slice(i - 400, i + 400);
+  const lbl = /lblEl\.textContent='([^']*)'/.exec(tramo);
+  assert.ok(lbl && lbl[1].length <= 10 && !/\s/.test(lbl[1]), '🔴 la etiqueta del cardio no cabe en el aro: ' + (lbl && lbl[1]));
+  assert.ok(/nextEl\.textContent='El cardio se marca solo al llegar a 0\.'/.test(tramo), 'el aviso de que se marca solo se perdió');
+  assert.ok(/#cn-help-btn\{min-height:44px\}/.test(lee('styles.css')), '🔴 «Ayuda» volvió a tocarse en 36 px');
+  assert.ok(lee('styles.css').includes('.dt-tab{flex:1 0 auto;position:relative;min-height:44px;'), '🔴 las pestañas (Progreso, ficha, Asesorados, Tienda) volvieron a 38 px');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

@@ -4,6 +4,10 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔤 2026-12-19 — v821: «Peso corporal», el cardio cabe en el aro, «Ayuda» y las pestañas de 44 px
+- Auditoría de experiencia (tanda 1, hallazgo 9, aprobada). La ficha de técnica decía «Bodyweight · TIPO» en 57 ejercicios: ahora `exTipoTexto` (avi-core) pinta «Peso corporal» en la ficha y en las listas de app-2/app-3; el DATO sigue siendo `'Bodyweight'` (lo leen el generador, los filtros y las plantillas). En el cardio en marcha «SE MARCA SOLO AL LLEGAR A 0» se salía del aro: en el aro va «quedan» y el aviso pasa a la línea de debajo («El cardio se marca solo al llegar a 0.»), que en el cardio estaba vacía. `#cn-help-btn` 36 → 44 px; `.dt-tab` (Progreso, ficha del coach, Asesorados, Tienda) 38 → 44 px (`_sabotaje-v707` sigue la regla nueva).
+- Probado: 2 tests nuevos (suite rápida 1837/1851; sabotaje «etiqueta larga del cardio» la pone roja), y en el navegador (app local, asesorada inventada): Ayuda 81×44, pestañas Resumen/Historial/Récords/Logros 44, ficha de Dominadas «Peso corporal», «QUEDAN» dentro del aro también con «Muy grande»; cero jsErrors.
+
 ## 👋 2026-12-19 — v820: el saludo sale solo la primera vez del día, dura 3 s y nunca con un entreno empezado
 - Auditoría de experiencia (tanda 1, aprobada). El saludo («¡Buenas tardes, X! Hoy te toca…») salía en CADA apertura y tapaba la pantalla 5,2 s, también al volver a la app a mitad del entreno (el celular la cierra entre series). Ahora sale solo en la primera apertura del día (por persona y celular, clave local `ax_cw_dia_<id>` con `habitDayKey`), dura 3 s (`SALUDO_MS`) y no sale si una rutina tiene sesión de HOY (`session_date_`) con progreso (`_todayHasProgress`).
 - Puro en avi-core: `saludoToca({hoy, ultimo, entrenoEmpezado})` y `SALUDO_MS`. En app-4: `_entrenoDeHoyEmpezado(client)` y `showClientWelcome` pregunta antes de pintar y anota el día solo cuando de verdad lo muestra. La tarjeta de novedades (app-6) ya miraba si `#cwelcome` estaba visible: sin saludo, simplemente no espera.

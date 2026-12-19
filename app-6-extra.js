@@ -1726,9 +1726,11 @@ function gmCardioTimer(ei, mins, sets){
   _gmRestRir(null); // v682: el mismo recuadro sirve a la plancha y al cardio — ahí no se pregunta
   _gmRestSalto(null);   // v689 · el cardio: ahí no hay salto que preguntar
   if(breEl)breEl.style.display='none';
-  if(nextEl)nextEl.textContent='';
+  // v821 · «se marca solo al llegar a 0» se salía del aro (lo mismo que la plancha en v790): en el aro va una
+  // palabra y el aviso pasa a la línea de debajo, que en el cardio estaba vacía.
+  if(nextEl)nextEl.textContent='El cardio se marca solo al llegar a 0.';
   if(titleEl)titleEl.textContent='🚴 ¡Dale! Cardio en marcha';
-  if(lblEl)lblEl.textContent='se marca solo al llegar a 0';
+  if(lblEl)lblEl.textContent='quedan';
   overlay.classList.add('gm-hold','gm-cardio');
   _gmWireRestMinimize(overlay);
   const sk=overlay.querySelector('.gm-rest-skip'); if(sk)sk.textContent='⏹ Cancelar sin marcar';
@@ -3405,7 +3407,7 @@ function _showExSheet(ex, isCoach, editable){
     const _u = (typeof repsRotulo === 'function') ? repsRotulo(ex, ex.reps) : repsUnitOf(ex);   // v784 · «Reps por pierna»
     _rl.textContent = _u.charAt(0).toUpperCase() + _u.slice(1);
   }
-  document.getElementById('exd-type').textContent = ex.type;
+  document.getElementById('exd-type').textContent = (typeof exTipoTexto==='function') ? exTipoTexto(ex.type) : ex.type;   // v821 · «Peso corporal», no «Bodyweight»
 
   // Simple description (shown to asesorado)
   const simpleWrap = document.getElementById('exd-simple-wrap');

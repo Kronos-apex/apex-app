@@ -26,7 +26,7 @@ const SABOTAJES = [
   ['suite', 'un bloque (las medidas) se queda fuera de su pestaña', 'html', '        <div style="margin-bottom:16px" id="d-med-wrap">', '        </section><section><div style="margin-bottom:16px" id="d-med-wrap">'],
   ['suite', 'el plan de choque vuelve al Resumen', 'html', '        <div id="d-shock" style="display:none;margin-bottom:13px"></div>\n', ''],
   // ── Las cinco caben y se tocan ──
-  ['nav', 'la barra vuelve a botones sueltos y «Pagos» queda fuera a 360 px', 'css', '.dt-tab{flex:1 0 auto;position:relative;min-height:38px;padding:0 6px;', '.dt-tab{flex:1 0 auto;position:relative;min-height:38px;padding:0 14px;'],
+  ['nav', 'la barra vuelve a botones sueltos y «Pagos» queda fuera a 360 px', 'css', '.dt-tab{flex:1 0 auto;position:relative;min-height:44px;padding:0 6px;', '.dt-tab{flex:1 0 auto;position:relative;min-height:38px;padding:0 14px;'],
   ['nav', 'con «Muy grande» la barra no trae la elegida a la vista', 'e3', 'seg.scrollLeft+=(r.left+r.width/2)-(sr.left+sr.width/2);', 'void 0;'],
   ['nav', 'la barra deja de quedarse fija al bajar', 'css', '.dt-tabs{position:sticky;top:0;', '.dt-tabs{position:relative;top:0;'],
   ['nav', 'cambiar de pestaña con la ficha bajada se queda a media altura', 'e3', 'if(main.scrollTop>y) main.scrollTop=y;', 'void 0;'],

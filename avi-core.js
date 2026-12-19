@@ -15562,6 +15562,16 @@ function saludoToca(o) {
   return o.ultimo !== hoy;
 }
 
+// ── v821 · El tipo del ejercicio, en español para quien lo lee ──
+// El dato sigue siendo 'Bodyweight' (lo leen el generador, los filtros y las plantillas): solo cambia lo que se
+// pinta. Antes la ficha de técnica decía «Bodyweight · TIPO» en 57 ejercicios (auditoría de experiencia, tanda 1).
+const EX_TIPO_TEXTO = { Bodyweight: 'Peso corporal' };
+function exTipoTexto(tipo) {
+  if (tipo == null) return '';
+  const s = String(tipo).trim();
+  return Object.prototype.hasOwnProperty.call(EX_TIPO_TEXTO, s) ? EX_TIPO_TEXTO[s] : s;
+}
+
 // ── Exportación dual: navegador (global) + Node (module.exports) ──
 // ── EL CANAL POR EL QUE LLEGÓ (v699, 3-oct-2026) ─────────────────────────────────────────────────────
 // Pedido del PO: medir qué canal (Instagram, TikTok, el estado de WhatsApp, una recomendación…) trae a
@@ -16945,6 +16955,8 @@ if (typeof module !== 'undefined' && module.exports) {
     terminarHojaModelo,
     SALUDO_MS,
     saludoToca,
+    EX_TIPO_TEXTO,
+    exTipoTexto,
     WU_GEN_BY_PLACE,
     wuSessionImpact,
     wuRecipeCode,

@@ -863,6 +863,7 @@ html[data-fs="xl"] .qwc-opt-go{ font-size:16px; }
 .cnlogo{font-size:17px;font-weight:800;color:#fff}
 .cntopbar #cn-greet{color:rgba(255,255,255,.85)!important}
 .cntopbar #cn-help-btn{background:rgba(255,255,255,.15)!important;color:#fff!important}
+#cn-help-btn{min-height:44px} /* v821 · se tocaba en 36 (.btn); «‹ Volver» ya responde en 44 por su ::after */
 .cntopbar .btn.bg{background:rgba(255,255,255,.13);color:#fff;border-color:transparent}
 /* Tinte esmeralda muy sutil arriba del cuerpo, para fundir el encabezado con el contenido */
 .cnbody{background:linear-gradient(180deg,rgba(16,224,160,.06),var(--bg) 120px)}
@@ -2837,7 +2838,7 @@ button.gx-badge{font-family:inherit;cursor:pointer;width:100%;color:inherit}
    asomando cortada («Lo…») y la persona no sabía que había más. */
 .dt-tabs{position:sticky;top:0;z-index:6;background:var(--bg);padding:6px 0 10px}
 .dt-seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--br2);border-radius:var(--r);background:var(--w)}
-.dt-tab{flex:1 0 auto;position:relative;min-height:38px;padding:0 6px;border:0;border-radius:calc(var(--r) - 3px);background:none;color:var(--t2);font-family:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+.dt-tab{flex:1 0 auto;position:relative;min-height:44px;padding:0 6px;border:0;border-radius:calc(var(--r) - 3px);background:none;color:var(--t2);font-family:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
 .dt-tab[aria-selected="true"]{background:var(--g);color:white}
 .dt-tab:active{transform:scale(.97)}
 .dt-tab .dt-dot{position:absolute;top:5px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--or)}
