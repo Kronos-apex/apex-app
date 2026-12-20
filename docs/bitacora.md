@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 📸 2026-12-20 — v830: «Ver mi plan» muestra a una mujer a las mujeres
+- Radar del 20-dic: la primera pantalla de quien se registra (`showPlanReveal`) tenía de fondo a un hombre (`reveal.jpg`) para todo el mundo, como el cierre antes de la v604. El PO eligió viendo las 4 candidatas dibujadas en la pantalla real (página https://claude.ai/artifact/SN96tk2FVTjWD3TXtgpYuy): la A, la mujer de pie con camiseta AVI (`ath-woman-1.jpg`), que es la misma toma que la del hombre y la misma mujer del cierre de su primer entreno.
+- `revealPhotoFor` (avi-core, pura, la regla de `finishPhotoFor`: solo 'M' es hombre, sin dato mujer) y `showPlanReveal` la lee; `window.AVI_REVEAL_PHOTO` sigue mandando. Sin avi-core no pinta foto (mejor fondo liso que la de otra persona).
+- Probado: `_verify-reveal-foto` 6/6 (nuevo: mujer, hombre, sin sexo, CONTROL del override, la imagen carga y se ve), 2 sabotajes en rojo (la regla y el cableado), test en la suite (también afirma que la mujer de «Ver mi plan» es la del cierre), `_verify-registro-directo` verde.
+
 ## 🔧 2026-12-20 — v829: el botón del primer día con aire, y seis arneses que llevaban días en rojo sin decir nada
 - Pedido del dueño tras publicar v827 y v828: «arranca con los arreglos» (el radar).
 - **El defecto real:** con letra muy grande en 360 px, «Empezar mi primer entreno →» (portada del día 1, `.fr-cta`) quedaba a 7 px del borde y la flecha caía sola en una segunda línea. Ahora `padding:12px 18px`, `text-wrap:balance` y `&nbsp;` antes de la flecha: 44 px a cada lado, dos líneas parejas. El radar decía «Empezar mi entreno»: ese mide 13 px a cada lado y estaba bien (H9, el CONTROL); el que fallaba era el del primer día. Reproducido antes del arreglo (`_verify-hoy-limpio` H9b en rojo con 7 px), verde después. Test nuevo en la suite.

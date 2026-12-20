@@ -33198,6 +33198,26 @@ test('🔒 v829: «Empezar mi primer entreno» con aire a los lados y la flecha 
   assert.ok(!/Empezar mi primer entreno →/.test(a4), '🔴 quedó un botón con el espacio que se parte');
 });
 
+test('🔒 v830: «Ver mi plan» muestra a una mujer a las mujeres (y a quien no dijo su sexo); los hombres, la de siempre', () => {
+  // Radar del 20-dic; el PO eligió la opción A viendo las candidatas. En pantalla lo recorre `_verify-reveal-foto`.
+  const fs = require('fs'), path = require('path');
+  const { revealPhotoFor, REVEAL_PHOTO_M, REVEAL_PHOTO_F, WF_PHOTO_F } = core;
+  assert.strictEqual(REVEAL_PHOTO_F, 'media/brand/ath-woman-1.jpg', '🔴 cambió la foto que eligió el dueño');
+  assert.strictEqual(REVEAL_PHOTO_M, 'media/brand/reveal.jpg', '🔴 cambió la foto de los hombres');
+  assert.strictEqual(revealPhotoFor('F'), REVEAL_PHOTO_F, '🔴 a una mujer le sale un hombre');
+  assert.strictEqual(revealPhotoFor('M'), REVEAL_PHOTO_M, '🔴 a un hombre no le sale la suya');
+  [undefined, null, '', 'X'].forEach(v => assert.strictEqual(revealPhotoFor(v), REVEAL_PHOTO_F, '🔴 sin dato no cae a la de mujer: ' + v));
+  // La decisión fue «la misma mujer del cierre de su primer entreno»: si una cambia sin la otra, se separan.
+  assert.strictEqual(REVEAL_PHOTO_F, WF_PHOTO_F, '🔴 la mujer de «Ver mi plan» ya no es la del cierre');
+  [REVEAL_PHOTO_M, REVEAL_PHOTO_F].forEach(f => assert.ok(fs.existsSync(path.join(__dirname, f)), '🔴 falta el archivo ' + f));
+  // Cableado (sinComentarios): la pantalla lee la regla, y ya no hay una foto fija para todos.
+  const a3 = fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+  const i = a3.indexOf('function showPlanReveal('), j = a3.indexOf('\nfunction ', i + 10);
+  const fn = a3.slice(i, j);
+  assert.ok(/const _revPhoto=window\.AVI_REVEAL_PHOTO\|\|\(typeof revealPhotoFor==='function'\?revealPhotoFor\(client\.sex\):''\);/.test(fn), '🔴 «Ver mi plan» ya no elige la foto por el sexo');
+  assert.ok(!/reveal\.jpg/.test(fn), '🔴 volvió una foto fija para todos en «Ver mi plan»');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

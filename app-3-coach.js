@@ -854,8 +854,10 @@ function showPlanReveal(client, onContinue){
       const musTxt=mus.slice(0,3).join(' · ')||'Entrenamiento';
       return `<div class="rv-day" style="--c:${c};animation-delay:${(0.6+i*0.1).toFixed(2)}s"><span class="dchip">${esc(dd)}</span><span class="info"><div class="nm">${esc(r.name||('Día '+(i+1)))}</div><div class="mu">${esc(musTxt)}</div></span><span class="go">→</span></div>`;
     }).join('');
-    // Foto de marca de fondo: foto AVI (Camilo) con grade Noir Esmeralda; override con window.AVI_REVEAL_PHOTO.
-    const ph=g('rv-photo'); const _revPhoto=window.AVI_REVEAL_PHOTO||'media/brand/reveal.jpg';
+    // Foto de marca de fondo, según el sexo (v830, `revealPhotoFor` en avi-core): un hombre ve la de siempre; una mujer, o
+    // quien no lo dijo, la mujer de pie con camiseta AVI. `window.AVI_REVEAL_PHOTO` la sigue sobreescribiendo. Sin avi-core
+    // no se pinta foto (mejor fondo liso que la de otra persona).
+    const ph=g('rv-photo'); const _revPhoto=window.AVI_REVEAL_PHOTO||(typeof revealPhotoFor==='function'?revealPhotoFor(client.sex):'');
     if(ph){ if(_revPhoto){ ph.style.backgroundImage='url('+_revPhoto+')'; ph.classList.add('on'); } else { ph.classList.remove('on'); } }
     const ov=g('plan-reveal');
     g('rv-btn').onclick=()=>{ ov.classList.remove('on'); if(typeof onContinue==='function'){try{onContinue();}catch(e){}} };

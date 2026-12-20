@@ -48,6 +48,17 @@ function finishPhotoFor(sex) {
   return getSexCode(sex) === 'M' ? WF_PHOTO_M : WF_PHOTO_F;
 }
 
+// ── v830 · «VER MI PLAN» TAMPOCO PUEDE SER UN HOMBRE PARA TODO EL MUNDO ────────────────────
+// Radar del 20-dic: la primera pantalla de quien se registra (`showPlanReveal`, app-3) mostraba a un hombre también a
+// las mujeres. El PO eligió viendo las candidatas dibujadas (opción A): la mujer de pie con camiseta AVI, que es la MISMA
+// toma que la del hombre y la misma mujer que verá en el cierre de su primer entreno. Regla de `finishPhotoFor`: solo 'M'
+// es hombre; sin dato, mujer (`getSexCode`).
+const REVEAL_PHOTO_M = 'media/brand/reveal.jpg';
+const REVEAL_PHOTO_F = 'media/brand/ath-woman-1.jpg';
+function revealPhotoFor(sex) {
+  return getSexCode(sex) === 'M' ? REVEAL_PHOTO_M : REVEAL_PHOTO_F;
+}
+
 // ── v605 · EL FONDO ES LA FOTO DE LA PERSONA, Y LA GENÉRICA ES EL RESPALDO ───────────────
 // Pedido del PO: «la idea es que cuando cada asesorado suba su propia foto de perfil, sea la foto
 // de perfil de cada asesorado la que aparezca de fondo». Esta función decide QUÉ foto va de fondo;
@@ -17036,6 +17047,9 @@ if (typeof module !== 'undefined' && module.exports) {
     nutMealSplit,
     getSexCode,
     finishPhotoFor,
+    revealPhotoFor,
+    REVEAL_PHOTO_M,
+    REVEAL_PHOTO_F,
     finishBackdropFor,
     WF_PHOTO_M,
     WF_PHOTO_F,
