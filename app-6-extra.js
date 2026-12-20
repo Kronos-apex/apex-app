@@ -2236,6 +2236,11 @@ const OB_KEY = 'apex_ob_done';
 function shouldShowOnboarding(clientId){
   return !localStorage.getItem(OB_KEY + '_' + clientId);
 }
+// v827 · La primera vez de quien se registró sola (`entradaQueSale` → 'primera'): las láminas no salen y quedan como
+// vistas en este teléfono, para que desde la próxima apertura vuelvan el aviso de la letra y el saludo.
+function obMarcarVista(clientId){
+  try{ localStorage.setItem(OB_KEY + '_' + clientId, '1'); }catch(e){}
+}
 
 // ══════════════════════ AYUDA CONTEXTUAL (asesorado) ══════════════════════
 // Re-accesible desde el botón ❓ Ayuda. Explica la SECCIÓN actual en lenguaje
@@ -2380,13 +2385,23 @@ function gmShowExTip(){
   const body = document.getElementById('gm-body'); if(!body) return;
   const firstCard = body.querySelector('.gm-ex-card,.gm-ex-fila'); if(!firstCard) return; // v786 · el primero puede ir plegado
   if(document.getElementById('ex-first-tip')) return; // ya está puesto
+  // v827 · La pista dice lo que explicaban las 3 láminas de «Cómo funciona» (tanda 4, dibujo aprobado el 20-dic), con
+  // los números de ESA tarjeta: «Son 4 series de 7 a 10 repeticiones. En cada una: escribe el peso…». El texto lo arma
+  // `pistaPrimerEjercicio` (avi-core) con las series que tiene hoy ese ejercicio en el guiado.
+  const ei = parseInt(String(firstCard.id || '').replace('gm-ex-', ''), 10);
+  const ex = (GM.exercises || [])[ei];
+  const series = (GM.steps || []).filter(st => st.ei === ei).length || parseInt(ex && ex.sets, 10) || 0;
+  const c = DB.clients.find(x => x.id === cid);
+  const pista = (typeof pistaPrimerEjercicio === 'function')
+    ? pistaPrimerEjercicio(ex, series, (c && typeof repsFloorOf === 'function') ? repsFloorOf(c, Date.now()) : 0) : null;
+  if(!pista) return;
   const tip = document.createElement('div');
   tip.className = 'ex-tooltip';
   tip.id = 'ex-first-tip';
   tip.innerHTML = `
     <div class="ex-tooltip-icon">👆</div>
-    <div>Toca <strong>Técnica</strong> en un ejercicio para ver su <strong>video</strong>. Y debajo del nombre de cada uno va <strong>cómo respirar</strong>.</div>
-    <button class="ex-tooltip-close" onclick="dismissExTooltip()">×</button>`;
+    <div>${pista.fuerte ? `<strong>${esc(pista.fuerte)}</strong> ` : ''}${esc(pista.resto).replace('✓', '<strong>✓</strong>').replace('Técnica', '<strong>Técnica</strong>')}</div>
+    <button class="ex-tooltip-close" onclick="dismissExTooltip()" aria-label="Cerrar la pista">×</button>`;
   body.insertBefore(tip, firstCard);
 }
 
@@ -2403,36 +2418,68 @@ function dismissExTooltip(){
 let _dobClientId = null;
 let _dobStep = 0;
 let _dobPhotoFile = null;
+// v827 · Desde el cierre del primer entreno («Guarda cómo empiezas») el asistente va ENCIMA del cierre, son solo el
+// peso y la foto, y al terminar vuelve al cierre (no encadena las láminas). `_dobSec` = los pasos que tocan.
+let _dobDesdeCierre = false;
+let _dobSec = [0, 1, 2, 3];
 
-function shouldShowDataOnboarding(clientId){
-  if(localStorage.getItem('apex_ob_data_done_' + clientId)) return false;
-  const bw = ld('ax_bw', {});
-  const med = ld('ax_med', {});
-  const photos = ld('ax_photos', {});
+// Cuántas tomas VIVAS tiene de su punto de partida: {pesos, medidas, fotos}. La leen el asistente del Día 1 y la fila
+// «Guarda cómo empiezas» del cierre (v827).
+function dobVivas(clientId){
+  // 🔴 v827 · DE `DB`, NO DEL TELÉFONO. Con cuenta (todos desde la Fase 4) el peso, las medidas y las fotos viven en la
+  //    fila de la persona: `sv` no escribe `ax_bw`/`ax_med`/`ax_photos` en el teléfono, así que leerlos de ahí daba
+  //    «no ha guardado nada» a TODOS — el asistente le volvía a salir a quien ya tenía datos al entrar en otro teléfono.
+  const bw = (typeof DB !== 'undefined' && DB.bodyweight) || ld('ax_bw', {});
+  const med = (typeof DB !== 'undefined' && DB.medidas) || ld('ax_med', {});
+  const photos = (typeof DB !== 'undefined' && DB.photos) || ld('ax_photos', {});
   // 🔴 v617 · LAS TRES COLECCIONES TIENEN LÁPIDAS y las tres se contaban CRUDAS: medidas desde
   //    v566, fotos desde v568 y el peso desde v614 — o sea que esto llevaba DOS versiones mal
   //    antes de que el peso se sumara. Contando lápidas, quien borra su única toma queda con
   //    «ya tiene datos» para siempre y el asistente del Día 1 no vuelve a ofrecerse jamás.
   const vivas = (fn, l) => (typeof fn === 'function') ? fn(l || []) : (l || []);
-  const hasBW = vivas(typeof bwLive === 'function' ? bwLive : null, bw[clientId]).length > 0;
-  const hasMed = vivas(typeof medLive === 'function' ? medLive : null, med[clientId]).length > 0;
-  const hasPhoto = vivas(typeof photoLive === 'function' ? photoLive : null, photos[clientId]).length > 0;
-  return !hasBW && !hasMed && !hasPhoto;
+  return {
+    pesos: vivas(typeof bwLive === 'function' ? bwLive : null, bw[clientId]).length,
+    medidas: vivas(typeof medLive === 'function' ? medLive : null, med[clientId]).length,
+    fotos: vivas(typeof photoLive === 'function' ? photoLive : null, photos[clientId]).length,
+  };
+}
+function shouldShowDataOnboarding(clientId){
+  if(localStorage.getItem('apex_ob_data_done_' + clientId)) return false;
+  const v = dobVivas(clientId);
+  return !v.pesos && !v.medidas && !v.fotos;
 }
 
-function showDataOnboarding(clientId){
+function showDataOnboarding(clientId, opts){
   _dobClientId = clientId;
-  _dobStep = 0;
   _dobPhotoFile = null;
+  _dobDesdeCierre = !!(opts && opts.desdeCierre);
+  _dobSec = _dobDesdeCierre ? [1, 3] : [0, 1, 2, 3];
   const el = document.getElementById('data-ob');
+  el.classList.toggle('sobre-cierre', _dobDesdeCierre);
   el.classList.add('on');
-  _dobRenderStep(0);
+  _dobRenderStep(_dobSec[0]);
+}
+// «Paso 1 de 3» (o «de 2» desde el cierre) y el paso que sigue a `step`; sin más pasos, termina.
+function _dobPasoTxt(step){
+  const p = _dobSec.filter(x => x > 0);
+  return 'Paso ' + (p.indexOf(step) + 1) + ' de ' + p.length;
+}
+function _dobSiguiente(step){
+  const n = _dobSec[_dobSec.indexOf(step) + 1];
+  if(n == null) _dobFinish(); else _dobRenderStep(n);
+}
+// Desde el cierre, el atrás del teléfono cierra el asistente y vuelve al cierre (no cierra el cierre por debajo).
+function dobCerrarConAtras(){
+  const el = document.getElementById('data-ob');
+  if(!_dobDesdeCierre || !el || !el.classList.contains('on')) return false;
+  _dobFinish();
+  return true;
 }
 
 function _dobSetDots(step){
   for(let i = 0; i < 4; i++){
     const d = document.getElementById('dob-d' + i);
-    if(d) d.classList.toggle('on', i === step);
+    if(d){ d.classList.toggle('on', i === step); d.style.display = _dobSec.includes(i) ? '' : 'none'; }
   }
 }
 
@@ -2460,7 +2507,7 @@ function _dobRenderStep(step){
     body.innerHTML = `
       <div class="dob-mid">
         <div class="dob-badge"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 12l3.5-3.5"/><path d="M12 3.5v2M20.5 12h-2M5.5 12h-2"/></svg></div>
-        <div class="dob-eyebrow" style="color:#10E0A0">Paso 1 de 3</div>
+        <div class="dob-eyebrow" style="color:#10E0A0">${_dobPasoTxt(1)}</div>
         <div class="dob-title">¿Cuánto pesas hoy?</div>
         <div class="dob-sub">Será tu peso de inicio. Lo puedes cambiar cuando quieras desde tu perfil.</div>
         <div class="dob-stepper">
@@ -2471,13 +2518,13 @@ function _dobRenderStep(step){
       </div>
       <div class="dob-foot">
         <button class="dob-cta" onclick="_dobSaveBW()">Guardar y continuar</button>
-        <button class="dob-skip" onclick="_dobRenderStep(2)">Saltar este paso</button>
+        <button class="dob-skip" onclick="_dobSiguiente(1)">Saltar este paso</button>
       </div>`;
   } else if(step === 2){
     body.innerHTML = `
       <div class="dob-mid">
         <div class="dob-badge"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg></div>
-        <div class="dob-eyebrow" style="color:#10E0A0">Paso 2 de 3</div>
+        <div class="dob-eyebrow" style="color:#10E0A0">${_dobPasoTxt(2)}</div>
         <div class="dob-title">Tus medidas</div>
         <div class="dob-sub">Todas son opcionales. Completa las que tengas a mano ahora.</div>
         <div class="dob-grid">
@@ -2491,13 +2538,13 @@ function _dobRenderStep(step){
       </div>
       <div class="dob-foot">
         <button class="dob-cta" onclick="_dobSaveMed()">Continuar</button>
-        <button class="dob-skip" onclick="_dobRenderStep(3)">Saltar este paso</button>
+        <button class="dob-skip" onclick="_dobSiguiente(2)">Saltar este paso</button>
       </div>`;
   } else if(step === 3){
     body.innerHTML = `
       <div class="dob-mid">
         <div class="dob-badge"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.4-2h5.2L18 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg></div>
-        <div class="dob-eyebrow" style="color:#10E0A0">Paso 3 de 3</div>
+        <div class="dob-eyebrow" style="color:#10E0A0">${_dobPasoTxt(3)}</div>
         <div class="dob-title">Tu foto de inicio</div>
         <div class="dob-sub">Guárdala hoy. En 4 semanas vas a comparar y ver el cambio. Solo tú y tu coach pueden verla.</div>
         <input type="file" id="dob-photo-input" class="dob-file" accept="image/*" onchange="_dobPreviewPhoto(this)">
@@ -2528,7 +2575,7 @@ function _dobSaveBW(){
   sv('ax_bw', DB.bodyweight);
   renderBodyWeightSection(clientId);
   toast('⚖️ Peso guardado');
-  _dobRenderStep(2);
+  _dobSiguiente(1);
 }
 
 // 🔴 ESTE ASISTENTE PEDÍA EL LADO Y LO TIRABA. El formulario dice «Bíceps der.» y
@@ -2567,7 +2614,7 @@ function _dobSaveMed(){
     renderMedidasClient(clientId);
     toast('📏 Medidas guardadas');
   }
-  _dobRenderStep(3);
+  _dobSiguiente(2);
 }
 
 function _dobPreviewPhoto(input){
@@ -2601,11 +2648,17 @@ function _dobSavePhoto(){
 
 function _dobFinish(){
   const el = document.getElementById('data-ob');
-  if(el) el.classList.remove('on');
+  if(el) el.classList.remove('on', 'sobre-cierre');
   if(_dobClientId){
     localStorage.setItem('apex_ob_data_done_' + _dobClientId, '1');
   }
   _dobPhotoFile = null;
+  // v827 · Desde el cierre se vuelve al cierre: la fila dice si ya quedó, y no se encadenan las láminas ni la pista.
+  if(_dobDesdeCierre){
+    _dobDesdeCierre = false; _dobSec = [0, 1, 2, 3];
+    if(typeof wfPuntoPartidaPintar === 'function') wfPuntoPartidaPintar();
+    return;
+  }
   // After data wizard: show educational onboarding if not yet seen, otherwise show tooltip
   if(_dobClientId && shouldShowOnboarding(_dobClientId)){
     setTimeout(()=>showOnboarding(_dobClientId), 600);

@@ -193,24 +193,21 @@ function initClientView(client){
   // (Eliminada la pantalla vieja "Cuéntanos de ti"/#profile-ob 2026-06-09: el wizard premium
   // de 7 pasos ya captura el perfil; si faltaran datos se genera con defaults y el usuario
   // puede regenerar desde Rutinas. Una sola onboarding = el wizard.)
-  // Show onboarding on first login — data wizard first, educational after.
-  // Si no hay onboarding pendiente (asesorado que regresa), damos la bienvenida personalizada.
   // Deep-link desde los app shortcuts de Android (manifest "shortcuts" → ?go=…).
   const _goId={hoy:'cn-today',rutinas:'cn-routines',mensajes:'cn-messages',progreso:'cn-history',perfil:'cn-profile'}[new URLSearchParams(location.search).get('go')];
-  if(shouldShowDataOnboarding(client.id)){
-    setTimeout(()=>showDataOnboarding(client.id), 400);
-  } else if(shouldShowOnboarding(client.id)){
-    setTimeout(()=>showOnboarding(client.id), 400);
-  } else if(!_goId){
-    // Aviso único de "agrandar texto" (descubribilidad) tiene prioridad sobre el welcome esa
-    // primera vez; después de ofrecerlo, vuelve el saludo normal.
-    if(typeof shouldShowFsIntro==='function' && shouldShowFsIntro()){
-      setTimeout(()=>showFsIntro(), 650);
-    } else {
-      // El "welcome de vuelta" se omite si entró directo a una pestaña por un acceso directo.
-      setTimeout(()=>showClientWelcome(client), 350);
-    }
-  }
+  // v827 · Qué sale encima de «Hoy» lo decide `entradaQueSale` (avi-core). Quien se registró sola va de «Ver mi plan»
+  // directo a «Hoy» (tanda 4, dibujo aprobado el 20-dic): ni el asistente de peso, medidas y foto ni las 3 láminas. Lo de
+  // las láminas lo dice la pista del primer ejercicio y el peso y la foto se piden al cerrar su primer entreno. A quien
+  // crea el coach, lo de siempre: primero el asistente, después las láminas; luego el aviso de agrandar la letra (una
+  // vez) o el saludo, que no salen si entró directo a una pestaña por un acceso directo.
+  const _sale=entradaQueSale({libre:!!client.selfReg, datosPendientes:shouldShowDataOnboarding(client.id),
+    introPendiente:shouldShowOnboarding(client.id), irA:_goId||null,
+    textoPendiente:typeof shouldShowFsIntro==='function'&&shouldShowFsIntro()});
+  if(_sale==='primera') obMarcarVista(client.id);
+  else if(_sale==='datos') setTimeout(()=>showDataOnboarding(client.id), 400);
+  else if(_sale==='intro') setTimeout(()=>showOnboarding(client.id), 400);
+  else if(_sale==='texto') setTimeout(()=>showFsIntro(), 650);
+  else if(_sale==='saludo') setTimeout(()=>showClientWelcome(client), 350);
   if(_goId){
     const _tab=_cnTabEl(_goId);
     if(_tab)setTimeout(()=>{ cnTab(_goId,_tab); if(_goId==='cn-messages')markMsgsRead(); },450);
@@ -3596,6 +3593,12 @@ function showWorkoutFinish(routine,stats){
   const _sube=entry?wfProximaSube(_hist,routine.exercises||[],entry,(DB.prs||{})[CUR.clientId]||{},(typeof repsFloorOf==='function'?repsFloorOf(c,Date.now()):0)):null;
   const _tarjeta=(t,extra)=>`<div class="wf-best${extra}"><div class="wf-best-k">${esc(t.ojo)}</div><div class="wf-best-t">${esc(t.nombre)}</div>${t.valor?`<div class="wf-best-v">${esc(t.valor)}</div>`:''}<div class="wf-best-d">${esc(t.detalle)}</div></div>`;
   document.getElementById('wf-prs').innerHTML=(_mejor?_tarjeta(_mejor,''):'')+(_sube?_tarjeta(_sube,' wf-best-next'):'');
+  // v827 · «Guarda cómo empiezas» (tanda 4, dibujo aprobado el 20-dic): en el PRIMER entreno y sin nada guardado de su
+  // punto de partida, una fila que abre el peso y la foto ENCIMA del cierre; al volver, la fila dice que ya quedó.
+  const _vivas=(typeof dobVivas==='function')?dobVivas(CUR.clientId):{};
+  _wfPartida=(typeof puntoPartidaPide==='function'&&puntoPartidaPide({primero:!!(_mejor&&_mejor.tipo==='primero'),
+    pesos:_vivas.pesos, medidas:_vivas.medidas, fotos:_vivas.fotos}))?'pide':null;
+  wfPuntoPartidaPintar();
   // Calificación "¿Cómo te sentiste?" (resetea estado según lo ya guardado)
   const curFeel=(entry&&entry.feeling)||0;
   document.getElementById('wf-faces').innerHTML=WF_FEELINGS.map(f=>`<button type="button" class="wf-face${f.v===curFeel?' sel':''}" onclick="wfRate(${f.v})">${f.e}</button>`).join('');
@@ -4152,6 +4155,21 @@ function wfShare(){
 // DESPUÉS de la hoja del cambio de hoy (`offerKeepReorder` lee `CUR.todayWorking`). Sin la rutina elegida a mano:
 // al volver a abrir, la que ya terminó no vuelve (v791), así que «Hoy» muestra «¡Ya entrenaste hoy!».
 // Al 100 % no se marca: la lista con todo hecho no engaña a nadie.
+// v827 · LA FILA «GUARDA CÓMO EMPIEZAS» DEL CIERRE. `_wfPartida`: null (no sale) · 'pide' (la fila) · 'hecho' (volvió del
+// asistente con algo guardado: la fila se vuelve «Ya guardaste cómo empiezas»). La repinta `_dobFinish` al volver.
+let _wfPartida=null;
+function wfPuntoPartidaPintar(){
+  const el=document.getElementById('wf-partida'); if(!el) return;
+  if(_wfPartida==='pide'){
+    const v=(typeof dobVivas==='function')?dobVivas(CUR.clientId):{};
+    if(v.pesos||v.medidas||v.fotos) _wfPartida='hecho';
+  }
+  const ic=n=>typeof aviIcon==='function'?aviIcon(n,18):'';
+  if(_wfPartida==='pide') el.innerHTML=`<button type="button" class="wf-partida" onclick="wfPuntoPartida()">${ic('camera')}<span><b>Guarda cómo empiezas</b><small>Tu peso y una foto de hoy, para comparar después.</small></span><span class="wf-partida-chev" aria-hidden="true">›</span></button>`;
+  else if(_wfPartida==='hecho') el.innerHTML=`<div class="wf-linea">${ic('check')}<span>Ya guardaste cómo empiezas.</span></div>`;
+  else el.innerHTML='';
+}
+function wfPuntoPartida(){ if(typeof showDataOnboarding==='function') showDataOnboarding(CUR.clientId,{desdeCierre:true}); }
 let _wfHoyRepintar=false;
 function wfRepintarHoyAlSalir(){ _wfHoyRepintar=true; }
 function wfRepintarHoy(){

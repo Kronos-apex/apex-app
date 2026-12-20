@@ -16039,6 +16039,56 @@ function exTipoTexto(tipo) {
   return Object.prototype.hasOwnProperty.call(EX_TIPO_TEXTO, s) ? EX_TIPO_TEXTO[s] : s;
 }
 
+// ── v827 · Registro directo al primer entreno (auditoría de experiencia, tanda 4: dibujo aprobado el 20-dic) ──
+// Quien se registraba sola veía, entre «Ver mi plan» y «Hoy», el asistente de peso, medidas y foto y las 3 láminas
+// de «Cómo funciona», con dos «Saltar» de 41 y 31 px. Ahora va directo a «Hoy»: lo de las láminas lo dice la pista
+// del primer ejercicio (`pistaPrimerEjercicio`) y el peso y la foto se piden al cerrar su primer entreno
+// (`puntoPartidaPide`). A quien crea el coach no le cambia nada.
+
+// Qué sale al abrir la app, por encima de «Hoy»:
+//   'primera' (se registró sola y es su primera vez en este teléfono: NADA encima; se anota la intro como vista)
+//   · 'datos' (el asistente de peso, medidas y foto) · 'intro' (las 3 láminas) · 'texto' (agrandar la letra)
+//   · 'saludo' · null (entró por un acceso directo: ni aviso ni saludo).
+// `libre` = se registró sola (`selfReg`); `datosPendientes` y `introPendiente`, lo que este teléfono no ha visto.
+function entradaQueSale(o) {
+  o = o || {};
+  if (o.libre) {
+    if (o.introPendiente) return 'primera';
+  } else {
+    if (o.datosPendientes) return 'datos';
+    if (o.introPendiente) return 'intro';
+  }
+  if (o.irA) return null;
+  return o.textoPendiente ? 'texto' : 'saludo';
+}
+
+// La pista del primer ejercicio: cuántas series, de cuánto (el MISMO texto de la tarjeta, `metaRepsTexto`) y qué se
+// hace en cada una. `series` = las que tiene hoy ese ejercicio en el guiado (el ánimo puede recortarlas).
+// → {fuerte, resto} en texto plano (quien lo pinta lo escapa) · null sin ejercicio.
+function pistaPrimerEjercicio(ex, series, piso) {
+  if (!ex) return null;
+  const t = exTrack(ex), n = parseInt(series, 10) || 0;
+  const meta = metaRepsTexto(ex, piso);
+  const cuanto = meta ? meta.replace(/^(Haz|Aguanta) /, '') : '';
+  const de = cuanto ? (/^de /.test(cuanto) ? ' ' : ' de ') + cuanto : '';
+  const fuerte = n > 0 ? (n === 1 ? 'Es 1 serie' : 'Son ' + n + ' series') + de + '.' : '';
+  const sigue = n === 1 ? '' : ' Descansas y sigues con la próxima.';
+  const cada = n === 1 ? '' : 'En cada una: ';
+  let hacer;
+  if (t === 'peso_reps') hacer = (cada ? cada + 'escribe' : 'Escribe') + ' el peso y cuántas hiciste, y toca ✓.' + sigue;
+  else if (t === 'reps') hacer = (cada ? cada + 'escribe' : 'Escribe') + ' cuántas hiciste y toca ✓.' + sigue;
+  else if (t === 'tiempo') hacer = (cada ? cada + 'toca' : 'Toca') + ' «Empezar», que cuenta el tiempo y marca la serie sola.' + sigue;
+  else hacer = 'Anota lo que hiciste y toca ✓.';
+  return { fuerte, resto: hacer + ' ¿No conoces el ejercicio? Toca Técnica.' };
+}
+
+// ¿Sale «Guarda cómo empiezas» en el cierre? Solo en el PRIMER entreno (`primero`: `wfLoMejorDeHoy` dio 'primero') y si
+// todavía no guardó NADA de su punto de partida: `pesos`, `medidas` y `fotos` = cuántas tomas VIVAS tiene (sin lápidas).
+function puntoPartidaPide(o) {
+  o = o || {};
+  return !!o.primero && !(o.pesos > 0) && !(o.medidas > 0) && !(o.fotos > 0);
+}
+
 // ── v822 · «Cambiar» a la vista y «¿Solo hoy o siempre?» en el MOMENTO del cambio ──
 // Auditoría de experiencia (tanda 2, opción A, 19-dic). Cambiar un ejercicio es lo más usado después de anotar
 // series (14 de 19 personas, 83 veces al mes) y estaba dentro de «Más»; si era solo por hoy o para siempre se
@@ -17499,6 +17549,9 @@ if (typeof module !== 'undefined' && module.exports) {
     saludoToca,
     EX_TIPO_TEXTO,
     exTipoTexto,
+    entradaQueSale,
+    pistaPrimerEjercicio,
+    puntoPartidaPide,
     cambioDecididoAnotar,
     planConCambiosDeHoy,
     planConCambioSiempre,

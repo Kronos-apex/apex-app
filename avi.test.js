@@ -5285,9 +5285,12 @@ test('🔒 nadie cuenta lapidas como tomas (Julian QA, v566)', () => {
   //    TRES colecciones crudas: medidas (v566) y fotos (v568) llevaban dos versiones mal ANTES
   //    de que el peso se sumara, y nadie lo habia mirado.
   const extra = lee('app-6-extra.js');
-  const k = extra.indexOf('function shouldShowDataOnboarding');
-  assert.ok(k > 0, 'se movio shouldShowDataOnboarding');
+  // v827 · el conteo vive en `dobVivas` (lo leen el asistente y la fila «Guarda cómo empiezas» del cierre).
+  const k = extra.indexOf('function dobVivas');
+  assert.ok(k > 0, 'se movio dobVivas');
   const ob = extra.slice(k, extra.indexOf('\n}', k));
+  assert.ok(/dobVivas\(clientId\)/.test(extra.slice(extra.indexOf('function shouldShowDataOnboarding'), extra.indexOf('function showDataOnboarding'))),
+    'el asistente del Dia 1 dejo de contar con dobVivas');
   assert.ok(/bwLive/.test(ob) && /medLive/.test(ob) && /photoLive/.test(ob),
     'el asistente de datos cuenta lapidas: quien borra su unica toma no lo vuelve a ver');
   const salud = lee('app-5-salud.js');
@@ -31091,8 +31094,10 @@ test('🔴 v787 · cómo respirar va en una línea de la tarjeta, sin ventana al
   assert.ok(/b\.textContent=ab\?'Menos':'Más'/.test(mas) && /setAttribute\('aria-expanded',ab\?'true':'false'\)/.test(mas), '🔴 «Más» no cambia a «Menos» ni avisa que se abrió');
   // Al terminar el descanso: «¡VAMOS!» siempre, también al empezar un ejercicio nuevo.
   assert.ok(/a11ySay\('Descanso terminado\. Empieza la siguiente serie\.'\);\s*gmShowGoFlash\(\);/.test(app), '🔴 el fin del descanso dejó de decir «¡VAMOS!»');
-  // El consejo del primer día ya no promete un ícono que abre la ventana.
-  assert.ok(/Y debajo del nombre de cada uno va <strong>cómo respirar<\/strong>\./.test(app), '🔴 el consejo del primer día sigue hablando de la ventana');
+  // El consejo del primer día ya no promete un ícono que abre la ventana (v827: la pista explica la serie; cómo respirar
+  // va en la línea de la tarjeta).
+  const tipF = app.slice(app.indexOf('function gmShowExTip('), app.indexOf('function dismissExTooltip('));
+  assert.ok(tipF.length > 50 && !/💨|ventana/i.test(tipF), '🔴 el consejo del primer día sigue hablando de la ventana');
   const css = rd('styles.css').replace(/\r/g, '');
   assert.ok(!/\.gm-start-card|\.gsc-/.test(css), '🔴 quedó el estilo de la ventana que ya no existe');
   assert.ok(/(^|\n)\.gm-resp-l\{display:none\}/.test(css) && /\.gm-respira\.abierto \.gm-resp-l\{display:inline\}/.test(css) && /\.gm-respira\.abierto \.gm-resp-s\{display:none\}/.test(css),
@@ -31131,8 +31136,8 @@ test('🔴 v788 · los botones del ejercicio dicen qué hacen; mover y cambiar v
   assert.ok(/<div class="mdbg mdbg-sheet" id="m-ejmas">\s*<div class="md md-sheet" role="dialog" aria-modal="true" aria-labelledby="em-t">/.test(html), '🔴 la hoja «Más» no es una ventana con nombre');
   const ico = rd('app-1-infra.js');
   assert.ok(/\n  arrowdown:'/.test(ico) && /\n  more:'/.test(ico), '🔴 faltan los íconos de «Hacerlo después» o «Más»');
-  // El consejo del primer día ya no habla de un ícono sin nombre.
-  assert.ok(/Toca <strong>Técnica<\/strong> en un ejercicio para ver su <strong>video<\/strong>\./.test(app), '🔴 el consejo del primer día habla del ❓');
+  // El consejo del primer día nombra «Técnica», no un ícono sin nombre (v827: lo arma `pistaPrimerEjercicio`).
+  assert.ok(/pistaPrimerEjercicio\(ex, series,/.test(app) && /Toca Técnica\./.test(rd('avi-core.js')), '🔴 el consejo del primer día no nombra «Técnica»');
   const css = rd('styles.css').replace(/\r/g, '');
   assert.ok(/\.gm-acc-btn\{[^}]*min-height:58px/.test(css), '🔴 los botones del ejercicio quedaron chicos para el dedo (v822: 58 px)');
 });
@@ -33070,6 +33075,73 @@ test('🔒 v826: terminar temprano deja «Hoy» como al volver a abrir la app (�
   const r = cuerpo(a4, 'wfRepintarHoy');
   assert.ok(/^\s*if\(!_wfHoyRepintar\) return;\s*$/m.test(r) && /^\s*_wfHoyRepintar=false;\s*$/m.test(r), '🔴 el repintado dejó de depender de la marca (al 100 % no se repinta) o no la consume');
   assert.ok(/renderClientToday\(c\);/.test(r) && !/renderClientToday\(c,/.test(r), '🔴 se repinta con una rutina forzada: «Hoy» volvería a pintar el entreno en vez de «¡Ya entrenaste hoy!»');
+});
+test('🔒 v827: de «Ver mi plan» directo a «Hoy»; la pista explica la serie y el cierre del primer entreno pide peso y foto', () => {
+  // Tanda 4 de la auditoría de experiencia (dibujo aprobado el 20-dic). En pantalla lo recorre `_verify-registro-directo`
+  // (E1-E3, P1, C1-C8, con sus CONTROLES E3, C6 y C7); esto fija las reglas y el cableado.
+  const fs = require('fs'), path = require('path');
+  const { entradaQueSale, pistaPrimerEjercicio, puntoPartidaPide } = core;
+  // Qué sale encima de «Hoy»
+  assert.strictEqual(entradaQueSale({ libre: true, introPendiente: true, datosPendientes: true, textoPendiente: true }), 'primera', '🔴 a quien se registró sola le vuelve a salir algo encima de «Hoy» la primera vez');
+  assert.strictEqual(entradaQueSale({ libre: true, introPendiente: false, datosPendientes: true }), 'saludo', '🔴 a quien se registró sola le sale el asistente al entrar');
+  assert.strictEqual(entradaQueSale({ libre: true, introPendiente: false, textoPendiente: true }), 'texto');
+  assert.strictEqual(entradaQueSale({ libre: true, introPendiente: false, irA: 'cn-routines' }), null);
+  assert.strictEqual(entradaQueSale({ libre: false, introPendiente: true, datosPendientes: true }), 'datos', '🔴 a quien crea el coach se le quitó el asistente');
+  assert.strictEqual(entradaQueSale({ libre: false, introPendiente: true, datosPendientes: false }), 'intro', '🔴 a quien crea el coach se le quitaron las láminas');
+  assert.strictEqual(entradaQueSale({ libre: false, irA: 'cn-history', textoPendiente: true }), null);
+  assert.strictEqual(entradaQueSale({ libre: false, textoPendiente: true }), 'texto');
+  assert.strictEqual(entradaQueSale({}), 'saludo');
+  // La pista: el MISMO texto de la tarjeta (`metaRepsTexto`) y lo que se hace en cada serie, según el tipo
+  const fuerza = { id: 't1', name: 'Press', type: 'Strength', sets: 4, reps: '7-10' };
+  const pf = pistaPrimerEjercicio(fuerza, 4, 0);
+  assert.strictEqual(pf.fuerte, 'Son 4 series ' + core.metaRepsTexto(fuerza, 0).replace(/^Haz /, '') + '.', '🔴 la pista no repite el texto de la tarjeta');
+  assert.ok(!/ de de /.test(pf.fuerte), '🔴 «de de»');
+  assert.strictEqual(pf.resto, 'En cada una: escribe el peso y cuántas hiciste, y toca ✓. Descansas y sigues con la próxima. ¿No conoces el ejercicio? Toca Técnica.');
+  const cuerpo = pistaPrimerEjercicio({ id: 't2', name: 'Flexiones', type: 'Bodyweight', sets: 3, reps: '12' }, 3, 0);
+  assert.ok(/^En cada una: escribe cuántas hiciste y toca ✓\./.test(cuerpo.resto) && !/peso/.test(cuerpo.resto), '🔴 al de peso corporal le pide el peso');
+  const plancha = pistaPrimerEjercicio({ id: 't3', name: 'Plancha', type: 'Isometric', sets: 3, reps: '30s' }, 3, 0);
+  assert.strictEqual(plancha.fuerte, 'Son 3 series de 30 segundos.', '🔴 la plancha no dice sus segundos');
+  assert.ok(/«Empezar», que cuenta el tiempo y marca la serie sola/.test(plancha.resto) && !/escribe/.test(plancha.resto), '🔴 a la plancha le pide escribir');
+  const una = pistaPrimerEjercicio(fuerza, 1, 0);
+  assert.ok(/^Es 1 serie /.test(una.fuerte) && /^Escribe el peso/.test(una.resto) && !/próxima/.test(una.resto), '🔴 con una sola serie habla de «la próxima»');
+  const fijo = pistaPrimerEjercicio({ id: 't4', name: 'Sentadilla', type: 'Strength', sets: 3, reps: '5', repsMin: 5, repsMax: 5 }, 3, 0);
+  const metaFija = core.metaRepsTexto({ id: 't4', name: 'Sentadilla', type: 'Strength', sets: 3, reps: '5', repsMin: 5, repsMax: 5 }, 0);
+  if (metaFija && !/^Haz de /.test(metaFija)) assert.strictEqual(fijo.fuerte, 'Son 3 series de ' + metaFija.replace(/^Haz /, '') + '.', '🔴 sin rango se pierde el «de»');
+  assert.strictEqual(pistaPrimerEjercicio(null, 3, 0), null);
+  // La fila del cierre: primer entreno y NADA guardado de su punto de partida
+  assert.strictEqual(puntoPartidaPide({ primero: true }), true);
+  assert.strictEqual(puntoPartidaPide({ primero: false }), false, '🔴 la fila sale después del primer entreno');
+  assert.strictEqual(puntoPartidaPide({ primero: true, pesos: 1 }), false, '🔴 la fila le pide el peso a quien ya lo guardó');
+  assert.strictEqual(puntoPartidaPide({ primero: true, medidas: 2 }), false);
+  assert.strictEqual(puntoPartidaPide({ primero: true, fotos: 1 }), false);
+  // Cableado (forma completa de cada línea: un `if(false)` delante no puede pasar, gotcha v579)
+  const sc = txt => txt.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+  const fn = (src, f) => { const i = src.indexOf('function ' + f + '('); assert.ok(i >= 0, 'falta ' + f); const j = src.indexOf('\nfunction ', i + 10); return src.slice(i, j > 0 ? j : src.length); };
+  const a2 = sc(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
+  const a4 = sc(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a6 = sc(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const iv = fn(a4, 'initClientView');
+  assert.ok(/const _sale=entradaQueSale\(\{libre:!!client\.selfReg, datosPendientes:shouldShowDataOnboarding\(client\.id\),/.test(iv), '🔴 la entrada ya no la decide entradaQueSale con selfReg');
+  assert.ok(/^\s*if\(_sale==='primera'\) obMarcarVista\(client\.id\);\s*$/m.test(iv), '🔴 la primera vez de quien se registró sola no marca la intro: no volvería a salir el saludo');
+  assert.ok(!/if\(shouldShowDataOnboarding\(client\.id\)\)\{/.test(iv), '🔴 volvió la cadena vieja del asistente');
+  const sw = fn(a4, 'showWorkoutFinish');
+  assert.ok(/_wfPartida=\(typeof puntoPartidaPide==='function'&&puntoPartidaPide\(\{primero:!!\(_mejor&&_mejor\.tipo==='primero'\),/.test(sw) && /^\s*wfPuntoPartidaPintar\(\);\s*$/m.test(sw), '🔴 el cierre no decide ni pinta «Guarda cómo empiezas»');
+  const pin = fn(a4, 'wfPuntoPartidaPintar');
+  assert.ok(/onclick="wfPuntoPartida\(\)"/.test(pin) && /Guarda cómo empiezas/.test(pin) && /Ya guardaste cómo empiezas\./.test(pin), '🔴 la fila no abre el asistente o perdió sus textos');
+  assert.ok(/showDataOnboarding\(CUR\.clientId,\{desdeCierre:true\}\)/.test(fn(a4, 'wfPuntoPartida')), '🔴 la fila abre el asistente sin el modo «desde el cierre»');
+  const fin = fn(a6, '_dobFinish');
+  const iCierre = fin.indexOf('if(_dobDesdeCierre){'), iLaminas = fin.indexOf('showOnboarding(');
+  assert.ok(iCierre > 0 && iLaminas > iCierre && /wfPuntoPartidaPintar\(\);\s*\n\s*return;/.test(fin.slice(iCierre, iLaminas)), '🔴 desde el cierre, al terminar se encadenan las láminas');
+  assert.ok(/_dobSec = _dobDesdeCierre \? \[1, 3\] : \[0, 1, 2, 3\];/.test(fn(a6, 'showDataOnboarding')), '🔴 desde el cierre ya no son solo el peso y la foto');
+  assert.ok(/el\.classList\.toggle\('sobre-cierre', _dobDesdeCierre\);/.test(fn(a6, 'showDataOnboarding')), '🔴 el asistente no sube encima del cierre');
+  assert.ok(/const bw = \(typeof DB !== 'undefined' && DB\.bodyweight\) \|\| ld\('ax_bw', \{\}\);/.test(fn(a6, 'dobVivas')), '🔴 las tomas se cuentan del teléfono: con cuenta da «sin datos» a todos');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  const zWf = parseInt((css.match(/#workout-finish\{[^}]*z-index:(\d+)/) || [])[1], 10), zOb = parseInt((css.match(/#data-ob\.sobre-cierre\{z-index:(\d+)\}/) || [])[1], 10);
+  assert.ok(zOb > zWf, '🔴 el asistente queda debajo del cierre (' + zOb + ' vs ' + zWf + ')');
+  const atras = fn(a2, '_aviCloseTopOverlay');
+  const iDob = atras.indexOf("if(typeof dobCerrarConAtras==='function'&&dobCerrarConAtras()) return true;"), iWf = atras.indexOf("const wfo=document.getElementById('workout-finish');");
+  assert.ok(iDob > 0 && iWf > iDob, '🔴 el atrás cierra el cierre debajo del asistente');
+  assert.ok(/<div class="wf-nivel" id="wf-nivel"><\/div>\s*(<!--[^>]*-->\s*)?<div class="wf-nivel" id="wf-partida"><\/div>/.test(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')), '🔴 falta el sitio de la fila en el cierre');
 });
 
 // ══════════════════════════════════════════════════════

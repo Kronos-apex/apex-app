@@ -571,8 +571,8 @@ try {
   await setR('Tip Guiado Test', `({byTrack})=>{const mk=()=>{const e=JSON.parse(JSON.stringify(byTrack('reps')));e.sets=2;return e;};return [mk(),mk()];}`);
   await sleep(400);
   await sleep(900); // showExTooltip corre con 600ms de retardo tras el render
-  s = JSON.parse(await ev(`JSON.stringify((()=>{const t=document.getElementById('ex-first-tip');const body=document.getElementById('gm-body');const inBody=!!(t&&body&&body.contains(t));const html=t?t.innerHTML:'';const beforeCard=!!(t&&t.nextElementSibling&&t.nextElementSibling.classList.contains('gm-ex-card'));return{present:!!t,inBody,video:/Técnica/.test(html)&&/video/i.test(html),breath:/respirar/i.test(html),beforeCard};})())`));
-  check('S21 (v788): el tooltip aparece en #gm-body, sobre la 1ª tarjeta, y nombra «Técnica» (video) y cómo respirar', s.present && s.inBody && s.video && s.breath && s.beforeCard, JSON.stringify(s));
+  s = JSON.parse(await ev(`JSON.stringify((()=>{const t=document.getElementById('ex-first-tip');const body=document.getElementById('gm-body');const inBody=!!(t&&body&&body.contains(t));const html=t?t.innerHTML:'';const beforeCard=!!(t&&t.nextElementSibling&&t.nextElementSibling.classList.contains('gm-ex-card'));return{present:!!t,inBody,series:/Son 2 series/.test(t?t.innerText:''),tecnica:/Técnica/.test(html),beforeCard};})())`));
+  check('S21 (v827): la pista aparece en #gm-body, sobre la 1ª tarjeta, dice «Son 2 series…» y nombra «Técnica»', s.present && s.inBody && s.series && s.tecnica && s.beforeCard, JSON.stringify(s));
   await ev(`dismissExTooltip()`);
   await ev(`gmRender()`);
   await sleep(200);
