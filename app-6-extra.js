@@ -1067,6 +1067,7 @@ function gmFinishEarly(decision){
     if(hoja&&hoja.tipo==='terminar'){ terminarPreguntar(hoja,siempre=>gmFinishEarly({siempre})); return; }
   }
   const stats=finishSessionEarly(); if(!stats) return; // no guardó (0 series)
+  if(typeof wfRepintarHoyAlSalir==='function') wfRepintarHoyAlSalir(); // v826: sesión cerrada → al salir del cierre, «Hoy» se repinta
   if(decision) guardarCambioDeHoy(!!decision.siempre); // lo que eligió en la hoja: «Solo hoy» o «Siempre»
   // La rutina se captura ANTES de cerrar: `closeGuidedMode` limpia el estado del guiado.
   const routine=CUR.activeRoutine;
@@ -1082,7 +1083,7 @@ function gmFinishEarly(decision){
   // El toast solo si la celebración NO salió (guard del día ya consumido, o la pantalla no está
   // en el DOM): sin él la persona se quedaría sin ninguna señal de que su entreno se guardó.
   const wf=document.getElementById('workout-finish');
-  if(!wf||!wf.classList.contains('on')){ toast('✅ Entrenamiento guardado'); offerKeepReorder(); }
+  if(!wf||!wf.classList.contains('on')){ toast('✅ Entrenamiento guardado'); offerKeepReorder(typeof wfRepintarHoy==='function'?wfRepintarHoy:null); }
 }
 function gmResetSession(){
   if(!resetSession()) return; // canceló el confirm (o no hay rutina)

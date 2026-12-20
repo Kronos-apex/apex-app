@@ -4,6 +4,13 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🐛 2026-12-20 — v826: terminar temprano deja «Hoy» en «¡Ya entrenaste hoy!»
+- Lo cazó la maqueta de la tanda 4 (19-dic): tras «Guardar y terminar» → «Continuar», «Hoy» seguía pintando el entreno a medias («Hip Thrust · Serie 3/4», «Completar serie 3/4», otra vez «Finalizar entrenamiento») con la sesión YA cerrada. Antes de culpar a la app se probó con CONTROL: el mismo recorrido con el botón real «✓ Finalizar entrenamiento» (no la función llamada a mano) lo reproduce, y `renderClientToday` a mano lo corrige → fallo de la app, no de la maqueta.
+- Causa: con el guiado embebido «Hoy» ES el entreno y `closeGuidedMode` (rama embebida) solo limpia relojes; nadie repintaba «Hoy» al cerrar la sesión, y cambiar de pestaña tampoco (`cnTodayGuard` solo repinta si cambió el día). Duraba hasta cerrar la app. No se perdía nada: anotar otra serie ahí sumaba al MISMO entreno cerrado (medido: 2→3 series, una sola sesión).
+- Alcance medido (respaldo 19-dic, 30 días): 13 de 209 entrenos terminaron antes del 100 %, de 4 personas; mediana 92 % hecho.
+- Arreglo: `gmFinishEarly` marca (`wfRepintarHoyAlSalir`) después de guardar; al salir del cierre (`closeWorkoutFinish` → `offerKeepReorder(wfRepintarHoy)`, o el camino del aviso cuando la celebración ya salió hoy) «Hoy» se repinta SIN rutina forzada = lo mismo que al volver a abrir la app. Al 100 % no se toca (la lista con todo hecho no engaña).
+- Probado: `_verify-terminar-hoja` 35/35 con T7a/T7b nuevos y controles T2d («Seguir entrenando» no repinta) y T4i (al 100 % no repinta); 5 sabotajes rojos (sin marca, sin repintado en «Continuar», repintar siempre, camino del aviso, repintar con la rutina forzada). Suite rápida 1859/1873, candado v826 rojo con el sabotaje. `_repro-wf-carla`, `_verify-cambiar-momento` 29/29 y `_verify-periodo` 30/30 verdes.
+
 ## 🔥 2026-12-19 — v825: «Responder entrenos» (tanda 3, segunda versión)
 - Tras otro apagón: v824 había quedado preparada sin commit (el apagón cortó el hook); se rehízo el commit (aca1015) y se siguió con v825.
 - El coach responde cada entreno de quien paga el coaching desde su Inicio; ella lo lee arriba de «Hoy». Reglas aprobadas el 19-dic (ver la memoria «respuestas del coach, tanda 3»): el dolor manda, nunca genéricas, nunca el tonelaje.

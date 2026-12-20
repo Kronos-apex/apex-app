@@ -4145,12 +4145,26 @@ function wfShare(){
   if(typeof shareCanvasImage==='function')shareCanvasImage(cv,'avi-entreno','Mi entreno en AVI');
   else toast('No se pudo crear la imagen');
 }
+// v826 · TERMINAR TEMPRANO DEJA «HOY» COMO QUEDARÍA AL VOLVER A ABRIR LA APP. Con el guiado embebido, «Hoy» ES
+// el entreno, y `closeGuidedMode` (embebido) solo limpia relojes: tras «Guardar y terminar» → «Continuar» la
+// pantalla seguía en «Serie 3/4 · Completar serie» con la sesión ya cerrada, y cambiar de pestaña no la
+// repintaba (`cnTodayGuard` solo repinta si cambió el día). Quien termina temprano deja este aviso; se repinta
+// DESPUÉS de la hoja del cambio de hoy (`offerKeepReorder` lee `CUR.todayWorking`). Sin la rutina elegida a mano:
+// al volver a abrir, la que ya terminó no vuelve (v791), así que «Hoy» muestra «¡Ya entrenaste hoy!».
+// Al 100 % no se marca: la lista con todo hecho no engaña a nadie.
+let _wfHoyRepintar=false;
+function wfRepintarHoyAlSalir(){ _wfHoyRepintar=true; }
+function wfRepintarHoy(){
+  if(!_wfHoyRepintar) return;
+  _wfHoyRepintar=false;
+  const c=DB.clients.find(x=>x.id===CUR.clientId); if(c) renderClientToday(c);
+}
 function closeWorkoutFinish(){
   document.getElementById('workout-finish').classList.remove('on');
   document.body.style.overflow='';
   // ¿Guardar el cambio de hoy para la próxima? v819: con la hoja de AVI. v824: la subida de nivel ya no es otra
-  // pantalla detrás de esta (es una línea del cierre), así que no queda nada que encadenar.
-  offerKeepReorder();
+  // pantalla detrás de esta (es una línea del cierre), así que no queda nada que encadenar. v826: y luego «Hoy».
+  offerKeepReorder(wfRepintarHoy);
 }
 function wfConfetti(){
   const colors=['#10E0A0','#52B788','#D3F4E8','#13B583','#F2C94C','#ffffff'];

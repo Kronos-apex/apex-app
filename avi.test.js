@@ -32456,7 +32456,7 @@ test('🔒 CABLEADO v819 · el cierre ya no abre ventanas del navegador: pregunt
   assert.ok(/terminarPreguntar\(/.test(o) && (o.match(/guardarCambioDeHoy\(/g) || []).length === 2, 'offerKeepReorder dejó de preguntar con la hoja o de limpiar sin cambio');
   // v824 · la subida de nivel ya no es otra pantalla encadenada detrás de la hoja: es una línea del cierre.
   const cw = cuerpo(a4, 'closeWorkoutFinish');
-  assert.ok(/offerKeepReorder\(\)/.test(cw) && !/showLevelUp|_pendingLevelUp/.test(cw), '🔴 «Continuar» volvió a encadenar otra pantalla después de la hoja');
+  assert.ok(/offerKeepReorder\(wfRepintarHoy\)/.test(cw) && !/showLevelUp|_pendingLevelUp/.test(cw), '🔴 «Continuar» volvió a encadenar otra pantalla después de la hoja');
   // Cerrar sin elegir: si preguntaba por terminar = seguir entrenando; si solo por el cambio = «Solo hoy».
   assert.ok(/t\.tipo\s*===\s*'cambio'[^\n]*alOk\(false\)/.test(cuerpo(a4, '_terminarSinElegir')),
     '🔴 cerrar la hoja sin elegir dejó de valer «Solo hoy» (o empezó a terminar el entreno)');
@@ -33049,6 +33049,27 @@ test('🔴 v825 · lo pintado: tarjeta del panel, nota «te respondió» en «Ho
   ['resp-op', 'resp-mia', 'resp-mas', 'resp-urg', 'resp-chip', 'resp-ta-bt'].forEach(c =>
     assert.strictEqual((css.match(new RegExp('^\\.' + c + '\\{', 'gm')) || []).length, 1, '🔴 la clase .' + c + ' está declarada dos veces o falta'));
   assert.ok(/\.resp-op\{[^}]*min-height:44px/.test(css) && /\.resp-mia\{[^}]*min-height:44px/.test(css), '🔴 las respuestas quedaron por debajo de 44 px de alto');
+});
+
+test('🔒 v826: terminar temprano deja «Hoy» como al volver a abrir la app («¡Ya entrenaste hoy!»), no el entreno a medias', () => {
+  // Con el guiado embebido «Hoy» ES el entreno y `closeGuidedMode` (embebido) solo limpia relojes: tras «Guardar y
+  // terminar» → «Continuar» la pantalla seguía en «Serie 3/4 · Completar serie» con la sesión ya cerrada, y cambiar de
+  // pestaña no la repintaba (`cnTodayGuard`). En pantalla lo prueba `_verify-terminar-hoja` T7a/T7b con sus controles
+  // T2d y T4i; esto fija el cableado (forma completa de cada línea: un `if(false)` delante no puede pasar, gotcha v579).
+  const fs = require('fs'), path = require('path');
+  const sinComentarios = txt => txt.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+  const cuerpo = (src, f) => { const i = src.indexOf('function ' + f + '('); assert.ok(i >= 0, 'falta ' + f); const j = src.indexOf('\nfunction ', i + 10); return src.slice(i, j > 0 ? j : src.length); };
+  const a4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a6 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-6-extra.js'), 'utf8'));
+  const g = cuerpo(a6, 'gmFinishEarly');
+  assert.ok(/^\s*if\(typeof wfRepintarHoyAlSalir==='function'\) wfRepintarHoyAlSalir\(\);/m.test(g), '🔴 terminar temprano dejó de marcar que «Hoy» se repinta al salir del cierre');
+  const iFse = g.indexOf('finishSessionEarly()'), iMarca = g.indexOf('wfRepintarHoyAlSalir()');
+  assert.ok(iFse > 0 && iMarca > iFse, '🔴 la marca va DESPUÉS de guardar: con 0 series o «Seguir entrenando» no hay nada que repintar');
+  assert.ok(/toast\('✅ Entrenamiento guardado'\); offerKeepReorder\(typeof wfRepintarHoy==='function'\?wfRepintarHoy:null\);/.test(g), '🔴 sin celebración (ya salió hoy) «Hoy» se queda con el entreno a medias');
+  assert.ok(/^\s*offerKeepReorder\(wfRepintarHoy\);\s*$/m.test(cuerpo(a4, 'closeWorkoutFinish')), '🔴 «Continuar» dejó de repintar «Hoy» después de la hoja del cambio');
+  const r = cuerpo(a4, 'wfRepintarHoy');
+  assert.ok(/^\s*if\(!_wfHoyRepintar\) return;\s*$/m.test(r) && /^\s*_wfHoyRepintar=false;\s*$/m.test(r), '🔴 el repintado dejó de depender de la marca (al 100 % no se repinta) o no la consume');
+  assert.ok(/renderClientToday\(c\);/.test(r) && !/renderClientToday\(c,/.test(r), '🔴 se repinta con una rutina forzada: «Hoy» volvería a pintar el entreno en vez de «¡Ya entrenaste hoy!»');
 });
 
 // ══════════════════════════════════════════════════════
