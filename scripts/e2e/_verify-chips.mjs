@@ -57,12 +57,14 @@ const MONTAR = `((tier, conPlan) => {try{
   DB.nutrition = conPlan ? {chips:{kcal:2100,prot:130,carbs:230,fat:60,water:8,goal:'mantenimiento'}} : {};
   CUR.clientId='chips'; CUR.loggedAs='client'; CUR.trainAgain=false; CUR.todayOverride=null;
   CUR.todayExpanded=null; CUR.todayWorking=null;
-  Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^ax_hbopen_/.test(k)).forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^ax_hbopen_|^ax_hoyfila_/.test(k)).forEach(k=>localStorage.removeItem(k));
   if(typeof AVI_NEWS!=='undefined')localStorage.setItem('ax_news_seen',String(AVI_NEWS.reduce((m,x)=>Math.max(m,x.v),0)));
   showScreen('s-client');
   document.querySelectorAll('#s-client .cnp').forEach(p=>p.classList.remove('on'));
   const tod=document.getElementById('cn-today'); if(tod)tod.classList.add('on');
   renderClientToday(client);
+  // v828: agua y pasos viven plegados en la fila «Agua, pasos y comida»; se abre como lo haría ella (un toque).
+  {const _f=document.querySelector('#cn-habfila .hoy-fila');if(_f&&_f.getAttribute('aria-expanded')!=='true')_f.click();}
   if(typeof ntClose==='function')ntClose(false);
   return 'ok';
 }catch(e){return 'err:'+e.message+' | '+((e.stack||'').split('\\n')[1]||'');}})`;

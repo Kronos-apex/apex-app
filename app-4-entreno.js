@@ -1208,7 +1208,9 @@ function firstRunGo(){
   if(b&&b.scrollIntoView) b.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-function _todayOrder(training){
+// v828 · `hecho`: ya entrenó hoy. Entonces «¿Le sumas cardio?» va justo bajo el saludo (`rapidosEntrada`, avi-core) y en
+// día de entreno ese botón no sale. `cn-habfila` (la fila «Agua, pasos y comida») va siempre justo antes de lo que pliega.
+function _todayOrder(training, hecho){
   const panel=document.getElementById('cn-today'); if(!panel)return;
   // v352: la tarjeta del Coach Inteligente (#cn-coach-card) va DESPUÉS del entreno en día de
   // entreno (no empuja el guiado bajo el pliegue, decisión v313) y ARRIBA en descanso/sin rutina
@@ -1223,10 +1225,21 @@ function _todayOrder(training){
   // del tope: es una acción de un solo toque que desaparece al hacerla, y si compitiera con los
   // demás avisos le tocaría esperar detrás de «Tienes N avisos más» — que es no recordárselo.
   const ids=training
-    ? ['cn-today-head','cn-push-moved','cn-firstrun','cn-deload','cn-today-body','cn-missday','cn-coach-card','cn-med-due','cn-habits','cn-meals','qw-entry','cn-push-nudge','cn-today-upsell','cn-news','cn-cmty-nudge','cn-share','cn-more']
-    : ['cn-today-head','cn-push-moved','cn-firstrun','cn-deload','cn-missday','cn-coach-card','cn-med-due','qw-entry','cn-push-nudge','cn-today-upsell','cn-news','cn-habits','cn-meals','cn-today-body','cn-cmty-nudge','cn-share','cn-more'];
+    ? ['cn-today-head','cn-push-moved','cn-firstrun','cn-deload','cn-today-body','cn-missday','cn-coach-card','cn-med-due','cn-habfila','cn-habits','cn-meals','qw-entry','cn-push-nudge','cn-today-upsell','cn-news','cn-cmty-nudge','cn-share','cn-more']
+    : ['cn-today-head','cn-push-moved','cn-firstrun','cn-deload','cn-missday','cn-coach-card','cn-med-due','qw-entry','cn-push-nudge','cn-today-upsell','cn-news','cn-habfila','cn-habits','cn-meals','cn-today-body','cn-cmty-nudge','cn-share','cn-more'];
+  const qw=(typeof rapidosEntrada==='function')?rapidosEntrada(training?'entreno':(hecho?'hecho':'descanso')):null;
+  if(qw&&qw.primero){ ids.splice(ids.indexOf('qw-entry'),1); ids.splice(ids.indexOf('cn-missday')+1,0,'qw-entry'); }
   ids.forEach(id=>{const el=document.getElementById(id); if(el&&el.parentElement===panel)panel.appendChild(el);});
+  _pintarRapidos(qw);
   _applyTodayCap();
+}
+// El botón de los entrenamientos rápidos es HTML estático: aquí solo cambian su texto y si se ve. Se apaga con su propia
+// clase (`hoy-off`), no con `style.display`, que es del modo día 1 (ver `_DIA1_OFF`).
+function _pintarRapidos(qw){
+  const el=document.getElementById('qw-entry'); if(!el) return;
+  el.classList.toggle('hoy-off',!qw);
+  const tx=el.querySelector('.qw-entry-tx');
+  if(qw&&tx) tx.innerHTML=`<b>${esc(qw.titulo)}</b><small>${esc(qw.sub)}</small>`;
 }
 // ── EL TOPE DE TARJETAS (v505, dirección B) ───────────────────────────────────────────────
 // Corre al final de `_todayOrder`, que es el ÚNICO punto por el que pasan TODOS los caminos de
@@ -1464,7 +1477,7 @@ function renderClientToday(client, overrideRoutine){
   // OJO: apagar con `display:none` obliga a ENCENDER de vuelta. Sin esta restauración, al terminar
   // el primer entreno la portada se apaga pero hábitos/coach/novedades quedaban invisibles el resto
   // de la sesión (lo cazó `_verify-firstrun` D5 antes de salir de aquí).
-  const _DIA1_OFF=['cn-push-nudge','cn-habits','cn-meals','cn-coach-card','cn-med-due','cn-deload','cn-missday','cn-news','cn-today-upsell','cn-cmty-nudge','cn-share','qw-entry'];
+  const _DIA1_OFF=['cn-push-nudge','cn-habfila','cn-habits','cn-meals','cn-coach-card','cn-med-due','cn-deload','cn-missday','cn-news','cn-today-upsell','cn-cmty-nudge','cn-share','qw-entry'];
   // 🔴 `qw-entry` NO se vacía: su contenido es ESTÁTICO (vive en index.html) y nadie lo vuelve a
   // pintar. Vaciarlo lo destruye para el resto de la sesión — al terminar su PRIMER entreno la
   // persona se quedaba con una píldora en blanco, y encima pulsable (`openQuickWorkouts`), justo
@@ -1501,6 +1514,8 @@ function renderClientToday(client, overrideRoutine){
   // en día de descanso y sin rutinas (el agua es diaria). Guard por caché vieja.
   if(!_dia1 && typeof renderHabitsCard==='function')renderHabitsCard(client);
   if(!_dia1 && typeof renderMealsToday==='function')renderMealsToday(client);
+  // v828 · la fila «Agua, pasos y comida»: otra vez DESPUÉS de la comida (la de `renderHabitsCard` la vio sin pintar).
+  if(!_dia1 && typeof renderHoyFila==='function')renderHoyFila(client);
   // 🧠 Coach Inteligente (v352): 1 insight priorizado (récord/racha/inactividad/…). Antes de los
   // early-returns → sale también en descanso y sin rutinas. Guard por caché vieja.
   if(!_dia1 && typeof renderDeloadCard==='function')renderDeloadCard(client);
@@ -1536,7 +1551,7 @@ function renderClientToday(client, overrideRoutine){
   // sesión) le pisarían el entreno en curso. NO aplica con override ("quiere entrenar esa") ni con
   // "Entrenar otra vez" (CUR.trainAgain). Va DESPUÉS del no-hay-rutinas y ANTES del descanso.
   if(typeof finishedTrainingToday==='function' && !overrideRoutine && !CUR.trainAgain && finishedTrainingToday(DB.history[client.id],new Date())){
-    _todayOrder(false);
+    _todayOrder(false,true);
     con.innerHTML=_trainedTodayCardHTML(client);
     return;
   }

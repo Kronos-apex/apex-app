@@ -205,7 +205,7 @@ try {
   let gPrem = JSON.parse(await ev(`JSON.stringify(window.__inject({sessions:window.__wk4,prs:{},tier:undefined,days:2,clearRoutines:true,startDate:window.__vet}))`));
   let gFree = JSON.parse(await ev(`JSON.stringify(window.__inject({sessions:window.__wk4,prs:{},tier:'libre',days:2,clearRoutines:true,startDate:window.__vet}))`));
   await shot('G-deload-premium');
-  check('G deload: premium ve type=deload (con CTA); free ve racha', gPrem.type === 'deload' && gPrem.hasCta && gFree.type === 'racha', JSON.stringify({ gPrem: gPrem.type, gFree: gFree.type }));
+  check('G deload: premium ve type=deload (con CTA); free no (v828: tampoco la racha, que dice el chip)', gPrem.type === 'deload' && gPrem.hasCta && gFree.type !== 'deload' && gFree.type !== 'racha', JSON.stringify({ gPrem: gPrem.type, gFree: gFree.type }));
 
   // H: agua → para TODOS con ≥3 días registrados y casi nunca cumplida (HOY excluido).
   await ev(`window.__habitsLow=(()=>{const w={};[1,2,3,4].forEach(o=>{w[habitDayKey(new Date(Date.now()-o*86400000))]=2;});return {water:w};})();`);

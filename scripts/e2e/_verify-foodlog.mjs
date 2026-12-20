@@ -81,7 +81,7 @@ try {
     DB.history[CUR.clientId]=[0,2,4].map(d=>({id:'hfl'+d,routineId:'rfl',name:'Full Body',
       date:new Date(hoy-(d+1)*86400000).toISOString(), finishedAt:new Date(hoy-(d+1)*86400000+3.6e6).toISOString(),
       doneSets:12,totalSets:12,exercises:[]}));
-    navReset('cn-today');cnTab('cn-today',_cnTabEl('cn-today'),true);renderClientToday(c);})()`);
+    navReset('cn-today');cnTab('cn-today',_cnTabEl('cn-today'),true);renderClientToday(c);{const _f=document.querySelector('#cn-habfila .hoy-fila');if(_f&&_f.getAttribute('aria-expanded')!=='true')_f.click();}})()`);
   await sleep(600);
 
   // FL1 — el bloque sale en la tarjeta de hábitos. OBSERVA lo que la app pinta sola: la sonda
@@ -295,7 +295,7 @@ try {
     c.foodlog=foodLogBlank(); c.foodlogOk=new Date().toISOString();
     c.sex='F'; c.age=32; c.height=163; c.weight=62;
     DB.nutrition=DB.nutrition||{}; DB.nutrition[CUR.clientId]={kcal:2100,prot:150,carbs:210,fat:60};
-    navReset('cn-today');cnTab('cn-today',_cnTabEl('cn-today'),true);renderClientToday(c);})()`);
+    navReset('cn-today');cnTab('cn-today',_cnTabEl('cn-today'),true);renderClientToday(c);{const _f=document.querySelector('#cn-habfila .hoy-fila');if(_f&&_f.getAttribute('aria-expanded')!=='true')_f.click();}})()`);
   await sleep(700);
   s = JSON.parse(await ev(`JSON.stringify((()=>{const c=DB.clients.find(x=>x.id===CUR.clientId);
     const ph=_nutPlanHoy(c); const plan=ph&&ph.plan;

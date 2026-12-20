@@ -2256,6 +2256,36 @@ function habitsToggle(_focus){
     if(inp){ if(inp.scrollIntoView)inp.scrollIntoView({block:'center',behavior:'smooth'}); inp.focus(); }
   }
 }
+// ── v828 · LA FILA «AGUA, PASOS Y COMIDA» (tanda 4 de la auditoría de experiencia, dibujo aprobado el 20-dic) ──
+// Agua y pasos y la comida de hoy van plegados en UNA fila que se abre en el sitio (de 19 activos, el agua la registran 6
+// y las comidas 0 en 30 días). Abierta o cerrada se guarda por persona y SOLO en este aparato (`ax_hoyfila_<cid>`, como
+// `ax_hbopen_`): quien registra a diario la deja abierta y no paga un toque más cada día. El texto lo arma
+// `filaHabitosModelo` (avi-core). Se repinta al final de `renderHabitsCard` (cada vaso o paso anotado se ve en el
+// resumen) y en `renderClientToday`, después de la comida.
+function _hoyFilaKey(cid){ return 'ax_hoyfila_'+cid; }
+function hoyFilaAbierta(cid){ try{ return localStorage.getItem(_hoyFilaKey(cid))==='1'; }catch(e){ return false; } }
+function hoyFilaToggle(){
+  const c=DB.clients.find(x=>x.id===CUR.clientId); if(!c)return;
+  try{ localStorage.setItem(_hoyFilaKey(c.id), hoyFilaAbierta(c.id)?'0':'1'); }catch(e){}
+  renderHoyFila(c);
+}
+function renderHoyFila(client){
+  const el=document.getElementById('cn-habfila'); if(!el)return;
+  const H=document.getElementById('cn-habits'), M=document.getElementById('cn-meals');
+  const conH=!!(H&&H.innerHTML.trim()), conM=!!(M&&M.innerHTML.trim());
+  let kcal='';
+  if(client&&conM){ try{ const ph=_nutPlanHoy(client); const k=ph&&ph.plan&&ph.plan.target&&ph.plan.target.kcal; if(k)kcal=fmtMiles(k); }catch(e){} }
+  const m=(client&&typeof filaHabitosModelo==='function')?filaHabitosModelo({habitos:conH,comida:conM,
+    agua:waterToday(client.habits),meta:_waterGoalFor(client),pasos:_fmtSteps(stepsToday(client.habits)),kcal}):null;
+  const abierta=!m||hoyFilaAbierta(client.id);
+  [H,M].forEach(e=>{ if(e)e.classList.toggle('hoy-plegado',!abierta); });
+  if(!m){ el.innerHTML=''; return; }
+  el.innerHTML=`<button type="button" class="hoy-fila" onclick="hoyFilaToggle()" aria-expanded="${abierta?'true':'false'}" aria-controls="cn-habits cn-meals">
+    <span class="hoy-fila-ic" aria-hidden="true">${typeof aviIcon==='function'?aviIcon('droplet',20):'💧'}</span>
+    <span class="hoy-fila-tx"><b>${esc(m.titulo)}</b><small>${esc(m.resumen)}</small></span>
+    <span class="hoy-fila-chev" aria-hidden="true">›</span>
+  </button>`;
+}
 function renderHabitsCard(client){
   const el=document.getElementById('cn-habits'); if(!el)return;
   if(!client){ el.innerHTML=''; return; }
@@ -2273,6 +2303,7 @@ function renderHabitsCard(client){
       ${_stepsBlockHtml(client)}
       ${conComida?_foodLogBlockHtml(client):''}
     </div>`:''}`;
+  renderHoyFila(client);
 }
 // ── La habitación del registro ────────────────────────────────────────────────
 // Estado de la vista, NO de los datos (los datos viven en client.foodlog).

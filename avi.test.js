@@ -11770,7 +11770,7 @@ test('coachInsight "record": PR en 48h dispara con el nombre; PR viejo no', () =
   assert.strictEqual(coachInsight(c, recent, prViejo, CI_NOW, {}), null, 'PR de 3 días atrás no es reciente');
 });
 
-test('coachInsight "racha": ≥2 semanas de plan cumplidas dispara', () => {
+test('🔒 v828 · coachInsight: la racha ya NO es tarjeta (la dice el chip del saludo, con su propia cuenta)', () => {
   const c = { level: 'Intermedio', days: 2 };
   // 3 semanas con 2 días cada una, sin carga (para no gatillar estancado), terminando esta semana.
   const s = [
@@ -11779,8 +11779,8 @@ test('coachInsight "racha": ≥2 semanas de plan cumplidas dispara', () => {
     ciDay(14, [ciBW('A')]), ciDay(16, [ciBW('A')]),      // 2 semanas atrás
   ];
   const r = coachInsight(c, s, {}, CI_NOW, {});
-  assert.ok(r && r.type === 'racha', 'debe celebrar la racha');
-  assert.ok(/semanas/.test(r.title));
+  assert.ok(!r || r.type !== 'racha', '🔴 volvió la tarjeta de racha: repite el «🔥 N sem.» del saludo');
+  assert.ok(!r || !/semanas cumpliendo/.test(r.title || ''), '🔴 volvió «¡N semanas cumpliendo tu plan!»');
 });
 
 test('🔒 v433 · a la asesorada NUNCA se le dice que se estancó', () => {
@@ -11844,14 +11844,15 @@ const ci4weeks = [0, 2, 7, 9, 14, 16, 21, 23].map(o => ciDay(o, [ciBW('A')]));
 const ciVeterana = { level: 'Intermedio', days: 2, startDate: new Date(CI_NOW - 200 * 86400000).toISOString() };
 const ci4weeksLargo = [0, 2, 7, 9, 14, 16, 21, 23, 75].map(o => ciDay(o, [ciBW('A')])); // +1 sesión vieja = 10,7 semanas de datos
 
-test('coachInsight "deload": ≥4 semanas premium dispara; 3 → racha; free → racha', () => {
+test('coachInsight "deload": ≥4 semanas premium dispara; 3 semanas no; free no (v828: sin tarjeta de racha)', () => {
   const c = ciVeterana;
   const r = coachInsight(c, ci4weeksLargo, {}, CI_NOW, { isFree: false });
   assert.ok(r && r.type === 'deload', 'a 4 semanas premium sugiere descarga');
   assert.ok(r.cta && r.cta.action === 'msgs');
   const s3 = [0, 2, 7, 9, 14, 16, 75].map(o => ciDay(o, [ciBW('A')]));
-  assert.strictEqual(coachInsight(c, s3, {}, CI_NOW, { isFree: false }).type, 'racha', '3 semanas → racha, no deload');
-  assert.strictEqual(coachInsight(c, ci4weeksLargo, {}, CI_NOW, { isFree: true }).type, 'racha', 'free no ve deload');
+  const r3 = coachInsight(c, s3, {}, CI_NOW, { isFree: false }), rFree = coachInsight(c, ci4weeksLargo, {}, CI_NOW, { isFree: true });
+  assert.ok(!r3 || r3.type !== 'deload', '3 semanas → no deload');
+  assert.ok(!rFree || rFree.type !== 'deload', 'free no ve deload');
 });
 
 test('🔒 v433 · a quien lleva 2 meses entrenando NO se le sugiere una descarga', () => {
@@ -11860,7 +11861,7 @@ test('🔒 v433 · a quien lleva 2 meses entrenando NO se le sugiere una descarg
   const novata = { level: 'Intermedio', days: 2 }; // sin startDate → antigüedad = 1ª sesión (~3 sem)
   const r = coachInsight(novata, ci4weeks, {}, CI_NOW, { isFree: false });
   assert.ok(!r || r.type !== 'deload', 'sin los meses detrás no se habla de descarga');
-  assert.strictEqual(r.type, 'racha', 'lo que sí merece es que le celebren la constancia');
+  // (v828: la constancia ya se la celebra el chip del saludo, no una tarjeta)
 });
 
 test('coachInsight "agua": ≥3 días registrados y casi nunca cumple → dispara; 2 días → NO (anti-regaño)', () => {
@@ -33142,6 +33143,46 @@ test('🔒 v827: de «Ver mi plan» directo a «Hoy»; la pista explica la serie
   const iDob = atras.indexOf("if(typeof dobCerrarConAtras==='function'&&dobCerrarConAtras()) return true;"), iWf = atras.indexOf("const wfo=document.getElementById('workout-finish');");
   assert.ok(iDob > 0 && iWf > iDob, '🔴 el atrás cierra el cierre debajo del asistente');
   assert.ok(/<div class="wf-nivel" id="wf-nivel"><\/div>\s*(<!--[^>]*-->\s*)?<div class="wf-nivel" id="wf-partida"><\/div>/.test(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')), '🔴 falta el sitio de la fila en el cierre');
+});
+
+test('🔒 v828: «Hoy» más limpio — una fila para agua, pasos y comida; sin «¿Hoy quieres algo distinto?» antes de entrenar; cardio primero después', () => {
+  // Tanda 4 de la auditoría de experiencia (dibujo aprobado el 20-dic), segunda de dos. En pantalla lo recorre
+  // `_verify-hoy-limpio` (H1-H8, D1, con los CONTROLES R1 descanso, F1 día 1, C1 récord y L1 sin comida).
+  const fs = require('fs'), path = require('path');
+  const { rapidosEntrada, filaHabitosModelo } = core;
+  assert.strictEqual(rapidosEntrada('entreno'), null, '🔴 en día de entreno vuelve «¿Hoy quieres algo distinto?» (repite «¿Otra cosa hoy?»)');
+  assert.deepStrictEqual(rapidosEntrada('hecho'), { titulo: '¿Le sumas cardio?', sub: 'Cardio, HIIT, abdomen o movilidad', primero: true }, '🔴 después de entrenar no dice cardio o no va primero');
+  assert.deepStrictEqual(rapidosEntrada('descanso'), { titulo: '¿Hoy quieres algo distinto?', sub: 'Cardio, HIIT, abdomen, movilidad…', primero: false }, '🔴 el día de descanso cambió');
+  assert.deepStrictEqual(filaHabitosModelo({ habitos: true, comida: true, agua: 0, meta: 8, pasos: '0', kcal: '2.102' }),
+    { titulo: 'Agua, pasos y comida', resumen: '0 de 8 vasos · 0 pasos · 2.102 kcal' });
+  assert.deepStrictEqual(filaHabitosModelo({ habitos: true, comida: false, agua: 3, meta: 9, pasos: '4.500' }),
+    { titulo: 'Agua y pasos', resumen: '3 de 9 vasos · 4.500 pasos' }, '🔴 sin plan de comida la fila promete «comida»');
+  assert.strictEqual(filaHabitosModelo({ habitos: true, comida: true, agua: 1, meta: 8, pasos: '0', kcal: '' }).resumen, '1 de 8 vasos · 0 pasos', '🔴 kcal vacías en el resumen');
+  assert.strictEqual(filaHabitosModelo({ habitos: false, comida: true }), null, '🔴 sin hábitos pintados se pliega igual');
+  // La racha ya no es tarjeta del coach (la dice el chip del saludo).
+  const core0 = fs.readFileSync(path.join(__dirname, 'avi-core.js'), 'utf8');
+  const sc = txt => txt.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+  const ci = sc(core0).slice(sc(core0).indexOf('function coachInsight('), sc(core0).indexOf('function coachInsight(') + 9000);
+  assert.ok(!/type: 'racha'/.test(ci.slice(0, ci.indexOf('\nfunction ', 20))), '🔴 volvió la tarjeta de racha a «Hoy»');
+  // Cableado (forma completa de cada línea: un `if(false)` delante no puede pasar, gotcha v579)
+  const fn = (src, f) => { const i = src.indexOf('function ' + f + '('); assert.ok(i >= 0, 'falta ' + f); const j = src.indexOf('\nfunction ', i + 10); return src.slice(i, j > 0 ? j : src.length); };
+  const a4 = sc(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  const a5 = sc(fs.readFileSync(path.join(__dirname, 'app-5-salud.js'), 'utf8'));
+  const ord = fn(a4, '_todayOrder');
+  assert.ok(/const qw=\(typeof rapidosEntrada==='function'\)\?rapidosEntrada\(training\?'entreno':\(hecho\?'hecho':'descanso'\)\):null;/.test(ord), '🔴 el orden ya no sabe el momento del día');
+  assert.ok(/if\(qw&&qw\.primero\)\{ ids\.splice\(ids\.indexOf\('qw-entry'\),1\); ids\.splice\(ids\.indexOf\('cn-missday'\)\+1,0,'qw-entry'\); \}/.test(ord), '🔴 «¿Le sumas cardio?» ya no sube');
+  assert.ok(/^\s*_pintarRapidos\(qw\);\s*$/m.test(ord), '🔴 el botón de los rápidos no se pinta según el momento');
+  assert.ok((ord.match(/'cn-habfila','cn-habits','cn-meals'/g) || []).length === 2, '🔴 la fila no va justo antes de lo que pliega en los dos órdenes');
+  assert.ok(/^\s*_todayOrder\(false,true\);\s*$/m.test(fn(a4, 'renderClientToday')), '🔴 «ya entrenaste hoy» no le dice al orden que ya entrenó');
+  assert.ok(/el\.classList\.toggle\('hoy-off',!qw\);/.test(fn(a4, '_pintarRapidos')), '🔴 los rápidos se apagan con otra cosa que su clase (style.display es del día 1)');
+  assert.ok(/'cn-habfila'/.test(a4.slice(a4.indexOf('const _DIA1_OFF='), a4.indexOf('const _DIA1_OFF=') + 200)), '🔴 el día 1 deja la fila a la vista');
+  assert.ok(/^\s*renderHoyFila\(client\);\s*$/m.test(fn(a5, 'renderHabitsCard')), '🔴 un vaso anotado no se ve en el resumen de la fila');
+  const rf = fn(a5, 'renderHoyFila');
+  assert.ok(/\[H,M\]\.forEach\(e=>\{ if\(e\)e\.classList\.toggle\('hoy-plegado',!abierta\); \}\);/.test(rf) && /\$\{esc\(m\.titulo\)\}/.test(rf) && /\$\{esc\(m\.resumen\)\}/.test(rf), '🔴 la fila no pliega o pinta sin esc()');
+  assert.ok(/localStorage\.getItem\(_hoyFilaKey\(cid\)\)==='1'/.test(fn(a5, 'hoyFilaAbierta')), '🔴 abierta o cerrada ya no se guarda en el teléfono');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\r/g, '');
+  assert.ok(/\.hoy-plegado,\.qw-entry\.hoy-off\{display:none!important\}/.test(css), '🔴 falta el estilo que pliega');
+  assert.ok(/<div id="cn-habfila"><\/div>\s*<div id="cn-habits"><\/div>/.test(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')), '🔴 falta el sitio de la fila en «Hoy»');
 });
 
 // ══════════════════════════════════════════════════════

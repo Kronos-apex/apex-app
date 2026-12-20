@@ -13817,7 +13817,6 @@ function progressRowMatches(model, filter) {
 // opts = { isFree:bool, muted:{tipo: ts_hasta_ms} }. Umbrales como constantes para ajuste fácil.
 const INSIGHT_INACTIVE_DAYS = 4;   // días sin entrenar → "te extrañamos"
 const INSIGHT_RECORD_HOURS = 48;   // ventana de un PR "reciente"
-const INSIGHT_STREAK_WEEKS = 2;    // semanas de plan cumplidas → celebrar racha
 const INSIGHT_DELOAD_WEEKS = 4;      // semanas de plan a tope → sugerir descarga (premium, v353)
 const INSIGHT_WATER_MIN_LOGGED = 3;  // días con agua registrada para evaluar el hábito (v353)
 const INSIGHT_WATER_MET_MAX = 1;     // si cumplió la meta en ≤1 de esos días → anduvo flojo
@@ -14050,14 +14049,10 @@ function coachInsight(client, sessions, prs, now, opts) {
     });
   }
 
-  // 4) Racha de semanas cumpliendo el plan (reusa ws — weekStreak es consciente de la semana en curso).
-  if (ws.weeks >= INSIGHT_STREAK_WEEKS) {
-    candidates.push({
-      type: 'racha', icon: 'flame',
-      title: '¡' + ws.weeks + ' semanas cumpliendo tu plan!',
-      msg: 'Constancia pura. Esto es lo que te transforma 💪',
-    });
-  }
+  // 4) ⛔ LA RACHA YA NO ES TARJETA (v828, tanda 4 de la auditoría de experiencia, dibujo aprobado el 20-dic). Repetía
+  //    el «🔥 3 sem.» del saludo de «Hoy» —que sale en todos los estados— y con OTRA cuenta: el chip usa
+  //    `streakTarget` y esto `planDays`, así que se vio «¡2 semanas cumpliendo tu plan!» bajo un «3 sem.». Lo que la
+  //    celebra es el chip; en este hueco sale lo siguiente de la lista.
 
   // 5) ⛔ EL ESTANCAMIENTO YA NO SE LE MUESTRA A LA ASESORADA (v433, decisión del PO 2026-08-04).
   //    Era la tarjeta «X se estancó un poquito» + «Hablar con mi coach». Valery pidió las dos cosas:
@@ -16089,6 +16084,29 @@ function puntoPartidaPide(o) {
   return !!o.primero && !(o.pesos > 0) && !(o.medidas > 0) && !(o.fotos > 0);
 }
 
+// ── v828 · «Hoy» más limpio (auditoría de experiencia, tanda 4: dibujo aprobado el 20-dic) ──
+// «¿Hoy quieres algo distinto?» según el momento del día:
+//   'entreno' (hoy toca y no ha terminado) → null: no sale, repite el «¿Otra cosa hoy?» del entreno.
+//   'hecho' (ya entrenó hoy) → sale PRIMERO y dice lo que la gente hace: respaldo del 19-dic, de 24 entrenos rápidos en
+//   30 días, 22 fueron el mismo día DESPUÉS de las pesas, ninguno antes (21 de bici estática).
+//   'descanso' (o sin plan) → como siempre.
+function rapidosEntrada(momento) {
+  if (momento === 'entreno') return null;
+  if (momento === 'hecho') return { titulo: '¿Le sumas cardio?', sub: 'Cardio, HIIT, abdomen o movilidad', primero: true };
+  return { titulo: '¿Hoy quieres algo distinto?', sub: 'Cardio, HIIT, abdomen, movilidad…', primero: false };
+}
+
+// La fila que pliega agua y pasos (y la comida de hoy, si la hay) en «Hoy»: de 19 activos, el agua la registran 6 y las
+// comidas 0 en 30 días. `habitos`/`comida`: si esas tarjetas tienen algo pintado. `agua`/`meta` en vasos; `pasos` y `kcal`
+// ya escritos con su punto de miles. → {titulo, resumen} · null sin hábitos (entonces no se pliega nada).
+function filaHabitosModelo(o) {
+  o = o || {};
+  if (!o.habitos) return null;
+  const partes = [(parseInt(o.agua, 10) || 0) + ' de ' + (parseInt(o.meta, 10) || 0) + ' vasos', (o.pasos || '0') + ' pasos'];
+  if (o.comida && o.kcal) partes.push(o.kcal + ' kcal');
+  return { titulo: o.comida ? 'Agua, pasos y comida' : 'Agua y pasos', resumen: partes.join(' · ') };
+}
+
 // ── v822 · «Cambiar» a la vista y «¿Solo hoy o siempre?» en el MOMENTO del cambio ──
 // Auditoría de experiencia (tanda 2, opción A, 19-dic). Cambiar un ejercicio es lo más usado después de anotar
 // series (14 de 19 personas, 83 veces al mes) y estaba dentro de «Más»; si era solo por hoy o para siempre se
@@ -17552,6 +17570,8 @@ if (typeof module !== 'undefined' && module.exports) {
     entradaQueSale,
     pistaPrimerEjercicio,
     puntoPartidaPide,
+    rapidosEntrada,
+    filaHabitosModelo,
     cambioDecididoAnotar,
     planConCambiosDeHoy,
     planConCambioSiempre,
