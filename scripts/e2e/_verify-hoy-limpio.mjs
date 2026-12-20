@@ -143,6 +143,30 @@ try {
   await foto('h8-letra-xl');
   await ev(`document.documentElement.removeAttribute('data-fs');1`); await sleep(300);
 
+  // ── H9 · «Empezar mi entreno» con aire a 360 px y letra muy grande (radar del 20-dic: el texto tocaba el borde) ──
+  await ev(MONTAR({ historia: 'semanas' })); await sleep(500);
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 2, mobile: true });
+  await ev(`(()=>{document.documentElement.setAttribute('data-fs','xl');renderClientToday(DB.clients[0]);return 1;})()`); await sleep(700);
+  const cta = await ev(`(()=>{const b=document.querySelector('#cn-today-head .tod-hero-cta'); if(!b) return null;
+    const r=b.getBoundingClientRect(); const rg=document.createRange(); rg.selectNodeContents(b); const t=rg.getBoundingClientRect();
+    const z=r.width/b.offsetWidth||1;
+    return {ancho:Math.round(b.offsetWidth), izq:Math.round((t.left-r.left)/z), der:Math.round((r.right-t.right)/z), sale:b.scrollWidth>b.clientWidth+1};})()`);
+  check('H9 a 360 px y letra muy grande, «Empezar mi entreno» tiene aire a los lados (≥12 px) y no se sale', !!cta && cta.izq >= 12 && cta.der >= 12 && !cta.sale, JSON.stringify(cta));
+  await ev(`document.querySelector('#cn-today-head .tod-hero-cta').scrollIntoView({block:'center'});1`); await sleep(300);
+  await foto('h9-cta-360-xl');
+  // H9b · el del primer día es más largo: «Empezar mi primer entreno →» (`.fr-cta`, portada del día 1)
+  await ev(MONTAR({ historia: 'nada' })); await sleep(500);
+  await ev(`(()=>{document.documentElement.setAttribute('data-fs','xl');renderClientToday(DB.clients[0]);return 1;})()`); await sleep(700);
+  const fr = await ev(`(()=>{const b=document.querySelector('#cn-firstrun .fr-cta'); if(!b) return null;
+    const r=b.getBoundingClientRect(); const rg=document.createRange(); rg.selectNodeContents(b); const t=rg.getBoundingClientRect();
+    const z=r.width/b.offsetWidth||1;
+    return {ancho:Math.round(b.offsetWidth), izq:Math.round((t.left-r.left)/z), der:Math.round((r.right-t.right)/z), sale:b.scrollWidth>b.clientWidth+1, alto:Math.round(b.offsetHeight)};})()`);
+  check('H9b a 360 px y letra muy grande, «Empezar mi primer entreno» tiene aire a los lados (≥12 px) y no se sale', !!fr && fr.izq >= 12 && fr.der >= 12 && !fr.sale, JSON.stringify(fr));
+  await ev(`document.querySelector('#cn-firstrun .fr-cta').scrollIntoView({block:'center'});1`); await sleep(300);
+  await foto('h9b-primer-360-xl');
+  await ev(`document.documentElement.removeAttribute('data-fs');1`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await sleep(300);
+
   // ── D: ya entrenó ──
   await ev(MONTAR({ historia: 'hoy', record: true })); await sleep(700);
   v = JSON.parse(await ev(VISTA));

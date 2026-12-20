@@ -81,7 +81,8 @@ try {
   await sleep(500);
   s = JSON.parse(await ev(`JSON.stringify((()=>{const ics=[...document.querySelectorAll('#quickwo-body .qw-card-ic')];
     return {cards:ics.length,svgs:ics.filter(i=>i.querySelector('svg.avic')).length,emojis:ics.filter(i=>/[\u{1F300}-\u{1FAFF}]/u.test(i.textContent)).length};})())`));
-  check('I4 las 7 tarjetas QW usan chip SVG (0 emojis)', s.cards === 7 && s.svgs === 7 && s.emojis === 0, JSON.stringify(s));
+  // La biblioteca pasó de 7 a 9 rápidos (v718 cardio, v749…): lo que se prueba es que TODAS usen su ícono, no cuántas son.
+  check('I4 todas las tarjetas QW usan chip SVG (0 emojis)', s.cards >= 7 && s.svgs === s.cards && s.emojis === 0, JSON.stringify(s));
   await shot('icons-f2-biblioteca');
   await ev(`(()=>{if(typeof closeQuickRoom==='function')closeQuickRoom();try{history.back();}catch(e){}})()`);
   await sleep(400);

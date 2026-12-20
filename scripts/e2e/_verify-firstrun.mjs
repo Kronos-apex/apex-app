@@ -163,7 +163,8 @@ const d5 = await ev(`(()=>{const h=document.getElementById('cn-habits'); const q
           qwVisible:!!(q&&q.style.display!=='none')};})()`);
 check('D5 apagada la portada, «Hoy» vuelve a ser el de siempre (hábitos de vuelta)', d5.habitos === true, JSON.stringify({ habitos: d5.habitos }));
 check('🔴 D5-bis el botón de entrenamientos rápidos vuelve CON SU TEXTO, no en blanco',
-  d5.qwVisible === true && /rápidos/i.test(d5.qwTexto), JSON.stringify({ visible: d5.qwVisible, txt: d5.qwTexto.slice(0, 60) }));
+  d5.qwVisible === true && /Cardio, HIIT/.test(d5.qwTexto),  // (el texto ya no dice «rápidos» desde v718)
+  JSON.stringify({ visible: d5.qwVisible, txt: d5.qwTexto.slice(0, 60) }));
 
 // 🔴 D7 — EL CASO QUE D4 NO PODÍA CAZAR: la sesión FINALIZADA (`finishedAt`), no la parcial.
 // La parcial de D4 no dispara ningún `return` de `renderClientToday`, así que sí llegaba a

@@ -94,11 +94,12 @@ check('la entrada de «Hoy» dice que ahí hay cardio', /^Cardio,/.test(s || '')
 
 await ev(`openQuickWorkouts()`); await sleep(500);
 s = await ev(`(()=>{const cards=[...document.querySelectorAll('#quickwo-body .qw-card')];const c0=cards[0];
-  return {on:document.getElementById('quickwo-room').classList.contains('on'),n:cards.length,esperadas:QUICK_WORKOUTS.length,
+  return {on:document.getElementById('quickwo-room').classList.contains('on'),n:cards.length,esperadas:QUICK_WORKOUTS.length-1,llanta:cards.some(c=>/Volteo de llantas/.test(c.textContent)),
     primera:c0&&c0.querySelector('.qw-card-nm').textContent,tag:c0&&c0.querySelector('.qw-card-tag').textContent,
     tagEsperado:QUICK_CARDIO_OPTIONS.length+' opciones',hiit:cards.some(c=>/HIIT en Máquina/.test(c.textContent)),
     tagHiit:(cards.find(c=>/HIIT en Máquina/.test(c.textContent))||{querySelector:()=>({})}).querySelector('.qw-card-tag').textContent};})()`);
-check('la biblioteca abre con «Cardio a tu ritmo» de primera y «N opciones»', s.on && s.n === s.esperadas && s.primera === 'Cardio a tu ritmo' && s.tag === s.tagEsperado && s.hiit && s.tagHiit === '1 ejercicio', JSON.stringify(s));
+// v749: la llanta exige adulto y nivel (`soloAdultoNivel`) y esta asesorada es Principiante → se ofrecen todos MENOS esa.
+check('la biblioteca abre con «Cardio a tu ritmo» de primera y «N opciones» (todos menos la llanta: es Principiante)', s.on && s.n === s.esperadas && !s.llanta && s.primera === 'Cardio a tu ritmo' && s.tag === s.tagEsperado && s.hiit && s.tagHiit === '1 ejercicio', JSON.stringify(s));
 await foto('1-biblioteca-claro');
 
 await ev(`startQuickWorkout('qw_cardio')`); await sleep(400);

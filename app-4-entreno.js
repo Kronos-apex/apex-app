@@ -1119,7 +1119,7 @@ function renderFirstRun(client, routine, opts){
       '<div class="fr-name">'+esc(routine.name||'Entrenamiento')+'</div>'+
       '<div class="fr-chips">'+chips+'</div>'+
     '</div>'+
-    '<button type="button" class="fr-cta" onclick="firstRunGo()">Empezar mi primer entreno →</button>'+
+    '<button type="button" class="fr-cta" onclick="firstRunGo()">Empezar mi primer entreno&nbsp;→</button>'+
     '<div class="fr-foot">Lo demás aparece cuando termines este.</div>'+
   '</div>';
   return true;
@@ -1191,7 +1191,7 @@ function _firstRunHoySinCoach(el, client, prox){
       '<div class="fr-name">'+esc(r.name||'Entrenamiento')+'</div>'+
       '<div class="fr-chips">'+chips+'</div>'+
     '</div>'+
-    '<button type="button" class="fr-cta" onclick="startRoutineNow(\''+rid+'\');firstRunGo()">Empezar mi primer entreno →</button>'+
+    '<button type="button" class="fr-cta" onclick="startRoutineNow(\''+rid+'\');firstRunGo()">Empezar mi primer entreno&nbsp;→</button>'+
     '<div class="fr-foot">Lo demás aparece cuando termines este.</div>'+
   '</div>';
   return true;

@@ -88,19 +88,21 @@ try {
   // OJO: innerText en Chrome aplica text-transform → el header sale en MAYÚSCULAS ("PARA CUIDARTE
   // HOY"). Comparamos case-insensitive; los consejos (sin transform) van tal cual.
   let s = JSON.parse(await ev(`JSON.stringify((()=>{const t=(document.getElementById('cn-today')||{}).innerText||'';
-    const care=/para cuidarte hoy/i.test(t);
+    const linea=/cansado/i.test(t)&&/serie/i.test(t);
     const lines=['Duerme','carbohidratos','amable'].filter(w=>t.includes(w)).length;
-    return {care,lines};})())`));
+    return {linea,lines};})())`));
   await shot('A1-mood-cansado-care');
-  check('A1 ánimo cansado → bloque "Para cuidarte hoy" con ≥2 consejos en el DOM', s.care && s.lines >= 2, JSON.stringify(s));
+  // v789 (decisión de la auditoría de UX, lote 3): arriba del guiado queda UNA línea con lo que cambia; los consejos para
+  // cuidarse salen SOLO con dolor, donde el consejo es parar. Con «cansado» no se pintan (y A2 es el CONTROL de que sí salen).
+  check('A1 ánimo cansado → la línea dice qué cambia («Cansado» y la serie) y SIN consejos (v789: solo con dolor)', s.linea && s.lines === 0, JSON.stringify(s));
 
   // A2: ánimo "dolor" → el consejo de SEGURIDAD (empuja a PARAR) aparece.
   await ev(`(()=>{const c=window.__C;setTodayMood(c.id,'dolor');renderClientToday(c);`+
   `const r=(c.routines||[]).find(x=>x.id==='rHoy'); if(typeof openGuidedEmbedded==='function')openGuidedEmbedded(r);})()`);
   await sleep(500);
   s = JSON.parse(await ev(`JSON.stringify((()=>{const t=(document.getElementById('cn-today')||{}).innerText||'';
-    return {care:/para cuidarte hoy/i.test(t),para:/si algo duele de verdad, para/i.test(t)};})())`));
-  check('A2 ánimo dolor → consejo de seguridad "para" presente', s.care && s.para, JSON.stringify(s));
+    return {para:/si algo duele de verdad, para/i.test(t)};})())`));
+  check('A2 ánimo dolor → consejo de seguridad "para" presente (CONTROL de A1: con dolor los consejos sí salen)', s.para, JSON.stringify(s));
   await ev(`(()=>{clearTodayMood(window.__CID);})()`);
 
   // ═══════════ CAPA B — tarjeta del coach ═══════════

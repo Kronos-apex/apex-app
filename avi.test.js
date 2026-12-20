@@ -33185,6 +33185,19 @@ test('🔒 v828: «Hoy» más limpio — una fila para agua, pasos y comida; sin
   assert.ok(/<div id="cn-habfila"><\/div>\s*<div id="cn-habits"><\/div>/.test(fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8')), '🔴 falta el sitio de la fila en «Hoy»');
 });
 
+test('🔒 v829: «Empezar mi primer entreno» con aire a los lados y la flecha pegada (letra muy grande en 360 px)', () => {
+  // Radar del 20-dic. A 360 px con letra muy grande el texto quedaba a 7 px del borde y la flecha «→» caía sola en otra
+  // línea. En pantalla lo mide `_verify-hoy-limpio` H9b (≥12 px a cada lado); H9 es el CONTROL del botón de todos los días.
+  const fs = require('fs'), path = require('path');
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const regla = (css.match(/\.fr-cta\{[^}]*\}/) || [''])[0];
+  assert.ok(/padding:12px 18px;/.test(regla), '🔴 el botón del primer día volvió a no tener aire a los lados');
+  assert.ok(/text-wrap:balance;/.test(regla), '🔴 si se parte, ya no queda en dos líneas parejas');
+  const a4 = fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');  // sinComentarios
+  assert.strictEqual((a4.match(/>Empezar mi primer entreno&nbsp;→<\/button>/g) || []).length, 2, '🔴 la flecha puede volver a quedar sola en otra línea');
+  assert.ok(!/Empezar mi primer entreno →/.test(a4), '🔴 quedó un botón con el espacio que se parte');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

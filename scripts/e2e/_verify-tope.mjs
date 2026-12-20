@@ -58,9 +58,12 @@ const MONTAR = `((opts) => {try{
       exercises:[{name:'Ejercicio 0',sets:[{kg:40+i,reps:10,done:true}]}]}); }
   DB.clients=[client]; DB.history={tope:hist}; DB.prs={}; DB.bodyweight={};
   DB.nutrition = opts.libre?{}:{tope:{kcal:2100,prot:130,carbs:230,fat:60,water:8,goal:'mantenimiento'}};
+  // v780 apagó «el día que se corrió» cuando hay héroe (vive en «¿Otra cosa hoy?»): el peor caso perdió una tarjeta y
+  // T1 quedó en 3. Se repone con otra que sale SOLA por sus datos: una nota que el coach le escribió hace una hora (v735).
+  DB.msgs = opts.nota===false?{}:{tope:[{from:'coach',text:'Vas muy bien esta semana, sigue así.',date:new Date(Date.now()-3600e3).toISOString(),note:{}}]};
   CUR.clientId='tope'; CUR.loggedAs='client'; CUR.trainAgain=false; CUR.todayOverride=null;
   CUR.todayExpanded=null; CUR.todayWorking=null;
-  Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^ax_hbopen_|^coachmute_|^ax_missmute_|^ax_sharesnooze|^ax_news_seen|^ax_push_snooze|^ax_cmtynudge/.test(k)).forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k=>/^done_|^log_|^session_|^ax_hbopen_|^coachmute_|^ax_missmute_|^ax_sharesnooze|^ax_news_seen|^ax_push_snooze|^ax_cmtynudge|^ax_cnote_seen_/.test(k)).forEach(k=>localStorage.removeItem(k));
   // Las tres del teléfono: permiso de notificaciones sin decidir y novedades sin ver.
   if(opts.local!==false){
     try{Object.defineProperty(window,'Notification',{value:{permission:'default'},configurable:true});}catch(e){}
@@ -135,7 +138,7 @@ await sleep(1200);
 await montar();
 let s = await evj(ESTADO);
 check('T1 el fixture reproduce el peor caso real: al menos 4 tarjetas de mensaje QUIEREN salir',
-  s.conContenido.filter(id => ['cn-deload', 'cn-missday', 'cn-coach-card', 'cn-push-nudge', 'cn-news', 'cn-cmty-nudge', 'cn-share', 'cn-today-upsell'].includes(id)).length >= 4,
+  s.conContenido.filter(id => ['cn-coach-note', 'cn-deload', 'cn-missday', 'cn-coach-card', 'cn-push-nudge', 'cn-news', 'cn-cmty-nudge', 'cn-share', 'cn-today-upsell'].includes(id)).length >= 4,
   JSON.stringify({ conContenido: s.conContenido }));
 
 // ══════════ T2 · el tope se aplica y lo apartado se CUENTA ══════════
@@ -180,12 +183,13 @@ check('🔴 T5-ter el tope NO silencia: al día siguiente las apartadas vuelven 
 // Si desaparece la causa de una tarjeta de más prioridad, la apartada tiene que ENCENDERSE.
 const antesApagadas = s2.apagadas.slice();
 await ev(`(()=>{const c=DB.clients[0];
-  // Se calla «el día que se corrió» (la de rango 2) → una apartada tiene que subir.
-  c.routines=c.routines.filter(r=>r.id!=='r2'); renderClientToday(c);})()`);
+  // Se calla la nota del coach (rango 0: la leyó) → una apartada tiene que subir. Antes se callaba «el día que se
+  // corrió», que desde v780 ya no sale en día de entreno.
+  localStorage.setItem('ax_cnote_seen_tope',String(Date.now()+60e3)); renderClientToday(c);})()`);
 await sleep(700);
 const s3 = await evj(ESTADO);
 check('🔴 T6 (clase v403) al callarse una tarjeta, la apartada se ENCIENDE de vuelta',
-  !s3.visibles.includes('cn-missday') && s3.mensajesVisibles.length === 2 &&
+  !s3.visibles.includes('cn-coach-note') && s3.mensajesVisibles.length === 2 &&
   s3.mensajesVisibles.some(id => antesApagadas.includes(id)),
   JSON.stringify({ antesApartadas: antesApagadas, ahoraVisibles: s3.mensajesVisibles }));
 
@@ -208,7 +212,8 @@ check('T7-bis sin avisos de sobra NO aparece la fila (no se fabrica ruido donde 
   JSON.stringify({ conContenido: s4.conContenido, fila: s4.more }));
 
 // ══════════ T8 · el DÍA 1 sigue mandando ══════════
-await montar();
+// Sin la nota del coach: lo que el día 1 apaga son los avisos AUTOMÁTICOS (`_DIA1_OFF`); una persona que le escribió no.
+await montar({ nota: false });
 await ev(`(()=>{DB.history={tope:[]}; renderClientToday(DB.clients[0]);})()`);
 await sleep(800);
 const s5 = await evj(ESTADO);

@@ -46,7 +46,7 @@ const fixture = (offDays) => `(()=>{try{
   ['avi-loading','apex-loading'].forEach(x=>{const l=document.getElementById(x);if(l)l.style.display='none';});
   const c={id:'a1',name:'Karen Prueba',level:'Intermedio',days:4,tier:'premium',goal:'Ganar músculo',notes:'',
     weight:62,height:165,age:29,sex:'F',activityFactor:1.55,
-    payments:[{date:'2026-06-15',dueDate:'2026-12-01',amount:120000}],
+    payments:[{date:'2026-06-15',dueDate:new Date(Date.now()+30*864e5).toISOString().slice(0,10),amount:120000}], /* al día SIEMPRE: con '2026-12-01' fijo la prueba quedó vencida el 1-dic y la app le apagaba lo premium */
     routines:[{id:'r1',name:'Glúteo A',day:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][(new Date().getDay()+6)%7],restSec:90,exercises:[
       {id:'e1',name:'Hip Thrust en Máquina',muscle:'gluteo',type:'Compuesto',sets:4,reps:15},
       {id:'e2',name:'Peso Muerto Rumano',muscle:'piernas',type:'Compuesto',sets:3,reps:12}]}]};
@@ -130,6 +130,9 @@ try {
   // (la frase). Sin esto, lo único probado sería que el motor devuelve el texto correcto — y el
   // 66% de los ejercicios de la gente real cae justo en la rama que no tiene número.
   const d2d = await evj(`(()=>{try{
+    // v789: «Empezar» abre primero «¿Cómo te sientes hoy?» (#m-animo). Se salta como lo haría ella («Saltar y empezar»);
+    // sin esto el guiado no monta y D2d-control queda en rojo (pasó del 11-dic al 20-dic).
+    localStorage.setItem(moodSkipKey(DB.clients[0].id),'1');
     if(typeof expandTodayWorkout==='function')expandTodayWorkout();
     const g=document.getElementById('guided-mode');
     const montado=!!g&&!g.classList.contains('hidden');
@@ -140,7 +143,12 @@ try {
   if (d2d.err) throw new Error('D2d: ' + d2d.err);
   check('🔒 D2d-control el guiado MONTÓ (si no, lo de abajo no prueba nada)', d2d.montado, JSON.stringify(d2d));
   check('🔒 D2d el peso bajado se PINTA y dice que es a propósito', d2d.conNumero && d2d.bajado && !d2d.viejo, JSON.stringify(d2d));
-  check('🔒 D2e el ejercicio SIN récord muestra la frase en pantalla', d2d.frase, JSON.stringify(d2d));
+  // v786: el guiado deja abierto SOLO el ejercicio en el que va; `e2` (sin récord) llega plegado y su frase no está en
+  // pantalla hasta que lo abre. Se abre como ella (un toque en la fila plegada → `gmAbrirEj`) y se lee ESA tarjeta.
+  const d2e = await evj(`(()=>{try{ gmAbrirEj(1); const card=document.getElementById('gm-ex-1');
+    const t=(card&&card.innerText)||''; return {abierta:!!card&&t.length>40, frase:/mancuerna que sigue por debajo/i.test(t)};
+  }catch(e){return {err:e.message};}})()`);
+  check('🔒 D2e el ejercicio SIN récord, ya abierto, muestra la frase en pantalla', d2e.abierta && d2e.frase, JSON.stringify(d2e));
   // Las capturas van al SEGUNDO ejercicio: es el que no tiene récord, o sea el de la frase — que
   // es la parte nueva y la que más puede romperse al envolver en dos líneas.
   await setTheme('light'); await shot('D2-entreno-claro', '#gm-set-1-0');
@@ -219,19 +227,21 @@ try {
   check('D3 con la semana ya terminada el texto NO promete días que no quedan', /termin/i.test(d3) && !/quedan/i.test(d3), d3.replace(/\n/g, ' ').slice(0, 90));
 
   // ── D4: el coach ve el aviso de descarga VENCIDA en su Inicio ──
+  // v756: la tarjeta propia (`#h-deload`, `renderDeloadAlerts`) se fue; el aviso es una fila de «Pendientes» (`#h-pend`,
+  // `coachPendientesLista` → cat 'descarga'). Este paso se caía desde entonces con un JSON vacío.
   const d4 = await evj(`(()=>{
     CUR.loggedAs='coach'; showScreen('s-coach'); gp('p-home',null,'Inicio',true);
-    renderDeloadAlerts();
-    const el=document.getElementById('h-deload');
-    return {vis:el.style.display!=='none', txt:el.innerText||''};})()`);
-  await setTheme('light'); await shot('D4-coach-aviso-claro','#h-deload');
-  check('🔒 D4 el coach ve en Inicio a quién se le pasó la descarga', d4.vis && /Karen/.test(d4.txt) && /termin/i.test(d4.txt), d4.txt.replace(/\n/g, ' ').slice(0, 90));
-  await setTheme('dark'); await shot('D4-coach-aviso-oscuro','#h-deload'); await setTheme('light');
+    renderPendientes();
+    const el=document.getElementById('h-pend');
+    return {vis:!!el&&el.style.display!=='none', txt:(el&&el.innerText)||''};})()`);
+  await setTheme('light'); await shot('D4-coach-aviso-claro','#h-pend');
+  check('🔒 D4 el coach ve en sus Pendientes a quién se le pasó la descarga', d4.vis && /Karen/.test(d4.txt) && /termin[óo] su descarga/i.test(d4.txt), d4.txt.replace(/\n/g, ' ').slice(0, 90));
+  await setTheme('dark'); await shot('D4-coach-aviso-oscuro','#h-pend'); await setTheme('light');
 
   // ── D5: dentro de los 7 días el aviso NO molesta ──
   if (await ev(fixture(2)) !== true) throw new Error('fixture 2');
-  const d5 = await ev(`(()=>{renderDeloadAlerts();return document.getElementById('h-deload').style.display;})()`);
-  check('D5 dentro de la semana el Inicio del coach NO se llena de avisos', d5 === 'none', 'display=' + d5);
+  const d5 = await ev(`(()=>{renderPendientes();const it=(typeof _pendItems!=='undefined'?_pendItems:[]);const d=it.filter(x=>x.cat==='descarga');return d.length?'con aviso: '+d.map(x=>x.texto).join(' | '):'sin aviso ('+it.map(x=>x.cat).join(',')+')';})()`);
+  check('D5 dentro de la semana los Pendientes del coach NO avisan de la descarga (CONTROL de D4)', /^sin aviso/.test(d5), d5);
 
   // ── D7 (v435): las DOS pantallas de nutrición dicen lo mismo ──
   // El PO reportó «hay dos planes y son diferentes»: «Perfil» pintaba el titular escrito y «Hoy»
