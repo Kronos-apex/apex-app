@@ -34,7 +34,7 @@ const setup = await ev(`(()=>{try{
   ['avi-loading','apex-loading'].forEach(x=>{const l=document.getElementById(x);if(l)l.style.display='none';});
   window._pushCtx={clientId:'cF',days:[1,3,5],shifts:null};
   const wf=document.getElementById('workout-finish');
-  document.getElementById('wf-photo').style.backgroundImage=\`url('\${window.WF_DEFAULT_PHOTO||'media/loading-bg.jpg'}')\`;
+  document.getElementById('wf-photo').style.backgroundImage=\`url('\${window.WF_DEFAULT_PHOTO||'media/loading-bg.webp'}')\`;
   document.getElementById('wf-title').textContent='¡Lo lograste, Salomón!';
   document.getElementById('wf-sub').textContent='Full Body A · lunes, 12 de julio';
   document.getElementById('wf-stats').innerHTML=[['Duración','42 min'],['Calorías','320 kcal'],['Series','8/8'],['Volumen','4,850 kg']].map(([l,v])=>\`<div class="wf-stat"><div class="wf-stat-val">\${v}</div><div class="wf-stat-lbl">\${l}</div></div>\`).join('');

@@ -364,7 +364,7 @@ try {
   // Y con una foto de PERSONA de verdad como avatar: el naranja prueba que el duotono aplica,
   // pero «se ve bien» solo se puede juzgar con una cara real detras. Se aprueba mirandola.
   await ev(`(()=>{const c=DB.clients.find(x=>x.id===CUR.clientId);c.sex='M';c.name='Camilo Martinez';
-    c.avatar='media/brand/coach-camilo.jpg';
+    c.avatar='media/brand/coach-camilo.webp';
     const press={...DB.exercises.find(e=>e.id==='e83'),sets:2,reps:12};
     const rt={id:'rV605b',name:'Empuje',day:'Lunes',exercises:[press]};
     c.routines=[rt];_wfShownFor=null;

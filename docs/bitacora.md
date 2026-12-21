@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 📸 2026-12-21 — v834: las dos fotos del arranque pesan la mitad (WebP)
+- Tercera palanca de «arranca con todo». La foto de la pantalla de carga (`media/loading-bg.jpg`, 120 KB) baja en cada primera apertura, y la del saludo (`media/brand/coach-camilo.jpg`, 140 KB) también, porque `.cwelcome` está en la página desde el inicio (opacidad 0 no evita la descarga del fondo). Eran ~25 % de lo que bajaba la primera apertura.
+- Medí calidades (PSNR contra el original: WebP q80 41,3 dB · q85 41,3-42,4 dB; AVIF no, por iPhone viejos): carga WebP q80 = 53 KB, saludo WebP q85 = 71 KB (260 → 123 KB, −137 KB). Hoja antes/después a tamaño real con el degradado de la app → el PO: «no se nota ningún cambio en las fotos». 
+- styles.css apunta a las .webp (3 reglas de carga + saludo); los JPG se borraron; `_shot-finish` y `_verify-v597` al día. Prueba v834 (WebP de verdad, topes 70/90 KB, sin JPG). Sabotaje (saludo de vuelta al JPG) ROJO y restaurado con cmp. En Chrome local: las dos se piden al abrir (200 image/webp), se dibujan 900×1600 y 1200×896, saludo capturado igual, 0 errores.
+- Lo que NO hice (y por qué): cargar la foto del saludo solo cuando sale: aparecería a destiempo en una red lenta (el saludo dura 3 s) y el navegador ya la revalida con 304 tras cada versión.
+
 ## ⚡ 2026-12-21 — v833: tras cada versión, el teléfono baja solo los archivos que cambiaron
 - Segunda palanca de «arranca con todo». Antes: cada versión cambia la dirección de TODOS los archivos (`?v=NNN`) y la primera apertura tras la versión los bajaba todos otra vez, aunque solo cambiaran uno o dos.
 - Medido contra app.avientrena.com: Vercel marca cada archivo con su huella (ETag = md5 del contenido; `W/"52d36c…"` = md5 de avi-core), la MISMA para cualquier `?v=`, y contesta 304 con 0 bytes si se la mandan y el archivo es idéntico (otro archivo con esa huella → 200). Así que se pudo hacer SIN cambiar las direcciones, ni el `?v=`, ni el rótulo de versión, ni el hook [10].

@@ -33409,6 +33409,23 @@ test('🔒 v833 · la instalación guarda archivo por archivo y lo versionado pa
   assert.ok(/\.catch\(\(\) => \{\}\)/.test(al), '🔴 un archivo que falla tumba la instalación entera');
 });
 
+test('🔒 v834: las dos fotos del arranque van en WebP, la mitad de peso y la misma imagen', () => {
+  // La foto de la pantalla de carga baja en CADA primera apertura (y la del saludo está en la página desde el inicio):
+  // 120 + 140 KB en JPG → 53 + 71 KB en WebP (calidad 80 y 85), sin diferencia a la vista (el PO las comparó el 21-dic:
+  // «no se nota ningún cambio»). Si alguien vuelve a poner el JPG, o una WebP pesada, se cae aquí.
+  const fs = require('fs'), path = require('path');
+  const css = sinComentarios(fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8'));
+  assert.strictEqual((css.match(/url\('media\/loading-bg\.webp'\)/g) || []).length, 3, '🔴 la pantalla de carga no usa la WebP en sus 3 reglas (claro, oscuro, base)');
+  assert.ok(/url\('media\/brand\/coach-camilo\.webp'\)/.test(css), '🔴 el saludo no usa la WebP');
+  assert.ok(!/loading-bg\.jpg|coach-camilo\.jpg/.test(css), '🔴 volvió una foto JPG del arranque');
+  for (const [f, tope] of [['media/loading-bg.webp', 70], ['media/brand/coach-camilo.webp', 90]]) {
+    const b = fs.readFileSync(path.join(__dirname, f));
+    assert.ok(b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP', '🔴 ' + f + ' no es una WebP de verdad');
+    assert.ok(b.length < tope * 1024, '🔴 ' + f + ' pesa ' + Math.round(b.length / 1024) + ' KB (tope ' + tope + ')');
+  }
+  ['media/loading-bg.jpg', 'media/brand/coach-camilo.jpg'].forEach(f => assert.ok(!fs.existsSync(path.join(__dirname, f)), '🔴 quedó el JPG viejo ' + f + ' (se publicaría sin uso)'));
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

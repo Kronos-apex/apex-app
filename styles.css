@@ -108,7 +108,7 @@ html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; backgro
   html:not([data-theme="light"]) .li::placeholder,
   html:not([data-theme="light"]) .inp::placeholder,
   html:not([data-theme="light"]) .gm-sinput::placeholder { color: var(--t3); }
-  html:not([data-theme="light"]) #avi-loading { background: linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.jpg') center/cover no-repeat #06090A; }
+  html:not([data-theme="light"]) #avi-loading { background: linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.webp') center/cover no-repeat #06090A; }
 }
 /* dark mode manual — forzado por el toggle de la app */
 :root[data-theme="dark"] {
@@ -145,7 +145,7 @@ html[data-theme="dark"] .mta {
 html[data-theme="dark"] .li::placeholder,
 html[data-theme="dark"] .inp::placeholder,
 html[data-theme="dark"] .gm-sinput::placeholder { color: var(--t3); }
-html[data-theme="dark"] #avi-loading { background: linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.jpg') center/cover no-repeat #06090A; }
+html[data-theme="dark"] #avi-loading { background: linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.webp') center/cover no-repeat #06090A; }
 /* light mode manual — fuerza claro aunque el sistema esté en oscuro */
 :root[data-theme="light"] {
   --bg:#F4F4F0; --w:#FFF; --br:#E5E5DF; --br2:#D0D0C8;
@@ -1516,7 +1516,7 @@ html[data-fs="lg"] .vm-row,html[data-fs="xl"] .vm-row{grid-template-columns:1fr 
 .exdetail-hero.has-photo .exdetail-herocap{position:absolute;left:18px;right:18px;bottom:13px;z-index:2}
 .exdetail-hero.has-photo .exdetail-title{font-size:22px;color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.85)}
 /* Loading overlay */
-#avi-loading{position:fixed;inset:0;background:linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.jpg') center/cover no-repeat #06090A;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;z-index:9999;transition:opacity .4s}
+#avi-loading{position:fixed;inset:0;background:linear-gradient(180deg,rgba(6,9,10,.34) 0%,rgba(6,9,10,.08) 32%,rgba(6,9,10,.10) 55%,rgba(6,9,10,.72) 86%,rgba(6,9,10,.96) 100%),url('media/loading-bg.webp') center/cover no-repeat #06090A;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;z-index:9999;transition:opacity .4s}
 #avi-loading.fade{opacity:0;pointer-events:none}
 .ld-logo{font-size:32px;font-weight:800;color:white;margin-bottom:8px}
 /* v776 · logo «Subida» (símbolo #avi-logo de index.html). Las barras de arriba y el arranque son oscuros en los dos temas:
@@ -2427,7 +2427,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
      texto + tinte esmeralda de marca. El gradiente final es el respaldo si la foto no carga. */
   background:linear-gradient(180deg,rgba(6,15,11,.30) 0%,rgba(6,15,11,.55) 55%,rgba(5,10,8,.94) 100%),
     radial-gradient(120% 80% at 80% 12%, rgba(16,224,160,.14), transparent 55%),
-    url('media/brand/coach-camilo.jpg') center 24%/cover,
+    url('media/brand/coach-camilo.webp') center 24%/cover,
     linear-gradient(160deg,#0B1F18,#07261D 45%,#06090A);
   opacity:0;pointer-events:none;transition:opacity .4s}
 .cwelcome.on{opacity:1;pointer-events:auto}
