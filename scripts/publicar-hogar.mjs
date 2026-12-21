@@ -19,6 +19,8 @@ import { revisarCarpeta } from './hogar-candado.mjs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
+import { createRequire } from 'node:module';
+const { publicarSinNotas } = createRequire(import.meta.url)('./sin-comentarios.cjs');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 🔴 15-nov-2026: la copia vivía en %TEMP% y otro proceso la limpió en pleno despliegue: Vercel subió una
@@ -48,6 +50,18 @@ if (existsSync(linkTmp)) cpSync(linkTmp, LINK, { recursive: true });
 else console.log('⚠️  Sin enlace previo: `npx vercel link --yes --project avi-app` en ' + DEST);
 for (const f of ARCHIVOS) copyFileSync(join(ROOT, f), join(DEST, f));
 for (const d of CARPETAS) cpSync(join(ROOT, d), join(DEST, d), { recursive: true });
+// v831 · SIN NOTAS: el JavaScript que llega al celular va sin comentarios (en la COPIA; el repo no se toca). Medido el
+//    20-dic: la primera apertura en un Android sencillo con 4G lenta tardaba ~12,5 s; las notas eran ~47 % de lo que
+//    bajaba el JS. Cada archivo se verifica pieza por pieza (misma línea y columna); si uno no cuadra, NO se publica.
+//    `sw.js` va tal cual: lleva la versión que leen el candado, CI y los teléfonos.
+const SIN_NOTAS = ARCHIVOS.filter((f) => f.endsWith('.js') && f !== 'sw.js');
+const notas = publicarSinNotas(DEST, SIN_NOTAS);
+if (!notas.ok) {
+  console.error('🔴 NO SE PUBLICA: al quitar las notas, un archivo dejó de ser el mismo programa.');
+  for (const x of notas.problemas) console.error('   - ' + x);
+  process.exit(1);
+}
+console.log(`Sin notas: ${notas.archivos} archivos, ${Math.round(notas.antes / 1024)} KB → ${Math.round(notas.despues / 1024)} KB (verificados pieza por pieza).`);
 copyFileSync(join(ROOT, 'scripts', 'hogar-vercel.json'), join(DEST, 'vercel.json'));
 // La señal de la mudanza va APARTE (`mudanza.json`): sin ella, ningún teléfono salta.
 // 🔴 Desde el 23-sep-2026 la mudanza está ENCENDIDA, así que la señal va SIEMPRE: con el valor por

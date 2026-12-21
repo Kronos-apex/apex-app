@@ -33218,6 +33218,75 @@ test('🔒 v830: «Ver mi plan» muestra a una mujer a las mujeres (y a quien no
   assert.ok(!/reveal\.jpg/.test(fn), '🔴 volvió una foto fija para todos en «Ver mi plan»');
 });
 
+test('🔒 v831: las notas se quitan sin tocar el código (textos, expresiones, plantillas, «;» automático, líneas y columnas)', () => {
+  // El publicador quita los comentarios del JS que llega al celular (`scripts/sin-comentarios.cjs`, con acorn). Aquí, los
+  // casos donde un quitanotas ingenuo rompe la app, y el CONTROL: el verificador tiene que cazar cada clase de daño.
+  const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
+  const { quitarNotasJs, verificarJs } = require('./scripts/sin-comentarios.cjs');
+  // acorn va byte a byte (scripts/vendor). Cambiarlo es una decisión: bajarlo, verificarlo contra npm y cambiar nombre + huella.
+  const ac = fs.readFileSync(path.join(__dirname, 'scripts', 'vendor', 'acorn-8.19.2.js'));
+  assert.strictEqual(crypto.createHash('sha256').update(ac).digest('hex'), '840268a5cb67a29a8a1e69db9fd1ed42bcb21f0ba9946c23e557c108247960dc', '🔴 cambió acorn sin cambiar su huella');
+  assert.ok(fs.existsSync(path.join(__dirname, 'scripts', 'vendor', 'acorn-LICENSE')), '🔴 falta la licencia de acorn');
+  const casos = [ // [código, lo que tiene que seguir, la nota que se tiene que ir]
+    ["const u='https://x.co/a'; // nota uno\n", ["'https://x.co/a';"], 'nota uno'],
+    ['const r=/\\/\\/+/g; /* nota dos */ const s="/* no es nota */";\n', ['/\\/\\/+/g;', '"/* no es nota */"'], 'nota dos'],
+    ['const t=`a // b ${ /* nota tres */ 1 } /* d */`;\n', ['`a // b ${', '1 } /* d */`'], 'nota tres'],
+    ['const q=a/2/1; // nota cuatro\n', ['a/2/1;'], 'nota cuatro'],
+    ['a();\r\n  // nota cinco\r\nb();\r\n', ['a();\r\n\r\nb();'], 'nota cinco'],
+    ['/* nota seis\n   de varias líneas */\nconst z=1;\n', ['\n\nconst z=1;'], 'nota seis'], // la más común: el bloque de notas de arriba
+  ];
+  for (const [src, quedan, nota] of casos) {
+    const out = quitarNotasJs(src).codigo;
+    quedan.forEach(q => assert.ok(out.includes(q), '🔴 se perdió código: «' + q + '» en ' + JSON.stringify(out)));
+    assert.ok(!out.includes(nota), '🔴 quedó la nota «' + nota + '»');
+    assert.deepStrictEqual(verificarJs(src, out, 'caso'), [], 'el caso tenía que verificar limpio: ' + JSON.stringify(src));
+  }
+  // «;» automático: una nota con salto cuenta como salto. `return /*⏎*/ 1` devuelve undefined antes Y después.
+  const asi = 'f=function(){ return /*\n*/ 1 };';
+  assert.strictEqual(vm.runInNewContext(asi + 'f()'), undefined, 'control: el original devuelve undefined');
+  assert.strictEqual(vm.runInNewContext(quitarNotasJs(asi).codigo + 'f()'), undefined, '🔴 quitar la nota cambió el «;» automático');
+  // Una nota entre dos palabras no las pega: `typeof/**/x` no puede volverse `typeofx`.
+  const pega = 'x=1; y=typeof/**/x;';
+  assert.strictEqual(vm.runInNewContext(quitarNotasJs(pega).codigo + 'y'), 'number', '🔴 la nota pegó dos palabras');
+  // Columnas: el código que sigue a una nota no se mueve (los errores anotan archivo:línea:columna).
+  const col = 'a(); /* x */ b();';
+  assert.strictEqual(quitarNotasJs(col).codigo.indexOf('b();'), col.indexOf('b();'), '🔴 la columna de b se movió');
+  // CONTROL: el verificador caza una pieza cambiada, una columna corrida, una línea perdida, notas que quedaron y lo que no compila.
+  const base = 'const a=1; // n\nconst b=2;\n', bien = quitarNotasJs(base).codigo;
+  assert.deepStrictEqual(verificarJs(base, bien, 'x'), [], 'control: lo bien hecho pasa');
+  assert.ok(verificarJs(base, bien.replace('b=2', 'b=3'), 'x').length, '🔴 el verificador no vio una pieza cambiada');
+  assert.ok(verificarJs(base, bien.replace('const b', ' const b'), 'x').length, '🔴 no vio una columna corrida');
+  assert.ok(verificarJs(base, bien.replace('\n', ''), 'x').length, '🔴 no vio una línea perdida');
+  assert.ok(verificarJs(base, base, 'x').length, '🔴 no vio que quedaron notas');
+  assert.ok(verificarJs(base, bien + ')', 'x').length, '🔴 no vio que ya no compila');
+});
+
+test('🔒 v831: el publicador quita las notas ANTES del candado y de Vercel, y no publica si un archivo no cuadra', () => {
+  const fs = require('fs'), path = require('path');
+  const cod = sinComentarios(fs.readFileSync(path.join(__dirname, 'scripts', 'publicar-hogar.mjs'), 'utf8'));
+  const iCopia = cod.indexOf('for (const f of ARCHIVOS) copyFileSync'), iNotas = cod.indexOf('publicarSinNotas(DEST');
+  assert.ok(iCopia > -1 && iNotas > iCopia, '🔴 las notas se quitan DESPUÉS de copiar (en la copia, nunca en el repo)');
+  assert.ok(iNotas < cod.indexOf('revisarCarpeta(') && iNotas < cod.indexOf('vercel deploy'), '🔴 las notas se quitan ANTES del candado y de Vercel');
+  assert.ok(/if \(!notas\.ok\)[\s\S]{0,300}NO SE PUBLICA[\s\S]{0,300}process\.exit\(1\)/.test(cod), '🔴 un archivo que no cuadra ya no detiene la publicación');
+  assert.ok(/f !== 'sw\.js'/.test(cod), '🔴 sw.js tiene que ir tal cual (lleva la versión)');
+});
+
+testPesado('🔒 v831: los archivos de la app salen sin notas y son el MISMO programa, pieza por pieza', () => {
+  // Lo mismo que hace el publicador, sobre los archivos reales: si una sintaxis nueva confunde a acorn, salta AQUÍ y no al publicar.
+  const fs = require('fs'), path = require('path');
+  const { quitarNotasJs, verificarJs } = require('./scripts/sin-comentarios.cjs');
+  const pub = fs.readFileSync(path.join(__dirname, 'scripts', 'publicar-hogar.mjs'), 'utf8');
+  const lista = (pub.match(/const ARCHIVOS = \[([\s\S]*?)\];/) || [])[1].match(/'[^']+'/g).map(x => x.slice(1, -1)).filter(f => f.endsWith('.js') && f !== 'sw.js');
+  assert.ok(lista.length >= 10 && lista.includes('avi-core.js') && lista.includes('app-4-entreno.js'), 'control: la lista del publicador se leyó entera');
+  let antes = 0, despues = 0;
+  for (const f of lista) {
+    const o = fs.readFileSync(path.join(__dirname, f), 'utf8'), n = quitarNotasJs(o).codigo;
+    assert.deepStrictEqual(verificarJs(o, n, f), [], '🔴 ' + f + ' sin notas ya no es el mismo programa');
+    antes += o.length; despues += n.length;
+  }
+  assert.ok(despues < antes * 0.75, '🔴 casi no quita nada (' + Math.round(despues * 100 / antes) + ' % de lo que había): ¿cambió cómo se escriben las notas?');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

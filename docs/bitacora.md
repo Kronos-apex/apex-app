@@ -4,6 +4,11 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## ⚡ 2026-12-20 — v831: la app llega al celular sin las notas técnicas (el JavaScript baja 47 % menos)
+- El PO preguntó qué más mejorar; medí: la PRIMERA apertura (quien llega de un reel, y cada teléfono tras cada versión) en un Android sencillo con 4G lenta tardaba ~12,5 s en quedar lista (3 corridas: 12,1 / 12,4 / 12,6; con caché ~1 s) y bajaba 1.546 KB. La mitad del JavaScript eran comentarios. Eligió «Arranca».
+- `scripts/sin-comentarios.cjs`: acorn (8.19.2, guardado byte a byte en `scripts/vendor`, huella en la suite; CI corre sin instalar nada) encuentra las notas; se quitan conservando línea y columna de cada pieza; cada archivo se VERIFICA (compila + piezas idénticas en tipo, texto, línea y columna) y si uno no cuadra `publicar-hogar` no publica. Va en la copia, antes del candado y de Vercel; `sw.js` tal cual.
+- Resultado en los 10 archivos: 3.147 → 1.987 KB crudos; comprimido 875 → 465 KB (−47 %).
+
 ## 📸 2026-12-20 — v830: «Ver mi plan» muestra a una mujer a las mujeres
 - Radar del 20-dic: la primera pantalla de quien se registra (`showPlanReveal`) tenía de fondo a un hombre (`reveal.jpg`) para todo el mundo, como el cierre antes de la v604. El PO eligió viendo las 4 candidatas dibujadas en la pantalla real (página https://claude.ai/artifact/SN96tk2FVTjWD3TXtgpYuy): la A, la mujer de pie con camiseta AVI (`ath-woman-1.jpg`), que es la misma toma que la del hombre y la misma mujer del cierre de su primer entreno.
 - `revealPhotoFor` (avi-core, pura, la regla de `finishPhotoFor`: solo 'M' es hombre, sin dato mujer) y `showPlanReveal` la lee; `window.AVI_REVEAL_PHOTO` sigue mandando. Sin avi-core no pinta foto (mejor fondo liso que la de otra persona).

@@ -1,3 +1,5 @@
 # Codigo de terceros: se sirve BYTE A BYTE como lo publico su autor (su huella se verifica en la suite).
 # Sin esto, core.autocrlf reescribe los finales de linea y la huella cambia segun la maquina.
 vendor/** -text
+# acorn (scripts/vendor): el lector de JavaScript con el que el publicador quita las notas (v831). Misma regla: byte a byte.
+scripts/vendor/** -text
