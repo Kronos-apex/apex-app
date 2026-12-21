@@ -4,6 +4,7 @@
 > «adelgaza el claude md sin perder información»). **El texto de abajo es el original, sin cambios.**
 > La entrada más nueva va ARRIBA. Cada versión desplegada deja aquí qué cambió, qué cazó el QA y con qué se verificó; en CLAUDE.md queda solo la línea de la versión actual.
 
+- **v833 (2026-12-21)** — **tras cada versión el teléfono baja solo los archivos que cambiaron** (`_traerVersion` en sw.js: la copia anterior + su huella ETag; 304 = se reusa; instalación `_alShell` archivo por archivo en vez de `addAll`; `_verify-actualizacion-liviana` 528 → 213 KB y 11,8-12,3 → 6,6-7,2 s en la primera apertura tras una versión con 2 archivos cambiados).
 - **v832 (2026-12-21)** — **el diseño y la página también llegan sin notas** (`quitarNotasCss`/`quitarNotasHtml` + `verificarCss`/`verificarHtml` en `scripts/sin-comentarios.cjs`; `publicar-hogar` incluye styles.css e index.html; comprimidos 59 → 32 KB y 43 → 31 KB; prueba de Chrome `_verify-sin-notas` 4/4).
 - **v831 (2026-12-20)** — **la app llega al celular sin las notas técnicas** (`scripts/sin-comentarios.cjs` + acorn en `scripts/vendor`, llamado por `publicar-hogar` en la copia; verificado pieza por pieza; el JS comprimido 875 → 465 KB).
 - **v830 (2026-12-20)** — **«Ver mi plan» muestra a una mujer a las mujeres** (`revealPhotoFor` en avi-core con `REVEAL_PHOTO_M`/`REVEAL_PHOTO_F`; `ath-woman-1.jpg`, elegida por el PO; los hombres siguen con `reveal.jpg`). `_verify-reveal-foto` 6/6.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avi-v832';
+const CACHE_NAME = 'avi-v833';
 // La página pide JS/CSS con ?v=NNN (cache-bust del WebView Huawei, v230) — el precache
 // debe usar LA MISMA URL o nunca matchea (instalación fresca + offline quedaba sin JS).
 // El check 10 del pre-commit garantiza que ?v= y CACHE_NAME van siempre juntos.
@@ -28,8 +28,17 @@ self.addEventListener('install', e => {
   // la PRIMERA instalación no hay worker activo → se activa igual sin esperar a nadie.
   // (Antes, v324 hacía skipWaiting + navigate() a la fuerza de TODAS las pestañas al activar →
   // podía RECARGAR y cortar un entrenamiento en curso. Ahora la recarga la decide la página.)
-  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(SHELL).catch(() => {})));
+  e.waitUntil(Promise.all(SHELL.map(_alShell)));
 });
+// v833 · Cada archivo del shell por su lado. Antes era `addAll`, que es todo o nada: si UNO fallaba (un corte a la
+// mitad), no se guardaba NINGUNO y la versión nueva quedaba sin copia para abrir sin red. Lo versionado que ya está
+// guardado con ESA versión (lo bajó la página en esta misma visita) se copia sin pedir nada; lo demás versionado pasa
+// por `_traerVersion` (no se baja si no cambió); lo que no lleva `?v=` se pide como antes. Se guarda por `_guardar`,
+// como todo (v576), y la instalación espera a que quede guardado.
+function _alShell(u){
+  const traer = u.indexOf('?v=') > 0 ? caches.match(u).then(x => x || _traerVersion(u)) : fetch(u);
+  return traer.then(r => _guardar(u, r)).catch(() => {});
+}
 
 // La página pide activar el SW nuevo cuando es seguro (no hay timer vivo) → skipWaiting →
 // dispara controllerchange en la página → la página recarga UNA vez. Ver app-6-extra.js.
@@ -74,7 +83,8 @@ function _guardar(req, res){
   const cl = res.clone();
   // El `.catch` no estaba: un `put` rechazado (respuesta no cacheable) quedaba como promesa sin
   // atender, o sea ruido en el registro de errores por algo que no es un fallo de la app.
-  caches.open(CACHE_NAME).then(ca => ca.put(req, cl)).catch(() => {});
+  // v833 · devuelve la promesa: la instalación (`_alShell`) espera a que quede guardado; las demás ramas no esperan.
+  return caches.open(CACHE_NAME).then(ca => ca.put(req, cl)).catch(() => {});
 }
 
 // v687 · JS de la app y styles.css: la copia guardada de ESA MISMA versión, sin esperar a la red.
@@ -94,8 +104,34 @@ function _guardar(req, res){
 //    cualquier copia del archivo antes que una pantalla rota, como hasta ahora.
 // cache:'no-cache' → sin él, el pedido a la red podía devolver la copia del caché HTTP
 //    (max-age=600 de Pages) hasta 10 min tras un deploy. Con ETag el 304 es barato.
+// ══════ v833 · ACTUALIZACIONES LIVIANAS: un archivo que no cambió no se vuelve a bajar ══════
+// Cada versión nueva cambia la dirección de TODOS los archivos (`?v=NNN`) aunque haya cambiado uno o dos, y la primera
+// vez que el teléfono abría tras cada versión los bajaba todos otra vez (~470 KB comprimidos en 4G).
+// Medido el 21-dic contra app.avientrena.com: el servidor marca cada archivo con su huella (ETag = md5 del contenido),
+// la MISMA para cualquier `?v=`, y si se la mandamos (If-None-Match) contesta «304, no cambió» con 0 bytes; con otro
+// archivo contesta 200. Así que antes de bajar la versión nueva se busca la copia guardada de una versión ANTERIOR del
+// mismo archivo y se pregunta con su huella:
+//   · 304 → esa copia ES byte a byte el archivo nuevo: se usa (con la dirección nueva);
+//   · cualquier otra respuesta → es la del servidor, como siempre;
+//   · sin copia anterior, o copia sin huella → se pide entero, como antes.
+// 🔒 Una copia de OTRA versión jamás se sirve con la red funcionando si el servidor no dijo 304: mezclar versiones con
+//    el index.html de otra rompe la app (el CONTROL de v687 sigue en pie, ahora con el servidor como juez).
+// Sin `async/await` a propósito: la suite prueba estas funciones con promesas que se cumplen al instante.
+function _traerVersion(req){
+  const url = typeof req === 'string' ? req : req.url;
+  const entero = () => fetch(req, {cache:'no-cache'});
+  return caches.match(url, {ignoreSearch:true}).then(vieja => {
+    const huella = vieja && vieja.headers && vieja.headers.get('etag');
+    if(!huella) return entero();
+    // no-store: con una huella puesta a mano el navegador devuelve el 304 tal cual (no lo «arregla» con su caché HTTP).
+    return fetch(url, {cache:'no-store', headers:{'If-None-Match': huella}}).then(r => {
+      if(r.status !== 304) return r;
+      return vieja.blob().then(b => new Response(b, {status:200, statusText:'OK', headers:vieja.headers}));
+    }, entero);
+  }, entero);
+}
 function _versionExacta(req){
-  return caches.match(req).then(c => c || fetch(req, {cache:'no-cache'})
+  return caches.match(req).then(c => c || _traerVersion(req)
     .then(r => { _guardar(req, r); return r; })
     .catch(() => caches.match(req, {ignoreSearch:true})));
 }

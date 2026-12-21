@@ -4,6 +4,17 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## ⚡ 2026-12-21 — v833: tras cada versión, el teléfono baja solo los archivos que cambiaron
+- Segunda palanca de «arranca con todo». Antes: cada versión cambia la dirección de TODOS los archivos (`?v=NNN`) y la primera apertura tras la versión los bajaba todos otra vez, aunque solo cambiaran uno o dos.
+- Medido contra app.avientrena.com: Vercel marca cada archivo con su huella (ETag = md5 del contenido; `W/"52d36c…"` = md5 de avi-core), la MISMA para cualquier `?v=`, y contesta 304 con 0 bytes si se la mandan y el archivo es idéntico (otro archivo con esa huella → 200). Así que se pudo hacer SIN cambiar las direcciones, ni el `?v=`, ni el rótulo de versión, ni el hook [10].
+- sw.js: `_traerVersion` busca la copia de una versión anterior del mismo archivo y pregunta con su huella (`If-None-Match`, `cache:'no-store'`): 304 → esa copia con la dirección nueva; otra respuesta → la del servidor; sin copia o sin huella → entero, como antes. `_versionExacta` la usa. La instalación pasó de `addAll` (todo o nada: si UN archivo fallaba no se guardaba ninguno) a `_alShell` archivo por archivo (copia exacta → huella → entero).
+- Arnés nuevo `scripts/e2e/_verify-actualizacion-liviana.mjs`: dos despliegues sin notas (B cambia avi-core y app-3), servidor «como Vercel» (ETag md5, must-revalidate, 304, brotli) con 4G lenta COMPARTIDA (1,6 Mbps, 150 ms) para todo pedido, también los del SW; CPU×4. Resultado: primera apertura tras la versión 528 KB → 213 KB y 11,8-12,3 s → 6,6-7,2 s; solo avi-core y app-3 bajaron enteros, los otros 10 contestaron 304; B guarda sus 19 archivos y sin red abre en B. Con `--viejo` mide el sw de antes.
+- Lo que me equivoqué y cacé: el arnés revisaba «sin red» antes de que cargara el tercer archivo (rojo falso con el sw VIEJO también) y contaba los guardados antes de terminar la instalación (18 vs 19). Corregidos ambos: esperan el arranque real y los 19.
+- El CONTROL de v687 («con red no se busca otra versión») se reescribió con la regla nueva: se MIRA la copia anterior para preguntar, pero solo se sirve con 304; con 200 o 500 sale lo del servidor (pruebas v833).
+- La suite cazó mi primera instalación: guardaba con `c.put` propio y v576 exige que TODO guardado pase por `_guardar` (revisa la respuesta). Ahora `_alShell` guarda por `_guardar`, que devuelve su promesa para que la instalación espere.
+- QA: suite rápida 1871/1887; 3 sabotajes (servir siempre la copia vieja · volver a addAll · no mandar la huella) ROJOS y restaurado con cmp; `_verify-red-colgada` verde y `_verify-mudanza-instalada` 3/3; el arnés nuevo 5/5 dos veces (y 4/4 con `--viejo`).
+- Beneficio desde la SIGUIENTE versión: el sw que corre en el teléfono es el que decide, así que la v833 misma todavía se baja entera.
+
 ## ⚡ 2026-12-21 — v832: el diseño (styles.css) y la página (index.html) también llegan sin notas
 - El PO: «arranca con todo lo de la app» (las tres palancas que quedaron tras v831: notas del CSS/HTML, actualizaciones que solo bajan lo que cambió, fotos del arranque). Esta es la primera.
 - Medido: comprimidos, styles.css 59 → 32 KB e index.html 43 → 31 KB (−39 KB; los dos frenan lo primero que se pinta). Yo le había dicho ~38 KB crudos: eran más.

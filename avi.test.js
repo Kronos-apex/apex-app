@@ -23177,12 +23177,13 @@ test('🔒 v686 · el guardado de cada serie arma la identidad UNA vez, y solo s
 // service worker esperaba a la red sin límite por cada .js/.css, y styles.css bloquea el pintado.
 // Ahora los archivos VERSIONADOS salen de la copia de esa misma versión. Se extrae la función del
 // archivo real y se ejecuta con una caché y una red de mentira: prueba COMPORTAMIENTO.
+// v833 · `_versionExacta` usa `_traerVersion` (la pregunta con la huella), que va JUSTO antes en sw.js: se extraen juntas.
 const _versionExacta = (() => {
-  const i = _SW_SRC.indexOf('function _versionExacta');
-  if (i < 0) return null;
-  const j = _SW_SRC.indexOf('\n}', i);
-  return (caches, fetch, _guardar) => new Function('caches', 'fetch', '_guardar',
-    'return (' + _SW_SRC.slice(i, j + 2) + ')')(caches, fetch, _guardar);
+  const i = _SW_SRC.indexOf('function _traerVersion'), k = _SW_SRC.indexOf('function _versionExacta');
+  if (i < 0 || k < i) return null;
+  const j = _SW_SRC.indexOf('\n}', k);
+  return (caches, fetch, _guardar, Response) => new Function('caches', 'fetch', '_guardar', 'Response',
+    _SW_SRC.slice(i, j + 2) + '\nreturn _versionExacta;')(caches, fetch, _guardar, Response);
 })();
 // ⚠️ `test()` de esta suite es SÍNCRONO (gotcha v621): una prueba `async` sale verde sin haber
 //    esperado nada. Por eso la caché y la red de mentira devuelven PROMESAS SÍNCRONAS: `then` corre
@@ -23217,9 +23218,9 @@ test('📶 v687 · una versión NUEVA (no guardada) se pide a la red, y se guard
   assert.strictEqual(reg.fetch.length, 1, 'no pidió a la red la versión que no tenía');
   assert.deepStrictEqual(reg.fetch[0][1], { cache: 'no-cache' }, 'sin no-cache el pedido podía devolver la copia vieja del caché HTTP');
   assert.strictEqual(reg.guardar.length, 1, 'lo que trajo la red no se guardó para la próxima (y para abrir sin red)');
-  // 🔒 CONTROL: la copia de OTRA versión NO se sirve mientras la red responda — una versión
-  //    distinta junto al index.html de otra rompe la app.
-  assert.ok(!reg.match.some(([, o]) => o && o.ignoreSearch), '🔴 buscó una copia de otra versión con la red funcionando');
+  // 🔒 CONTROL: la copia de OTRA versión NO se sirve mientras la red responda — una versión distinta junto al
+  //    index.html de otra rompe la app. Desde v833 se MIRA (para preguntar con su huella si el archivo cambió), pero
+  //    solo se sirve si el servidor contesta 304: ver «🔒 v833 · CONTROL».
 });
 
 test('📶 v687 · sin red de verdad y sin la versión exacta: cualquier copia antes que pantalla rota', () => {
@@ -33342,6 +33343,70 @@ testPesado('🔒 v832: styles.css e index.html reales salen sin notas y signific
     assert.deepStrictEqual(verificar(o, n, f), [], '🔴 ' + f + ' sin notas ya no significa lo mismo');
     assert.ok(n.length < o.length * tope, '🔴 ' + f + ' casi no pierde nada (' + Math.round(n.length * 100 / o.length) + ' %)');
   }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// v833 · ACTUALIZACIONES LIVIANAS: un archivo que no cambió no se vuelve a bajar
+// ═════════════════════════════════════════════════════════════════════════════
+// Vercel marca cada archivo con su huella (ETag = md5 del contenido), la misma para cualquier `?v=`, y contesta 304 si
+// se la mandan y el archivo es idéntico (medido el 21-dic). Arnés real: scripts/e2e/_verify-actualizacion-liviana.mjs.
+const _copia833 = (etag, cuerpo) => ({ headers: { get: (h) => String(h).toLowerCase() === 'etag' ? etag : null }, blob: () => _sp('BLOB:' + cuerpo) });
+function _Resp833(b, init) { this.cuerpo = b; this.init = init; }
+
+test('⚡ v833 · un archivo de versión nueva que NO cambió no se baja: el servidor dice 304 y se usa la copia anterior', () => {
+  assert.ok(typeof _versionExacta === 'function', 'no pude extraer _traerVersion + _versionExacta de sw.js');
+  const vieja = _copia833('W/"abc"', 'core-831');
+  const { reg, caches } = _swCaja((req, opt) => (opt && opt.ignoreSearch) ? vieja : undefined);
+  const fetch = (req, init) => { reg.fetch.push([req, init]); return _sp({ status: 304 }); };
+  const g = [];
+  const r = _spLeer(_versionExacta(caches, fetch, (q, x) => g.push([q, x]), _Resp833)('avi-core.js?v=832'));
+  assert.strictEqual(reg.fetch.length, 1, 'un solo pedido, y de 0 bytes');
+  assert.strictEqual(reg.fetch[0][1].headers['If-None-Match'], 'W/"abc"', '🔴 no mandó la huella de la copia anterior');
+  assert.strictEqual(reg.fetch[0][1].cache, 'no-store', '🔴 sin no-store el navegador puede tapar el 304 con su caché HTTP');
+  assert.ok(r instanceof _Resp833 && r.cuerpo === 'BLOB:core-831' && r.init.status === 200 && r.init.headers === vieja.headers,
+    '🔴 no sirvió la copia anterior (cuerpo y cabeceras) con la dirección nueva');
+  assert.ok(g.length === 1 && g[0][0] === 'avi-core.js?v=832' && g[0][1] === r, '🔴 la copia no quedó guardada con la dirección nueva');
+});
+
+test('🔒 v833 · CONTROL: si el archivo SÍ cambió, se sirve lo que manda el servidor y jamás la copia de otra versión', () => {
+  const vieja = _copia833('W/"abc"', 'core-831');
+  const { reg, caches } = _swCaja((req, opt) => (opt && opt.ignoreSearch) ? vieja : undefined);
+  const nuevo = { status: 200, ok: true, tag: 'NUEVO' };
+  const fetch = (req, init) => { reg.fetch.push([req, init]); return _sp(nuevo); };
+  const r = _spLeer(_versionExacta(caches, fetch, () => {}, _Resp833)('avi-core.js?v=832'));
+  assert.strictEqual(r, nuevo, '🔴 con el archivo cambiado sirvió otra cosa que lo del servidor (¿la copia vieja?)');
+  assert.strictEqual(reg.fetch.length, 1, 'el pedido con la huella ya trae lo nuevo: no hace falta otro');
+  // Un error del servidor tampoco es «no cambió»: se entrega tal cual (y `_guardar` no lo guarda, v576).
+  const { caches: c2 } = _swCaja((req, opt) => (opt && opt.ignoreSearch) ? vieja : undefined);
+  const r500 = { status: 500, ok: false };
+  assert.strictEqual(_spLeer(_versionExacta(c2, () => _sp(r500), () => {}, _Resp833)('avi-core.js?v=832')), r500, '🔴 un 500 se tomó por «no cambió»');
+});
+
+test('⚡ v833 · sin copia anterior, o con una sin huella, se pide entero como antes; sin red, cualquier copia', () => {
+  const sinHuella = { headers: { get: () => null }, blob: () => _sp('x') };
+  const { reg, caches } = _swCaja((req, opt) => (opt && opt.ignoreSearch) ? sinHuella : undefined);
+  const fetch = (req, init) => { reg.fetch.push([req, init]); return _sp('RED'); };
+  assert.strictEqual(_spLeer(_versionExacta(caches, fetch, () => {}, _Resp833)('styles.css?v=832')), 'RED');
+  assert.strictEqual(reg.fetch.length, 1);
+  assert.deepStrictEqual(reg.fetch[0][1], { cache: 'no-cache' }, 'el pedido entero de siempre');
+  // Sin red: la pregunta con la huella falla, el pedido entero también, y sale la copia que haya (como en v687).
+  const vieja = _copia833('W/"abc"', 'core-831');
+  const { caches: c2 } = _swCaja((req, opt) => (opt && opt.ignoreSearch) ? vieja : undefined);
+  assert.strictEqual(_spLeer(_versionExacta(c2, () => _spNo(new TypeError('offline')), () => {}, _Resp833)('avi-core.js?v=832')), vieja,
+    '🔴 sin red y con huella no cayó a la copia que había');
+});
+
+test('🔒 v833 · la instalación guarda archivo por archivo y lo versionado pasa por la copia exacta o la huella', () => {
+  const sw = sinComentarios(_SW_SRC);
+  const i = sw.indexOf("self.addEventListener('install'");
+  const inst = sw.slice(i, sw.indexOf('});', i));
+  assert.ok(/e\.waitUntil\(Promise\.all\(SHELL\.map\(_alShell\)\)\)/.test(inst), '🔴 la instalación volvió a ser todo o nada');
+  assert.ok(!/addAll/.test(sw), '🔴 volvió addAll: si un archivo falla, no se guarda ninguno');
+  const k = sw.indexOf('function _alShell'), al = sw.slice(k, sw.indexOf('\n}', k));
+  assert.ok(/caches\.match\(u\)\.then\(x => x \|\| _traerVersion\(u\)\)/.test(al), '🔴 lo versionado ya no usa la copia exacta ni la huella');
+  assert.ok(/\.then\(r => _guardar\(u, r\)\)/.test(al), '🔴 la instalación guarda sin pasar por _guardar (v576: revisar la respuesta)');
+  assert.ok(/return caches\.open\(CACHE_NAME\)\.then\(ca => ca\.put\(req, cl\)\)/.test(sw), '🔴 _guardar no devuelve su promesa: la instalación terminaría antes de guardar');
+  assert.ok(/\.catch\(\(\) => \{\}\)/.test(al), '🔴 un archivo que falla tumba la instalación entera');
 });
 
 // ══════════════════════════════════════════════════════
