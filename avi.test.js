@@ -33287,6 +33287,63 @@ testPesado('🔒 v831: los archivos de la app salen sin notas y son el MISMO pro
   assert.ok(despues < antes * 0.75, '🔴 casi no quita nada (' + Math.round(despues * 100 / antes) + ' % de lo que había): ¿cambió cómo se escriben las notas?');
 });
 
+test('🔒 v832: el CSS y el HTML salen sin notas sin agregar ni quitar un espacio que importe', () => {
+  // En CSS y HTML un espacio cambia lo que significan: `.a .b` ≠ `.a.b`, y `a<!--x-->b` se ve «ab». Una nota pegada a
+  // código por los dos lados se queda vacía; cualquier otra se va y deja solo sus saltos. Y lo que va entre comillas, en
+  // un url(...) sin comillas, o dentro de <script>/<textarea>, NO es nota aunque lo parezca.
+  const { quitarNotasCss, verificarCss, quitarNotasHtml, verificarHtml } = require('./scripts/sin-comentarios.cjs');
+  const casos = [ // [quitanotas, verificador, entrada, lo que tiene que salir]
+    [quitarNotasCss, verificarCss, '.a/* x */.b{color:red}', '.a/**/.b{color:red}'],                  // pegada: no se vuelve descendiente
+    [quitarNotasCss, verificarCss, '.a /* x */ .b{}\n', '.a  .b{}\n'],
+    [quitarNotasCss, verificarCss, 'a{content:"/* no */";background:url(x/*y*/z.png)}/* fin */\n', 'a{content:"/* no */";background:url(x/*y*/z.png)}\n'],
+    [quitarNotasCss, verificarCss, '  /* sola\n   en dos líneas */\n.c{}\r\n', '\n\n.c{}\r\n'],    // las líneas siguen siendo las mismas
+    [quitarNotasHtml, verificarHtml, '<p title="<!-- no -->">a<!-- x -->b</p>\n<script>var s="<!-- no es nota -->";</script>\n  <!-- sola -->\n<textarea><!-- texto --></textarea>',
+      '<p title="<!-- no -->">a<!---->b</p>\n<script>var s="<!-- no es nota -->";</script>\n\n<textarea><!-- texto --></textarea>'],
+    [quitarNotasHtml, verificarHtml, '<b>a</b> <!-- x\n y --> <i>b</i>', '<b>a</b> \n <i>b</i>'],
+  ];
+  for (const [quitar, verificar, src, esperado] of casos) {
+    const out = quitar(src).codigo;
+    assert.strictEqual(out, esperado, '🔴 salió distinto: ' + JSON.stringify(src));
+    assert.deepStrictEqual(verificar(src, out, 'caso'), [], 'el caso tenía que verificar limpio: ' + JSON.stringify(src));
+  }
+  // CONTROL: el verificador caza un espacio quitado, uno agregado, un salto perdido, una nota que quedó y una etiqueta cambiada.
+  const b = '.a .b{x:1}/* n */\n.c.d{y:2}\n', ok = quitarNotasCss(b).codigo;
+  assert.deepStrictEqual(verificarCss(b, ok, 'x'), [], 'control: lo bien hecho pasa');
+  assert.ok(verificarCss(b, ok.replace('.a .b', '.a.b'), 'x').length, '🔴 no vio un espacio quitado (descendiente → mismo elemento)');
+  assert.ok(verificarCss(b, ok.replace('.c.d', '.c .d'), 'x').length, '🔴 no vio un espacio agregado');
+  assert.ok(verificarCss(b, ok.replace('\n', ''), 'x').length, '🔴 no vio un salto perdido');
+  assert.ok(verificarCss(b, b, 'x').length, '🔴 no vio que quedaron notas');
+  const h = '<p>a<!--x-->b</p>\n<p>c</p>', hok = quitarNotasHtml(h).codigo;
+  assert.deepStrictEqual(verificarHtml(h, hok, 'x'), [], 'control: lo bien hecho pasa');
+  assert.ok(verificarHtml(h, hok.replace('<!---->', ' '), 'x').length, '🔴 no vio un espacio agregado en el texto («ab» → «a b»)');
+  assert.ok(verificarHtml(h, hok.replace('<p>c', '<p >c'), 'x').length, '🔴 no vio una etiqueta cambiada');
+});
+
+test('🔒 v832: el publicador también le quita las notas a styles.css e index.html (y sw.js sigue tal cual)', () => {
+  const fs = require('fs'), path = require('path');
+  const cod = sinComentarios(fs.readFileSync(path.join(__dirname, 'scripts', 'publicar-hogar.mjs'), 'utf8'));
+  const linea = (cod.match(/const SIN_NOTAS = [^\n]+/) || [''])[0];
+  assert.ok(/f\.endsWith\('\.css'\)/.test(linea) && /f\.endsWith\('\.html'\)/.test(linea), '🔴 el CSS o el HTML volvieron a salir con notas: ' + linea);
+  assert.ok(/f !== 'sw\.js'/.test(linea), '🔴 sw.js tiene que ir tal cual (lleva la versión)');
+  // Un tipo de archivo que el quitanotas no conoce NO se publica a ciegas: se detiene.
+  const { publicarSinNotas } = require('./scripts/sin-comentarios.cjs');
+  const os = require('os'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v832-'));
+  fs.writeFileSync(path.join(dir, 'x.json'), '{}');
+  const r = publicarSinNotas(dir, ['x.json']);
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert.ok(!r.ok && /no sé quitarle las notas/.test(r.problemas.join(' ')), '🔴 un tipo desconocido pasó sin revisar');
+});
+
+testPesado('🔒 v832: styles.css e index.html reales salen sin notas y significan lo mismo', () => {
+  const fs = require('fs'), path = require('path');
+  const { quitarNotasCss, verificarCss, quitarNotasHtml, verificarHtml } = require('./scripts/sin-comentarios.cjs');
+  for (const [f, quitar, verificar, tope] of [['styles.css', quitarNotasCss, verificarCss, 0.85], ['index.html', quitarNotasHtml, verificarHtml, 0.9]]) {
+    const o = fs.readFileSync(path.join(__dirname, f), 'utf8'), n = quitar(o).codigo;
+    assert.deepStrictEqual(verificar(o, n, f), [], '🔴 ' + f + ' sin notas ya no significa lo mismo');
+    assert.ok(n.length < o.length * tope, '🔴 ' + f + ' casi no pierde nada (' + Math.round(n.length * 100 / o.length) + ' %)');
+  }
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════

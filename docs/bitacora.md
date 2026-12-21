@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## ⚡ 2026-12-21 — v832: el diseño (styles.css) y la página (index.html) también llegan sin notas
+- El PO: «arranca con todo lo de la app» (las tres palancas que quedaron tras v831: notas del CSS/HTML, actualizaciones que solo bajan lo que cambió, fotos del arranque). Esta es la primera.
+- Medido: comprimidos, styles.css 59 → 32 KB e index.html 43 → 31 KB (−39 KB; los dos frenan lo primero que se pinta). Yo le había dicho ~38 KB crudos: eran más.
+- `scripts/sin-comentarios.cjs` suma un lector mínimo de CSS (comillas, `url(` sin comillas, notas) y de HTML (etiquetas con comillas, contenido crudo de script/style/textarea/title). Regla: una nota pegada a código por los DOS lados se queda vacía (`/**/`, `<!---->`) para no crear un espacio (`.a/*x*/.b` ≠ `.a .b`); las demás se van y dejan solo sus saltos (mismas líneas que el repo). Verificación por «forma» (piezas exactas + espacio/sin espacio entre ellas); un tipo de archivo desconocido detiene la publicación.
+- Prueba de fuera: `scripts/e2e/_verify-sin-notas.mjs` — Chrome arma las 2.247 reglas del CSS y el documento del HTML (sin contar notas) IGUALES antes y después; script/style/textarea/title/pre letra por letra; el CONTROL (un espacio movido, un texto perdido) cae.
+- QA: suite rápida 1867/1883; 2 sabotajes (nota pegada borrada del todo · `.css` fuera de la lista del publicador) ROJOS y restaurados con cmp.
+- Pendiente de anotar de v831 (medido el 20-dic con `arranque.mjs`, Android lento simulado CPU×4 + 1,6 Mbps/150 ms): 1.ª apertura lista 12,1-12,6 s → 8,3-8,7 s; baja 1.546 → 1.034 KB; con caché 1,0-1,3 → 0,6 s.
+
 ## ⚡ 2026-12-20 — v831: la app llega al celular sin las notas técnicas (el JavaScript baja 47 % menos)
 - El PO preguntó qué más mejorar; medí: la PRIMERA apertura (quien llega de un reel, y cada teléfono tras cada versión) en un Android sencillo con 4G lenta tardaba ~12,5 s en quedar lista (3 corridas: 12,1 / 12,4 / 12,6; con caché ~1 s) y bajaba 1.546 KB. La mitad del JavaScript eran comentarios. Eligió «Arranca».
 - `scripts/sin-comentarios.cjs`: acorn (8.19.2, guardado byte a byte en `scripts/vendor`, huella en la suite; CI corre sin instalar nada) encuentra las notas; se quitan conservando línea y columna de cada pieza; cada archivo se VERIFICA (compila + piezas idénticas en tipo, texto, línea y columna) y si uno no cuadra `publicar-hogar` no publica. Va en la copia, antes del candado y de Vercel; `sw.js` tal cual.

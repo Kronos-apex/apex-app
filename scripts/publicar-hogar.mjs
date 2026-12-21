@@ -54,7 +54,9 @@ for (const d of CARPETAS) cpSync(join(ROOT, d), join(DEST, d), { recursive: true
 //    20-dic: la primera apertura en un Android sencillo con 4G lenta tardaba ~12,5 s; las notas eran ~47 % de lo que
 //    bajaba el JS. Cada archivo se verifica pieza por pieza (misma línea y columna); si uno no cuadra, NO se publica.
 //    `sw.js` va tal cual: lleva la versión que leen el candado, CI y los teléfonos.
-const SIN_NOTAS = ARCHIVOS.filter((f) => f.endsWith('.js') && f !== 'sw.js');
+// v832 · También styles.css e index.html (59 → 32 KB y 43 → 31 KB comprimidos; los dos frenan lo primero que se
+//    pinta). Sin agregar ni quitar un espacio que importe; la prueba de fuera es `scripts/e2e/_verify-sin-notas.mjs`.
+const SIN_NOTAS = ARCHIVOS.filter((f) => (f.endsWith('.js') && f !== 'sw.js') || f.endsWith('.css') || f.endsWith('.html'));
 const notas = publicarSinNotas(DEST, SIN_NOTAS);
 if (!notas.ok) {
   console.error('🔴 NO SE PUBLICA: al quitar las notas, un archivo dejó de ser el mismo programa.');

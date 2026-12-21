@@ -4,6 +4,7 @@
 > «adelgaza el claude md sin perder información»). **El texto de abajo es el original, sin cambios.**
 > La entrada más nueva va ARRIBA. Cada versión desplegada deja aquí qué cambió, qué cazó el QA y con qué se verificó; en CLAUDE.md queda solo la línea de la versión actual.
 
+- **v832 (2026-12-21)** — **el diseño y la página también llegan sin notas** (`quitarNotasCss`/`quitarNotasHtml` + `verificarCss`/`verificarHtml` en `scripts/sin-comentarios.cjs`; `publicar-hogar` incluye styles.css e index.html; comprimidos 59 → 32 KB y 43 → 31 KB; prueba de Chrome `_verify-sin-notas` 4/4).
 - **v831 (2026-12-20)** — **la app llega al celular sin las notas técnicas** (`scripts/sin-comentarios.cjs` + acorn en `scripts/vendor`, llamado por `publicar-hogar` en la copia; verificado pieza por pieza; el JS comprimido 875 → 465 KB).
 - **v830 (2026-12-20)** — **«Ver mi plan» muestra a una mujer a las mujeres** (`revealPhotoFor` en avi-core con `REVEAL_PHOTO_M`/`REVEAL_PHOTO_F`; `ath-woman-1.jpg`, elegida por el PO; los hombres siguen con `reveal.jpg`). `_verify-reveal-foto` 6/6.
 - **v829 (2026-12-20)** — **«Empezar mi primer entreno» con aire a los lados y la flecha pegada.** `.fr-cta` con `padding:12px 18px` + `text-wrap:balance` y `&nbsp;→`; a 360 px con letra muy grande pasaba de 7 a 44 px a cada lado. Seis arneses que llevaban días en rojo por cambios de v749/v756/v780/v786/v789 y una fecha fija, puestos al día (ninguno era un defecto de la app).
