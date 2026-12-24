@@ -17,6 +17,42 @@ const conLimite = <T>(p: Promise<T>, ms = 8000): Promise<T> => {
     .finally(() => clearTimeout(reloj));
 };
 
+// v837 · DOS LLAVES MIENTRAS DURA EL CAMBIO. Una suscripción solo acepta avisos firmados con la llave con la que se creó.
+// La app marca las nuevas con `vk` (el comienzo de la pública); las que no traen marca son de la llave anterior. Así nadie
+// se queda sin avisos por no haber abierto la app. Sin la segunda llave puesta, todo sigue como antes.
+type Llave = { publicKey: string; privateKey: string };
+const LLAVE_2: Llave = { publicKey: (Deno.env.get("VAPID_PUBLIC_2") ?? "").trim(), privateKey: (Deno.env.get("VAPID_PRIVATE_2") ?? "").trim() };
+const LLAVE_2_BIEN = /^[A-Za-z0-9_-]{87}$/.test(LLAVE_2.publicKey) && /^[A-Za-z0-9_-]{43}$/.test(LLAVE_2.privateKey);
+const LLAVES: Llave[] = [{ publicKey: VAPID_PUBLIC, privateKey: VAPID_PRIVATE }, ...(LLAVE_2_BIEN ? [LLAVE_2] : [])];
+async function enviarAviso(sub: any, payload: string): Promise<unknown> {
+  const vk: string = typeof sub?.vk === "string" ? sub.vk : "";
+  const suya = (l: Llave): number => (vk.length >= 8 && l.publicKey.startsWith(vk)) ? 1 : 0;
+  const orden = [...LLAVES].sort((a, b) => suya(b) - suya(a));
+  for (let i = 0; ; i++) {
+    try {
+      return await conLimite(webpush.sendNotification(sub, payload, { vapidDetails: { subject: VAPID_SUBJECT, ...orden[i] } }));
+    } catch (e) {
+      const code = (e as { statusCode?: number } | undefined)?.statusCode;
+      if (i + 1 >= orden.length || (code !== 401 && code !== 403)) throw e;   // solo «no es tu llave» prueba la otra
+    }
+  }
+}
+
+// v837 · ¿Quedó bien puesta la segunda llave? Firma y comprueba la firma. Nunca devuelve la llave, solo si sirve.
+async function estadoLlave2(): Promise<string> {
+  if (!LLAVE_2.publicKey && !LLAVE_2.privateKey) return "falta";
+  if (!LLAVE_2_BIEN) return "mal escrita";
+  try {
+    const b = Uint8Array.from(atob(LLAVE_2.publicKey.replace(/-/g, "+").replace(/_/g, "/") + "="), (c) => c.charCodeAt(0));
+    const u = (x: Uint8Array) => btoa(String.fromCharCode(...x)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const jwk = { kty: "EC", crv: "P-256", x: u(b.slice(1, 33)), y: u(b.slice(33, 65)) };
+    const alg = { name: "ECDSA", namedCurve: "P-256" }, h = { name: "ECDSA", hash: "SHA-256" }, m = new Uint8Array([1, 2, 3]);
+    const priv = await crypto.subtle.importKey("jwk", { ...jwk, d: LLAVE_2.privateKey }, alg, false, ["sign"]);
+    const pub = await crypto.subtle.importKey("jwk", jwk, alg, false, ["verify"]);
+    return await crypto.subtle.verify(h, pub, await crypto.subtle.sign(h, priv, m), m) ? `lista ${LLAVE_2.publicKey.slice(0, 12)}` : "no es pareja";
+  } catch (_e) { return "no es pareja"; }
+}
+
 const COLOMBIA_DAYS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 
 type Slot = "morning" | "midmorning" | "afternoon";
@@ -464,7 +500,7 @@ serve(conCors(async (req) => {
         }
 
         const payload = JSON.stringify({ title, body, icon: "/apex-app/icons/icon-192.png" });
-        if (!dry) await conLimite(webpush.sendNotification(sub.subscription, payload));
+        if (!dry) await enviarAviso(sub.subscription, payload);
         sent++;
         console.log(`[daily-notifs] ${slot} → ${sub.client_id} shift=${shift||"none"} (${isTraining?"entreno":"descanso"}) ✅`);
       } catch (e) {
@@ -488,7 +524,7 @@ serve(conCors(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: true, slot, dry, today: todayName, sent, failed, skipped, pruned, total: subs.length }),
+      JSON.stringify({ ok: true, slot, dry, today: todayName, sent, failed, skipped, pruned, total: subs.length, ...(dry && { llave2: await estadoLlave2() }) }),
       { headers: { ...cors, "Content-Type": "application/json" } },
     );
   } catch (err) {

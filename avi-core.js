@@ -100,6 +100,18 @@ function migrateRoutineIds(clients, idFn) {
 function shouldPostPush(storedEndpoint, newEndpoint) {
   return storedEndpoint !== newEndpoint;
 }
+// v837 · ¿La suscripción de este aparato se creó con OTRA llave de avisos? PURA. Una suscripción solo acepta avisos
+// firmados con la llave con la que nació: al cambiar la llave hay que renovarla, una sola vez.
+// `actual` = `sub.options.applicationServerKey` (los bytes); el navegador que no la muestra se decide por la marca que
+// dejamos al suscribir. 🔒 Sin saber cuál es la llave nueva no se renueva nada.
+function pushDeOtraLlave(actual, nueva, marcada) {
+  if (!nueva || !nueva.length) return false;
+  if (!actual) return !marcada;
+  const a = actual.length === undefined ? new Uint8Array(actual) : actual;
+  if (a.length !== nueva.length) return true;
+  for (let i = 0; i < a.length; i++) if (a[i] !== nueva[i]) return true;
+  return false;
+}
 
 // ── delClient: guard de confirmación ──
 // true solo si hay cliente Y el usuario confirma.
@@ -16963,6 +16975,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mudanzaKeyAllowed,
     mudanzaReferrerOk,
     pushRowsToRetire,
+    pushDeOtraLlave,
     mudanzaQueuePending,
     coachCanReach,
     coachPendingRenewals,

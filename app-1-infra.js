@@ -491,7 +491,7 @@ function _coachSettingsObj(){
   Object.keys(_COACH_SETTINGS_COL).forEach(k=>{ o[_COACH_SETTINGS_COL[k]]=ld(k,_COACH_SETTINGS_DEF[k]); });
   return o;
 }
-const VAPID_PUBLIC='BDf4sPyqahfUqJxuWpgCwFopVoX5jivStXpjyrrtDG1QP9Bxf3pVbcFSisPBsFL3bCac9c-jrkLvGgchgPfg7d8';
+const VAPID_PUBLIC='BE2kAQBdBd0R55OJNX8aQBqBBAwzik1sEicKapQD0G0GE6JgIL_umCLYigvvfcklNoJ6g613wHwTYF7Mine_J10'; // v837: llave nueva
 
 // ══════════ TELEMETRÍA DE ERRORES (v282) ══════════
 // Los errores de producción fallaban EN SILENCIO (caso Luisa 2026-07-02: el vínculo Google
@@ -785,11 +785,22 @@ async function subscribePush(clientId, trainingDays=[], shiftMap=null, force=fal
     const reg=window._swReg||await navigator.serviceWorker.ready;
     if(!reg)return false;
     let sub=await reg.pushManager.getSubscription();
+    // v837 · Cambio de llave: la suscripción hecha con la anterior se renueva UNA vez. Antes de soltarla se comprueba que
+    // hay sesión y red (`getUser` le pregunta al servidor): soltarla sin poder guardar la nueva dejaría un hueco sin
+    // avisos. Mientras tanto la vieja sigue sirviendo: el servidor firma cada aviso con la llave de cada suscripción.
+    const _llave=urlBase64ToUint8Array(VAPID_PUBLIC), _vk=VAPID_PUBLIC.slice(0,12);
+    if(sub&&pushDeOtraLlave(sub.options&&sub.options.applicationServerKey,_llave,localStorage.getItem('apex_push_vk')===_vk)){
+      if(cloudWriteSealed(location.hostname,window.AVI_ALLOW_CLOUD_WRITE))return false;
+      let _hay=null; try{ _hay=await AUTH.getUser(); }catch(_e){}
+      if(!_hay) return false;
+      await sub.unsubscribe(); sub=null;
+    }
     if(!sub){
       sub=await reg.pushManager.subscribe({
         userVisibleOnly:true,
-        applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC)
+        applicationServerKey:_llave
       });
+      localStorage.setItem('apex_push_vk',_vk);
     }
     const _pushKey=`apex_push:${clientId}`;
     const _prevEp=localStorage.getItem(_pushKey);
@@ -824,7 +835,7 @@ async function subscribePush(clientId, trainingDays=[], shiftMap=null, force=fal
     // v670 · la suscripción lleva el ORIGEN que la creó: es lo que deja al hogar nuevo reconocer las de
     // la dirección vieja (ver `pushRowsToRetire`). `web-push` solo lee `endpoint` y `keys`.
     const { error:_perr }=await _c.from('push_subscriptions').upsert(
-      { client_id:_cid, subscription:Object.assign({},sub.toJSON(),{origin:location.origin}), updated_at:new Date().toISOString(), training_days:trainingDays, training_shift:shiftMap },
+      { client_id:_cid, subscription:Object.assign({},sub.toJSON(),{origin:location.origin,vk:_vk}), updated_at:new Date().toISOString(), training_days:trainingDays, training_shift:shiftMap },
       { onConflict:'client_id,subscription' }
     );
     if(_perr){ warn('AVI Push: registro rechazado',_perr.message); return false; } // no marcar el endpoint como registrado

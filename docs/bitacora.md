@@ -4,6 +4,15 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔐 2026-12-24 — v837: llave nueva para los avisos
+- El PO: «dale, tienes permiso» a tres cosas: cambiar la llave de los avisos, pausar el proyecto viejo AVI-GYM y quitar el permiso de borrar la propia ficha.
+- **El cambio no deja a nadie sin avisos.** Una suscripción solo acepta avisos firmados con la llave con la que se creó. En vez de cortar de un día para otro, los servidores aceptan dos parejas (`enviarAviso`, idéntica en `send-push` y `daily-notifs`): la app marca las suscripciones nuevas con `vk` y las que no traen marca siguen con la anterior.
+- **En el teléfono:** `pushDeOtraLlave` compara la llave de la suscripción con la vigente y `subscribePush` la renueva una sola vez. Antes de soltar la que sirve comprueba sesión y red: soltarla sin poder guardar la nueva dejaría un hueco.
+- **Orden obligatorio:** servidores → secretos (los pone el PO) → `dry:true` dice `llave2: "lista …"` → publicar la app. Al revés, quien abra la app quedaría con una suscripción que nadie sabe firmar.
+- **Base:** `20261224_cierres_borrado_propio_y_mudanza.sql` (probada en una transacción deshecha: la persona borra 0 filas suyas, el coach sí puede borrar la de su asesorado) y `20261224_espera_de_la_ronda_de_avisos.sql`, que ya estaba aplicada.
+- **AVI-GYM** pausado: sin entradas desde junio; solo se movían sus propias tareas programadas. Se puede reactivar durante un año.
+- QA: 3 pruebas nuevas que ejecutan el código (no buscan texto) y 12 sabotajes, los 12 en rojo.
+
 ## 🔐 2026-12-24 — v836: topes en la base y una actualización a medias ya no deja sin app
 - Segunda vuelta de la auditoría. El PO, antes de dormir: «busca fallas en seguridad en la app, en el repo, en todas partes; busca huecos y corrígelos». El detalle de cada hallazgo sigue fuera de este repo (es público).
 - **Actualización cortada a la mitad.** Si la señal se iba mientras se instalaba una versión, la instalación «terminaba bien» incompleta, se activaba y borraba la copia anterior: sin red, la app no abría. Ahora `_instalacionEntera` revisa lo esencial y, si falta algo y había una versión, la instalación falla a propósito y se reintenta bajando solo lo que faltó. Arnés nuevo `_verify-instalacion-a-medias.mjs` en Chrome real: con el sw de v835 la app NO abre (2 de 5 en rojo); con el nuevo, 5/5. `_verify-actualizacion-liviana` sigue 5/5.

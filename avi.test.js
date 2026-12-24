@@ -22016,7 +22016,7 @@ test('🔒 v670 · al activar los avisos en el hogar nuevo se retiran los de la 
   const i0 = a1.indexOf('async function subscribePush(');
   const fn = a1.slice(i0, Math.min(...['\nasync function ', '\nfunction '].map(s => a1.indexOf(s, i0 + 10)).filter(x => x > 0)));
   assert.ok(fn.length > 500 && fn.indexOf('pushManager') > 0, 'MONTAJE: no se encontró el cuerpo de subscribePush');
-  assert.ok(/subscription:Object\.assign\(\{\},sub\.toJSON\(\),\{origin:location\.origin\}\)/.test(fn), '🔴 la suscripción dejó de decir de qué dirección es');
+  assert.ok(/subscription:Object\.assign\(\{\},sub\.toJSON\(\),\{origin:location\.origin,vk:_vk\}\)/.test(fn), '🔴 la suscripción dejó de decir de qué dirección es');
   const iGuard = fn.search(/^\s*if\(location\.origin===AVI_HOME_ORIGIN&&typeof pushRowsToRetire==='function'\)\{\s*$/m);
   assert.ok(iGuard > 0, '🔴 el hogar nuevo dejó de retirar los avisos de la dirección vieja (o lo hace en cualquier dirección)');
   assert.ok(iGuard > fn.search(/if\(_perr\)\{/), '🔴 retiraría ANTES de guardar la nueva: habría un hueco sin avisos');
@@ -33612,6 +33612,75 @@ test('🔒 v836 · la app no se deja meter dentro de otra página, y la base tie
   ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.malo.example/x', 'https://malo.example/googleapis.com/', 'https://malogoogleapis.com/x', 'https://127.0.0.1/x'].forEach(u => assert.ok(!re.test(u), '🔴 el servidor le escribiría a ' + u));
   const cc = fs.readFileSync(path.join(__dirname, 'supabase', 'functions', 'coach-create-client', 'index.ts'), 'utf8');
   assert.ok(/not_your_client/.test(cc), '🔴 crear cuentas volvió a poder tocar una que no es de ese coach');
+});
+
+// ══════════════════════════════════════════════════════
+// v837 · CAMBIO DE LA LLAVE DE LOS AVISOS SIN DEJAR A NADIE SIN AVISOS
+// ══════════════════════════════════════════════════════
+// ⚠️ `test()` es síncrono (gotcha v621): el código con esperas se corre como generador, paso a paso y en el acto.
+const _paso = src => src.replace('||await navigator.serviceWorker.ready', '').replace(/\basync function\b/g, 'function*').replace(/\bawait /g, 'yield ');
+const _corre = g => { if (!g || typeof g.next !== 'function') return g; let v, e, mal = false; for (;;) { const s = mal ? g.throw(e) : g.next(v); if (s.done) return s.value; mal = false; try { v = _corre(typeof s.value === 'function' ? s.value() : s.value); } catch (x) { e = x; mal = true; } } };
+test('🔒 v837 · la suscripción hecha con otra llave se reconoce, y la de la llave vigente no se toca', () => {
+  const { pushDeOtraLlave } = require('./avi-core.js');
+  const nueva = Uint8Array.from([4, 1, 2, 3]);
+  assert.strictEqual(pushDeOtraLlave(Uint8Array.from([4, 9, 9, 9]).buffer, nueva, true), true, '🔴 la de la llave anterior se quedaría para siempre');
+  assert.strictEqual(pushDeOtraLlave(Uint8Array.from([4, 1, 2, 3]).buffer, nueva, false), false, '🔴 renovaría en cada apertura');
+  assert.strictEqual(pushDeOtraLlave(Uint8Array.from([4, 1, 2]), nueva, true), true);
+  assert.strictEqual(pushDeOtraLlave(null, nueva, false), true, 'el navegador que no muestra la llave se decide por la marca');
+  assert.strictEqual(pushDeOtraLlave(null, nueva, true), false, '🔴 sin marca respetada, renovaría en cada apertura');
+  assert.strictEqual(pushDeOtraLlave(Uint8Array.from([1]), null, false), false, 'sin saber la nueva no se suelta nada');
+});
+test('🔒 v837 · subscribePush: renueva una sola vez, y sin red ni sesión NO suelta la que sirve', () => {
+  const src = _srcApp1().replace(/\r\n/g, '\n');
+  const i = src.indexOf('async function subscribePush('), fn = src.slice(i, src.indexOf('\n}', i) + 2);
+  const b64 = src.slice(src.indexOf('function urlBase64ToUint8Array('), src.indexOf('\n}', src.indexOf('function urlBase64ToUint8Array(')) + 2);
+  const pub = (src.match(/^const VAPID_PUBLIC='([\w-]{87})'/m) || [])[1];
+  assert.ok(pub && fn.length > 500, 'MONTAJE: no se encontró la llave pública o subscribePush');
+  assert.notStrictEqual(pub.slice(0, 12), 'BDf4sPyqahfU', '🔴 volvió la llave anterior');
+  const { pushDeOtraLlave, shouldPostPush } = require('./avi-core.js');
+  const corre = (llaveActual, user, guardado) => {
+    const pasos = [], S = Object.assign({}, guardado);
+    const mk = (ep, k) => ({ endpoint: ep, options: { applicationServerKey: k.buffer }, toJSON: () => ({ endpoint: ep, keys: {} }), unsubscribe: () => { pasos.push('suelta'); actual = null; return true; } });
+    let actual = llaveActual ? mk('https://fcm/viejo', llaveActual) : null;
+    const reg = { pushManager: { getSubscription: () => actual, subscribe: o => { assert.ok(!actual, '🔴 el navegador rechaza suscribir con otra llave sin soltar la anterior'); pasos.push('suscribe'); return (actual = mk('https://fcm/nuevo', o.applicationServerKey)); } } };
+    const tabla = { upsert: f => { pasos.push('guarda ' + f.subscription.vk); return {}; }, delete: () => ({ eq: () => ({ eq: (_c, ep) => { pasos.push('retira ' + ep); return {}; } }) }) };
+    const w = { _swReg: reg, PushManager: 1 }, nada = () => {};
+    const f = new Function('window', 'navigator', 'Notification', 'localStorage', 'location', 'AUTH', 'AVI_HOME_ORIGIN', 'VAPID_PUBLIC', 'pushDeOtraLlave', 'shouldPostPush', 'cloudWriteSealed', 'warn', 'log',
+      b64 + '\n' + _paso(fn) + '\nreturn subscribePush;')(w, { serviceWorker: {} }, { permission: 'granted' },
+      { getItem: k => (k in S ? S[k] : null), setItem: (k, v) => { S[k] = v; } }, { origin: 'https://x', hostname: 'x' },
+      { client: () => ({ from: () => tabla }), getUser: () => () => { if (user === 'sin red') throw new Error('red'); return user; } }, 'https://hogar', pub, pushDeOtraLlave, shouldPostPush, () => false, nada, nada);
+    const r = _corre(f('u1')); return { r, pasos, otra: () => { pasos.length = 0; return [_corre(f('u1')), pasos.slice()]; } };
+  };
+  const vieja = new Uint8Array(65).fill(7), u = { id: 'u1' }, vk = pub.slice(0, 12), antes = { 'apex_push:u1': 'https://fcm/viejo' };
+  const a = corre(vieja, u, antes);
+  assert.deepStrictEqual([a.r, a.pasos], [true, ['suelta', 'suscribe', 'guarda ' + vk, 'retira https://fcm/viejo']], '🔴 no pasa a la llave nueva (o retira la fila vieja antes de guardar la nueva)');
+  assert.deepStrictEqual(a.otra(), [true, []], '🔴 se renueva en cada apertura');
+  for (const sin of [null, 'sin red']) {
+    const b = corre(vieja, sin, antes);
+    assert.deepStrictEqual([b.r, b.pasos], [false, []], '🔴 soltó la suscripción que servía sin poder guardar la nueva');
+  }
+  const n = corre(null, u, {});
+  assert.deepStrictEqual([n.r, n.pasos], [true, ['suscribe', 'guarda ' + vk]], 'quien activa por primera vez nace con la llave nueva');
+});
+test('🔒 v837 · los servidores firman cada aviso con la llave de esa suscripción, y las dos funciones hacen lo mismo', () => {
+  const bloque = f => { const s = _v835.lee(f).replace(/\r\n/g, '\n'), i = s.indexOf('type Llave ='), j = s.indexOf('\n}\n', s.indexOf('async function enviarAviso(')); assert.ok(i > 0 && j > i, '🔴 ' + f + ' ya no elige la llave'); return s.slice(i, j + 2); };
+  const s = _v835.lee('supabase/functions/send-push/index.ts'), d = _v835.lee('supabase/functions/daily-notifs/index.ts');
+  const cod = bloque('supabase/functions/send-push/index.ts');
+  assert.strictEqual(cod, bloque('supabase/functions/daily-notifs/index.ts'), '🔴 las dos funciones eligen la llave distinto');
+  assert.ok(/subs\.map\(\(s\) => enviarAviso\(s\.subscription, payload\)\)/.test(s) && /if \(!dry\) await enviarAviso\(sub\.subscription, payload\);/.test(d), '🔴 algún envío se salta la elección de llave');
+  assert.strictEqual((s + d).split('webpush.sendNotification(').length - 1, 2, '🔴 hay un envío por fuera de enviarAviso');
+  const js = cod.replace(/^type Llave.*$/m, '').replace('(sub: any, payload: string): Promise<unknown>', '(sub, payload)').replace('(l: Llave): number', '(l)').replace('(e as { statusCode?: number } | undefined)', '(e)').replace(/: (Llave\[\]|Llave|string)(?= =)/g, '');
+  const V = 'V'.repeat(87), N = 'N'.repeat(87), p = 'p'.repeat(43);
+  const monta = (env, acepta) => { const con = []; const f = new Function('Deno', 'VAPID_PUBLIC', 'VAPID_PRIVATE', 'VAPID_SUBJECT', 'conLimite', 'webpush', _paso(js) + '\nreturn enviarAviso;')(
+    { env: { get: k => env[k] } }, V, p, 'mailto:x', x => x, { sendNotification: (_s, _p, o) => () => { const k = o.vapidDetails.publicKey[0]; con.push(k); if (acepta(k)) return 1; const e = new Error('x'); e.statusCode = acepta.code || 403; throw e; } }); return { f: (a, b) => _corre(f(a, b)), con }; };
+  const dos = { VAPID_PUBLIC_2: ' ' + N + '\n', VAPID_PRIVATE_2: p }, todo = () => true;
+  let t = monta(dos, todo); t.f({}, ''); t.f({ vk: 'N'.repeat(12) }, ''); t.f({ vk: 'N' }, '');
+  assert.strictEqual(t.con.join(''), 'VNV', '🔴 la suscripción de antes no va con la llave de antes, o la nueva no va con la nueva');
+  t = monta(dos, k => k === 'N'); t.f({}, '');
+  assert.strictEqual(t.con.join(''), 'VN', '🔴 si el servicio dice «no es tu llave», no prueba la otra');
+  const gone = () => false; gone.code = 410; t = monta(dos, gone);
+  assert.throws(() => t.f({}, ''), e => e.statusCode === 410); assert.strictEqual(t.con.join(''), 'V', '🔴 una suscripción muerta se intenta dos veces y se pierde su código');
+  for (const env of [{}, { VAPID_PUBLIC_2: N, VAPID_PRIVATE_2: 'corta' }]) { t = monta(env, todo); t.f({ vk: 'N'.repeat(12) }, ''); assert.strictEqual(t.con.join(''), 'V', '🔴 sin la segunda llave bien puesta, los avisos dejan de salir'); }
 });
 
 // ══════════════════════════════════════════════════════

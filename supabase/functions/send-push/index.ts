@@ -42,6 +42,27 @@ const conLimite = <T>(p: Promise<T>, ms = 8000): Promise<T> => {
     .finally(() => clearTimeout(reloj));
 };
 
+// v837 · DOS LLAVES MIENTRAS DURA EL CAMBIO. Una suscripción solo acepta avisos firmados con la llave con la que se creó.
+// La app marca las nuevas con `vk` (el comienzo de la pública); las que no traen marca son de la llave anterior. Así nadie
+// se queda sin avisos por no haber abierto la app. Sin la segunda llave puesta, todo sigue como antes.
+type Llave = { publicKey: string; privateKey: string };
+const LLAVE_2: Llave = { publicKey: (Deno.env.get("VAPID_PUBLIC_2") ?? "").trim(), privateKey: (Deno.env.get("VAPID_PRIVATE_2") ?? "").trim() };
+const LLAVE_2_BIEN = /^[A-Za-z0-9_-]{87}$/.test(LLAVE_2.publicKey) && /^[A-Za-z0-9_-]{43}$/.test(LLAVE_2.privateKey);
+const LLAVES: Llave[] = [{ publicKey: VAPID_PUBLIC, privateKey: VAPID_PRIVATE }, ...(LLAVE_2_BIEN ? [LLAVE_2] : [])];
+async function enviarAviso(sub: any, payload: string): Promise<unknown> {
+  const vk: string = typeof sub?.vk === "string" ? sub.vk : "";
+  const suya = (l: Llave): number => (vk.length >= 8 && l.publicKey.startsWith(vk)) ? 1 : 0;
+  const orden = [...LLAVES].sort((a, b) => suya(b) - suya(a));
+  for (let i = 0; ; i++) {
+    try {
+      return await conLimite(webpush.sendNotification(sub, payload, { vapidDetails: { subject: VAPID_SUBJECT, ...orden[i] } }));
+    } catch (e) {
+      const code = (e as { statusCode?: number } | undefined)?.statusCode;
+      if (i + 1 >= orden.length || (code !== 401 && code !== 403)) throw e;   // solo «no es tu llave» prueba la otra
+    }
+  }
+}
+
 // v835 · El texto lo escribe quien llama: se recorta y se le quitan los saltos de línea.
 const corto = (v: unknown, max: number): string =>
   (typeof v === "string" ? v : "").replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max);
@@ -172,7 +193,7 @@ serve(conCors(async (req) => {
     });
 
     const results = await Promise.allSettled(
-      subs.map((s) => conLimite(webpush.sendNotification(s.subscription, payload)))
+      subs.map((s) => enviarAviso(s.subscription, payload))
     );
 
     const sent  = results.filter((r) => r.status === "fulfilled").length;
