@@ -4,6 +4,17 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔐 2026-12-24 — v836: topes en la base y una actualización a medias ya no deja sin app
+- Segunda vuelta de la auditoría. El PO, antes de dormir: «busca fallas en seguridad en la app, en el repo, en todas partes; busca huecos y corrígelos». El detalle de cada hallazgo sigue fuera de este repo (es público).
+- **Actualización cortada a la mitad.** Si la señal se iba mientras se instalaba una versión, la instalación «terminaba bien» incompleta, se activaba y borraba la copia anterior: sin red, la app no abría. Ahora `_instalacionEntera` revisa lo esencial y, si falta algo y había una versión, la instalación falla a propósito y se reintenta bajando solo lo que faltó. Arnés nuevo `_verify-instalacion-a-medias.mjs` en Chrome real: con el sw de v835 la app NO abre (2 de 5 en rojo); con el nuevo, 5/5. `_verify-actualizacion-liviana` sigue 5/5.
+- **El refresco de cada 15 s** bajaba la ficha entera para leer tres columnas. Medido en producción (49 fichas): 90 KB por vuelta en promedio y hasta 459; con las tres que usa, 23 en promedio y hasta 80. La suite exige que toda columna que lea esté en el pedido.
+- **Lo opcional de hoy no es una falta.** El abdomen «Opcional hoy» sin hacer llegaba al historial como series pendientes y el panel sugería reclamarlo. `sesionSinOpcionales` lo deja fuera; el total baja solo con la sesión cerrada, para que una en curso no parezca terminada (v366), y no queda ninguna marca que delate por qué era opcional.
+- **«Siempre» en un puesto que hoy muestra otro ejercicio** (la versión sin salto) borraba del plan el original, que la persona no veía. En ese caso el cambio es solo de hoy y la opción no sale.
+- **Base.** Migración `20261224_topes_por_persona_y_por_hora.sql` (solo añade; probada en una transacción deshecha y aplicada): tamaño de la ficha propia, registros que se escriben sin sesión, aparatos por persona y destinos de los avisos. **Funciones:** `coach-create-client` v7 y `delete-account` v11 desplegadas y comparadas con el archivo.
+- **app.avientrena.com** no se deja meter dentro de otra página y no deja que el navegador adivine tipos de archivo.
+- QA: 5 pruebas nuevas; 4 candados viejos comparaban el texto exacto de líneas que cambiaron (v808, v822 ×2, v833) y quedaron con la forma nueva. `_guiado-suite` completo en verde.
+- Lo que me equivoqué y cacé: el arnés contaba «19 archivos exactos» y daba rojo falso cuando la página ya había guardado fotos de más.
+
 ## 🔐 2026-12-23 — v835: las fichas entran limpias y los avisos aguantan (auditoría de seguridad)
 - El PO pidió auditoría de fallos y seguridad y, vista la lista: «corrige la app, arranca desde lo más grave». Aquí van los seis primeros. El detalle de cada hallazgo NO se escribe en este repo (es público): vive en `DOCUMENTOS/auditoria-seguridad-2026-12-23`.
 - **Lo que llega de la nube se limpia al entrar.** `limpiarFila`/`limpiarFilas` (avi-core): cada columna y cada campo de texto con su tipo, tope de fondo, y lo que no tiene la forma esperada se descarta sin tumbar a los demás. Se usa en `loadOwn`, `loadCoachClients`, `loadClientHeavy` y `readClientCol`. Medido en producción antes de publicar (solo conteos): 0 campos reales cambian.

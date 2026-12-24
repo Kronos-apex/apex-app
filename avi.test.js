@@ -31634,7 +31634,7 @@ test('🔴 v808 · el selector de «Cambiar ejercicio» quita el mismo ejercicio
   const fs = require('fs'), path = require('path');
   const t4 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8'));
   const sub = t4.slice(t4.indexOf('function todaySubstitute'), t4.indexOf('function _applySubstitute'));
-  assert.match(sub, /CUR\.subFrom\s*=\s*\{\s*id:\s*ex\.id/, 'todaySubstitute no guarda cuál ejercicio se cambia');
+  assert.match(sub, /CUR\.subFrom\s*=\s*\{\s*id:\s*_ve\.id/, 'todaySubstitute no guarda cuál ejercicio se cambia');
   const lg = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
   const i = lg.indexOf("if(pickerTarget==='substitute'){");
   const rama = lg.slice(i, lg.indexOf('\nfunction ', i));
@@ -32622,14 +32622,14 @@ test('🔒 CABLEADO v822 · «Cambiar» a la vista, «Solo hoy | Siempre» en el
   const ts = trozo(a4, 'function todaySubstitute(', '\nfunction ');
   assert.ok(/pkModoElegir\(false\)/.test(ts), '🔴 el selector abre sin volver a «Solo hoy»: el plan podría cambiar sin tocar «Siempre»');
   const rp = trozo(a2, 'function renderPickerForTarget(', '\nfunction ');
-  assert.ok(/_pkModo\.hidden=\(pickerTarget!=='substitute'\)/.test(rp), '🔴 «Solo hoy | Siempre» sale también en el selector del coach');
+  assert.ok(/_pkModo\.hidden=\(pickerTarget!=='substitute'\|\|/.test(rp), '🔴 «Solo hoy | Siempre» sale también en el selector del coach');
   const html = lee('index.html');
   assert.ok(/<div class="pk-modo" id="pk-modo" hidden>/.test(html) && /id="pk-solo" role="radio" aria-checked="true" onclick="pkModoElegir\(false\)"/.test(html)
     && /id="pk-siempre" role="radio" aria-checked="false" onclick="pkModoElegir\(true\)"/.test(html), '🔴 falta «Solo hoy | Siempre» en el selector');
   assert.ok(!/\.pk-modo\{[^}]*display:/.test(lee('styles.css')), '🔴 .pk-modo con display le gana a [hidden] y la caja sale en el selector del coach');
   // Aplicar: «Siempre» usa planConCambioSiempre y guarda; «Solo hoy» anota; la nota viaja en la copia de trabajo.
   const ap = trozo(a4, 'function _applySubstitute(', '\nfunction ');
-  assert.ok(/if\(CUR\.subSiempre&&_st\)\{[\s\S]*planConCambioSiempre\(_st\.exercises,old\.id,newEx,w\.decididos,ei\)[\s\S]*sv\('ax_c',DB\.clients\)/.test(ap), '🔴 «Siempre» no cambia el plan en el momento');
+  assert.ok(/if\(CUR\.subSiempre&&!CUR\.subSoloHoy&&_st\)\{[\s\S]*planConCambioSiempre\(_st\.exercises,old\.id,newEx,w\.decididos,ei\)[\s\S]*sv\('ax_c',DB\.clients\)/.test(ap), '🔴 «Siempre» no cambia el plan en el momento');
   assert.ok(/cambioDecididoAnotar\(w\.decididos,old,newEx\)/.test(ap), '🔴 «Solo hoy» no queda anotado: el cierre volvería a preguntar');
   assert.ok(ap.indexOf('cambioDecididoAnotar(') < ap.indexOf('_saveTodayWork(w)'), 'la nota se guarda con la copia de trabajo');
   assert.ok(/CUR\.subSiempre=false;/.test(ap), '🔴 «Siempre» queda pegado para el próximo cambio');
@@ -33403,7 +33403,7 @@ test('🔒 v833 · la instalación guarda archivo por archivo y lo versionado pa
   const sw = sinComentarios(_SW_SRC);
   const i = sw.indexOf("self.addEventListener('install'");
   const inst = sw.slice(i, sw.indexOf('});', i));
-  assert.ok(/e\.waitUntil\(Promise\.all\(SHELL\.map\(_alShell\)\)\)/.test(inst), '🔴 la instalación volvió a ser todo o nada');
+  assert.ok(/e\.waitUntil\(Promise\.all\(SHELL\.map\(_alShell\)\)\.then\(_instalacionEntera\)\)/.test(inst), '🔴 la instalación volvió a ser todo o nada');
   assert.ok(!/addAll/.test(sw), '🔴 volvió addAll: si un archivo falla, no se guarda ninguno');
   const k = sw.indexOf('function _alShell'), al = sw.slice(k, sw.indexOf('\n}', k));
   assert.ok(/caches\.match\(u\)\.then\(x => x \|\| _traerVersion\(u\)\)/.test(al), '🔴 lo versionado ya no usa la copia exacta ni la huella');
@@ -33524,6 +33524,94 @@ test('🔒 v835 · los avisos: una ficha dañada no apaga la ronda, y al coach l
   assert.ok(/typeof h\.date === "string"/.test(d) && /typeof p\.dueDate === "string"/.test(d) && /await conLimite\(webpush/.test(d));
   assert.ok(/conLimite\(webpush/.test(s) && /title: titulo,/.test(s) && /body: corto\(body, 240\)/.test(s) && /if \(chat\) chat = uid;/.test(s) && /van > TOPE_HORA/.test(s), '🔴 el aviso al coach va sin firma, sin recorte o sin tope');
   assert.ok(!/error: String\(err\)/.test(d + s), 'el error interno no se le cuenta a quien llama');
+});
+
+// ══════════════════════════════════════════════════════
+// v836 · TOPES EN LA BASE Y CUATRO ERRORES CHICOS DE LA AUDITORÍA
+// ══════════════════════════════════════════════════════
+test('🔒 v836 · una versión a medias no reemplaza a la que está completa (y la primera instalación no exige nada)', () => {
+  const sw = _SW_SRC.replace(/\r\n/g, '\n');
+  const i = sw.indexOf('const ESENCIAL ='), j = sw.indexOf('\n}', i);
+  assert.ok(i > 0, '🔴 sw.js ya no revisa si la versión quedó completa');
+  const SHELL = ['/', '/index.html', '/manifest.json', '/icons/icon-192.png', '/vendor/s.js', '/styles.css?v=9', '/avi-core.js?v=9', '/foods.json?v=9'];
+  const corre = (activa, falta) => {
+    let r = 'instala';
+    const caches = { open: () => _sp({ match: u => (falta.includes(u) ? undefined : 'x') }) };
+    const f = new Function('SHELL', 'CACHE_NAME', 'self', 'caches', 'Promise', sw.slice(i, j + 2) + '\nreturn _instalacionEntera;')(
+      SHELL, 'avi-v9', { registration: { active: activa } }, caches, { all: l => _sp(l) });
+    try { f(); } catch (e) { r = 'espera'; }
+    return r;
+  };
+  assert.strictEqual(corre({}, []), 'instala', '🔴 una versión completa no se instala: nadie recibiría versiones nuevas');
+  assert.strictEqual(corre({}, ['/avi-core.js?v=9']), 'espera', '🔴 se instala sin el núcleo y se borra la copia que servía');
+  assert.strictEqual(corre({}, ['/index.html']), 'espera');
+  assert.strictEqual(corre({}, ['/icons/icon-192.png', '/foods.json?v=9', '/manifest.json']), 'instala', '🔴 un ícono que falte frena todas las versiones');
+  assert.strictEqual(corre(null, ['/avi-core.js?v=9']), 'instala', '🔴 la primera instalación exige todo: quien tiene mala señal se queda sin copia');
+  assert.ok(/e\.waitUntil\(Promise\.all\(SHELL\.map\(_alShell\)\)\.then\(_instalacionEntera\)\);/.test(sw), '🔴 la instalación no espera la revisión');
+});
+test('⚡ v836 · el refresco de cada 15 s pide solo lo que usa; el arranque sigue pidiendo la fila entera', () => {
+  const a1 = sinComentarios(_srcApp1());
+  const poll = a1.slice(a1.indexOf('async function _pollAuthClient('), a1.indexOf('async function _pollAuthCoach('));
+  const cols = (poll.match(/UD\.loadOwn\('([^']+)'\)/) || [])[1];
+  assert.ok(cols, '🔴 el refresco volvió a bajar la ficha entera');
+  // Todo lo que el refresco lee de la fila tiene que venir en el pedido: si alguien usa otra columna, se cae aquí.
+  const usa = [...new Set([...poll.matchAll(/\brow\.(\w+)/g)].map(m => m[1]))];
+  assert.ok(usa.length >= 3 && usa.every(c => cols.split(',').includes(c)), '🔴 el refresco lee columnas que no pide: ' + usa.join(', ') + ' / ' + cols);
+  assert.ok(/async loadOwn\(cols\)\{/.test(a1) && /\.select\(cols\|\|'\*'\)\.eq\('user_id',u\.id\)/.test(a1), '🔴 el arranque ya no trae la fila entera');
+});
+test('v836 · lo opcional de hoy que no se hizo no le llega al coach como faltante', () => {
+  const s = (n, d) => Array.from({ length: n }, (_, i) => ({ done: i < d }));
+  const plan = [{ id: 'press', sets: 4 }, { id: 'remo', sets: '4' }, { id: 'plancha', sets: 3, opcionalHoy: true }];
+  const foto = d => [{ id: 'press', name: 'Press', sets: s(4, 4) }, { id: 'remo', name: 'Remo', sets: s(4, 4) }, { id: 'plancha', name: 'Plancha', sets: s(3, d) }];
+  const cerrada = core.sesionSinOpcionales(plan, foto(0), true);
+  assert.deepStrictEqual([cerrada.totalSets, cerrada.exercises.map(e => e.id)], [8, ['press', 'remo']], '🔴 el coach ve 8 de 11');
+  // En curso el total NO baja: con lo obligatorio hecho parecería terminada y «ya entrenaste» la taparía (v366).
+  const enCurso = core.sesionSinOpcionales(plan, foto(0), false);
+  assert.strictEqual(enCurso.totalSets, 11);
+  assert.ok(!core.sessionFinished({ doneSets: 8, totalSets: enCurso.totalSets }), '🔴 una sesión en curso parece terminada');
+  // Si hizo una serie del opcional, esa cuenta y las que no hizo no.
+  const una = core.sesionSinOpcionales(plan, foto(1), true);
+  assert.deepStrictEqual([una.totalSets, una.exercises.length], [9, 3]);
+  // CONTROL: un día normal queda idéntico a lo de siempre, y nada de «opcional» viaja al historial.
+  const normal = plan.map(({ opcionalHoy, ...e }) => e);
+  assert.deepStrictEqual(core.sesionSinOpcionales(normal, foto(0), true), { exercises: foto(0), totalSets: 11 });
+  assert.ok(!/opcional/i.test(JSON.stringify(una)), '🔴 el historial cuenta que hubo algo opcional (solo pasa con el periodo, y el coach no lo ve)');
+  const now = Date.parse('2026-12-24T15:00:00Z');
+  const resp = r => JSON.stringify(core.respuestasEntreno({ sessionId: 'x', routineName: 'Torso', date: '2026-12-24T14:00:00Z', doneSets: 8, totalSets: r.totalSets, exercises: r.exercises }, { name: 'Ana' }, [], { now }));
+  assert.ok(/Plancha/.test(resp(core.sesionSinOpcionales(normal, foto(0), true))), 'CONTROL: la prueba no ve la sugerencia vieja');
+  assert.ok(!/Plancha|quedó sin hacer/.test(resp(cerrada)), '🔴 se le sugiere al coach reclamar algo que era opcional');
+  const a4 = sinComentarios(require('fs').readFileSync(require('path').join(__dirname, 'app-4-entreno.js'), 'utf8'));
+  assert.ok(/sesionSinOpcionales\(routine\.exercises,_hechos,finished\|\|!!\(already&&already\.finishedAt\)\)/.test(a4), '🔴 al salir del guiado se vuelve a guardar con el total viejo');
+  assert.ok(/const total=_plan-opcPend;/.test(a4), '🔴 quien hizo todo lo obligatorio cierra como «parcial»');
+});
+test('v836 · «Siempre» no borra del plan un ejercicio que hoy no se está viendo', () => {
+  const fs = require('fs'), path = require('path');
+  const a4 = fs.readFileSync(path.join(__dirname, 'app-4-entreno.js'), 'utf8').replace(/\r\n/g, '\n');
+  const pieza = a4.slice(a4.indexOf('function todaySubstitute(ei){'), a4.indexOf('// v822 · «Solo hoy | Siempre» arriba del selector'));
+  const abre = hoy => {
+    const CUR = { activeRoutine: { id: 'r', exercises: [hoy] } };
+    new Function('CUR', '_todayWork', '_antesDeCambiarHoy', 'pkModoElegir', 'document', 'buildFilterBtns', 'pkFilter', 'renderPickerForTarget', 'om', 'var pickerTarget;' + pieza + 'todaySubstitute(0);')(
+      CUR, () => ({ id: 'r', exercises: [{ id: 'burpees', name: 'Burpees', muscle: 'cardio' }] }), f => f(), () => {}, { getElementById: () => null }, () => {}, () => {}, () => {}, () => {});
+    return [CUR.subSoloHoy, CUR.subFrom.id, CUR.pkFilter];
+  };
+  assert.deepStrictEqual(abre({ id: 'marcha', name: 'Marcha', muscle: 'pierna', sinSaltoDe: 'Burpees' }), [true, 'marcha', 'pierna'], '🔴 se ofrece cambiar para siempre un ejercicio que no está en pantalla');
+  assert.deepStrictEqual(abre({ id: 'burpees', name: 'Burpees', muscle: 'cardio' }), [false, 'burpees', 'cardio'], 'CONTROL: un cambio normal ya no deja elegir «Siempre»');
+  assert.ok(/if\(CUR\.subSiempre&&!CUR\.subSoloHoy&&_st\)\{/.test(a4), '🔴 «Siempre» se aplica aunque el de hoy no sea el del plan');
+  assert.ok(/_pkModo\.hidden=\(pickerTarget!=='substitute'\|\|!!CUR\.subSoloHoy\);/.test(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8')), '🔴 el botón «Siempre» sale y no hace nada');
+});
+test('🔒 v836 · la app no se deja meter dentro de otra página, y la base tiene topes', () => {
+  const fs = require('fs'), path = require('path');
+  const h = JSON.parse(fs.readFileSync(path.join(__dirname, 'scripts', 'hogar-vercel.json'), 'utf8')).headers.find(x => x.source === '/(.*)').headers;
+  const v = k => (h.find(x => x.key === k) || {}).value;
+  assert.deepStrictEqual([v('Content-Security-Policy'), v('X-Frame-Options'), v('X-Content-Type-Options')], ["frame-ancestors 'none'", 'DENY', 'nosniff'], '🔴 app.avientrena.com perdió sus cabeceras');
+  const m = fs.readFileSync(path.join(__dirname, 'supabase', 'migrations', '20261224_topes_por_persona_y_por_hora.sql'), 'utf8');
+  ['user_data_tope', 'app_errors_tope', 'signup_funnel_tope', 'push_tope'].forEach(t => assert.ok(new RegExp('create or replace trigger ' + t + ' before insert').test(m), '🔴 falta el tope ' + t));
+  // El filtro de destinos de los avisos, con la MISMA expresión de la base: los navegadores entran, lo demás no.
+  const re = new RegExp((m.match(/~ '(\^https[^']+)'/) || [])[1]);
+  ['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://wns2-by3p.notify.windows.com/w/?token=x'].forEach(u => assert.ok(re.test(u), '🔴 se queda sin avisos: ' + u));
+  ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.malo.example/x', 'https://malo.example/googleapis.com/', 'https://malogoogleapis.com/x', 'https://127.0.0.1/x'].forEach(u => assert.ok(!re.test(u), '🔴 el servidor le escribiría a ' + u));
+  const cc = fs.readFileSync(path.join(__dirname, 'supabase', 'functions', 'coach-create-client', 'index.ts'), 'utf8');
+  assert.ok(/not_your_client/.test(cc), '🔴 crear cuentas volvió a poder tocar una que no es de ese coach');
 });
 
 // ══════════════════════════════════════════════════════

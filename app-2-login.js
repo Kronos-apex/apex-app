@@ -923,7 +923,7 @@ function pkSearchAll(){
 
 function renderPickerForTarget(){
   const list=document.getElementById('pk-list');
-  const _pkModo=document.getElementById('pk-modo'); if(_pkModo) _pkModo.hidden=(pickerTarget!=='substitute');   // v822
+  const _pkModo=document.getElementById('pk-modo'); if(_pkModo) _pkModo.hidden=(pickerTarget!=='substitute'||!!CUR.subSoloHoy);   // v822 · v836: sin «Siempre» si el de hoy no es el del plan
   const env=CUR.pkEnv||'all';
   // 🔴 EN UNA SUSTITUCIÓN SE FILTRA POR LA ZONA QUE DUELE, NO SOLO POR MÚSCULO.
   // Este selector se abre solo tras un reporte de dolor de nivel 🔴 (`painSubmit` → `todaySubstitute`)

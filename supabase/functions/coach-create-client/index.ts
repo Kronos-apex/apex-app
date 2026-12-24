@@ -38,7 +38,7 @@ const COACH_UID = "0a6484ed-42af-449d-9903-e440ac683ecf";
 // (la suite compara las dos con los mismos casos): cambiar una sin la otra = dos reglas de «clave válida».
 const PW_PARTICULAS = ["del", "las", "los", "san", "van", "von"];
 const PW_LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s" };
-const pwFold = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const pwFold = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function mentionsPerson(pass: string, name: string, mail: string): boolean {
   if (!pass) return false;
   const piezas: string[] = [];
@@ -104,6 +104,11 @@ Deno.serve(conCors(async (req) => {
   // auditoría 2026-06-30). Solo toca auth.users; perfil/rutinas van por el guardado normal.
   if (updateId) {
     if (!password && !email) return json({ error: "nothing_to_update" }, 400);
+    // v836 · solo un asesorado SUYO: el dueño de la ficha lo dice la base, no quien llama.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(updateId)) return json({ error: "bad_target" }, 400);
+    const { data: suya, error: eSuya } = await admin.from("user_data").select("coach_id,role").eq("user_id", updateId).maybeSingle();
+    if (eSuya) { console.error("coach-create-client ficha:", eSuya.message); return json({ error: "internal" }, 500); }
+    if (!suya || suya.role === "coach" || suya.coach_id !== COACH_UID) return json({ ok: false, error: "not_your_client" }, 403);
     if (password && weakPass(password)) return json({ error: "weak_password" }, 400);
     if (password) {
       const { data: cur } = await admin.auth.admin.getUserById(updateId);
@@ -168,6 +173,7 @@ Deno.serve(conCors(async (req) => {
 
     return json({ ok: true, user_id: userId });
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    console.error("coach-create-client:", String(err));
+    return json({ ok: false, error: "internal" }, 500);
   }
 }));

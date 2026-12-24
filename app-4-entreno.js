@@ -3120,9 +3120,14 @@ function todaySubstitute(ei){
   // v809: con un cardio o un HIIT corriendo, se pregunta ANTES de abrir el selector (el descanso se para sin preguntar).
   _antesDeCambiarHoy(function(){
     CUR.subEi=ei; pickerTarget='substitute';
+    // v836 · Si hoy en ese puesto sale OTRO ejercicio (la versión sin salto de `applyMood`), se cambia el de hoy y nada
+    // más: con «Siempre» se borraba del plan el original, que la persona ni estaba viendo.
+    const _hoy=(CUR.activeRoutine&&CUR.activeRoutine.id===w.id&&(CUR.activeRoutine.exercises||[])[ei])||null;
+    CUR.subSoloHoy=!!(_hoy&&_hoy.sinSaltoDe);
+    const _ve=CUR.subSoloHoy?_hoy:ex;   // el que se ve en la pantalla
     pkModoElegir(false);   // v822 · cada cambio empieza en «Solo hoy»: el plan nunca cambia sin tocar «Siempre»
-    CUR.subFrom={id:ex.id,name:ex.name||''};   // v808: el que se cambia (el selector lo quita y busca su alternativa)
-    CUR.pkFilter=ex.muscle||'all'; CUR.pkEnv='all';
+    CUR.subFrom={id:_ve.id,name:_ve.name||''};   // v808: el que se cambia (el selector lo quita y busca su alternativa)
+    CUR.pkFilter=_ve.muscle||'all'; CUR.pkEnv='all';
     const es=document.getElementById('pk-env'); if(es)es.value='all';
     if(typeof _pkResetQ==='function')_pkResetQ();
     buildFilterBtns('pk-f',pkFilter,CUR.pkFilter); renderPickerForTarget(); om('m-picker');
@@ -3154,7 +3159,7 @@ function _applySubstitute(newEx){
   try{
     const _cp=DB.clients.find(x=>x.id===CUR.clientId);
     const _st=_cp&&(_cp.routines||[]).find(r=>r.id===w.id);
-    if(CUR.subSiempre&&_st){
+    if(CUR.subSiempre&&!CUR.subSoloHoy&&_st){
       const _np=planConCambioSiempre(_st.exercises,old.id,newEx,w.decididos,ei);
       if(_np){
         _st.exercises=_np;
@@ -3367,7 +3372,7 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
   // no una vez por ejercicio con barra: este guardado corre con CADA serie marcada.
   const _barIdt=((routine.exercises||[]).some(e=>typeof barDefaultKg==='function'&&barDefaultKg(e)!=null)&&typeof exerciseIdentity==='function')
     ?exerciseIdentity(DB.history[clientId]||[]):null;
-  const setsData=(routine.exercises||[]).map((ex,ei)=>{
+  const _hechos=(routine.exercises||[]).map((ex,ei)=>{
     const sets=parseInt(ex.sets)||3;
     const warm=auxVal(ei,WARM_SI);
     // v681: la barra de ese día viaja con el ejercicio (el `kg` de cada serie siguen siendo los DISCOS).
@@ -3387,7 +3392,6 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
       const rir=(done&&typeof rirValue==='function')?rirValue(getLog(routine.id,ei,si,'rir')):null;
       return {kg:getLog(routine.id,ei,si,'kg'),reps:getLog(routine.id,ei,si,'reps')||ex.reps,secs:getLog(routine.id,ei,si,'secs'),min:getLog(routine.id,ei,si,'min'),dist:getLog(routine.id,ei,si,'dist'),done,...(drop?{drop}:{}),...(rir!=null?{rir}:{})};})};
   });
-  const totalSets=(routine.exercises||[]).reduce((s,e)=>s+(parseInt(e.sets)||0),0);
   // Evita duplicar DENTRO de una misma sesión (cada serie marcada re-guarda) matcheando por el
   // id de sesión, NO por (rutina+día): así un 2º entreno de la misma rutina el mismo día crea
   // una entrada NUEVA en vez de pisar la anterior (fix pérdida de datos Camilo 2026-07-03).
@@ -3402,6 +3406,9 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
     sid=startNewSession(routine.id);
     already=DB.history[clientId].find(h=>!h.sessionId&&h.routineId===routine.id&&new Date(h.date).toDateString()===today&&(h.doneSets||0)<(h.totalSets||0));
   }
+  // v836 · lo que hoy era opcional y no se hizo no viaja como faltante (regla y porqué en `sesionSinOpcionales`).
+  // «Cerrada» también si ya lo estaba: al salir del guiado se vuelve a guardar como parcial.
+  const {exercises:setsData,totalSets}=sesionSinOpcionales(routine.exercises,_hechos,finished||!!(already&&already.finishedAt));
   const _enDescarga=(typeof deloadState==='function')&&!!deloadState(_curClient(),Date.now());   // v752: la sesión de la semana de descarga no cuenta para subir el peso
   if(already){if(_enDescarga)already.deload=true;already.sessionId=sid;already.mood=moodDeHoyParaHistorial(clientId)||already.mood||'';already.totalVol=Math.round(totalVol);already.doneSets=doneSets;already.totalSets=totalSets;already.exercises=setsData;already.date=new Date().toISOString();if(finished&&!already.finishedAt)already.finishedAt=new Date().toISOString();}
   else{
@@ -3440,7 +3447,7 @@ function saveSessionToHistory(routine,totalVol,doneSets,immediate=true,finished=
 // El llamador celebra con lo que se devuelve; `null` = no guardó (0 series o canceló el confirm).
 // v819 · Cuenta las series de la sesión: la usan `finishSessionEarly` y la hoja «¿Terminas por hoy?».
 // v823 · `opcPend` = series sin hacer de lo que hoy es OPCIONAL (el abdomen con cólicos, `applyMood`): quien pregunta
-// «¿Terminas por hoy?» no las cuenta como pendientes. `total` sigue siendo el de siempre (lo que se guarda no cambia).
+// «¿Terminas por hoy?» no las cuenta como pendientes. `total` es el del plan de hoy; quien cierra le resta `opcPend` (v836).
 function sesionConteo(routine){
   let total=0,done=0,totalVol=0,opcPend=0;
   ((routine&&routine.exercises)||[]).forEach((ex,ei)=>{
@@ -3456,7 +3463,8 @@ function sesionConteo(routine){
 }
 function finishSessionEarly(){
   const routine=CUR.activeRoutine;if(!routine)return null;
-  const {done,total,totalVol}=sesionConteo(routine);
+  const {done,total:_plan,totalVol,opcPend}=sesionConteo(routine);
+  const total=_plan-opcPend;   // v836: quien hizo todo menos lo opcional de hoy terminó COMPLETO (el título del cierre lo dice)
   if(done===0){toast('Marca al menos una serie para guardar tu entreno 💪');return null;}
   // v819 · Ya no pregunta con `confirm()`: si faltan series, `gmFinishEarly` mostró antes la hoja
   // «¿Terminas por hoy?», y el cambio de hoy lo aplica quien llama (o se pregunta al cerrar la celebración).

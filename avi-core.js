@@ -5219,6 +5219,27 @@ function clientsTrainedToday(clients, history, now) {
     .sort((a, b) => new Date(b.sessions[0].date) - new Date(a.sessions[0].date));
 }
 
+// v836 · LO OPCIONAL DE HOY NO ES UNA FALTA. `applyMood` marca `opcionalHoy` (el abdomen con cólicos, un salto sin versión
+// sin salto) y la pantalla se lo dice a la persona; pero al historial llegaba como series sin hacer, y el panel del coach
+// decía «12 de 15 series» y sugería escribirle «vi que Plancha quedó sin hacer». plan = los ejercicios de hoy; hechos = su
+// foto para el historial, en el MISMO orden. Lo opcional sin ninguna serie no se guarda. El total solo baja cuando la
+// sesión está CERRADA: si bajara antes, una sesión en curso con lo obligatorio hecho parecería terminada
+// (`sessionFinished`) y la tarjeta «ya entrenaste» la taparía (v366).
+// 🔒 No se guarda ninguna marca de «opcional»: solo existe con «En mi periodo», y el coach no lo ve (v823).
+function sesionSinOpcionales(plan, hechos, cerrada) {
+  const H = Array.isArray(hechos) ? hechos : [];
+  const exercises = [];
+  let totalSets = 0;
+  (Array.isArray(plan) ? plan : []).forEach((ex, i) => {
+    const h = H[i], n = parseInt(ex && ex.sets, 10) || 0;
+    const d = ((h && h.sets) || []).filter(s => s && s.done).length;
+    const opc = !!(ex && ex.opcionalHoy);
+    totalSets += (opc && cerrada) ? Math.min(n, d) : n;
+    if (h && !(opc && !d)) exercises.push(h);
+  });
+  return { exercises, totalSets };
+}
+
 // ¿Una sesión ya está TERMINADA (no una serie suelta a media sesión)? La marca `finishedAt` la
 // ponen los DOS flujos de fin (100% en updateClientProgress y "Finalizar temprano" en
 // finishSessionEarly); una sesión 100% del historial VIEJO (sin flag) también cuenta por
@@ -17285,7 +17306,7 @@ if (typeof module !== 'undefined' && module.exports) {
     retentionByDay,
     semanaEntreno,
     clientsTrainedToday,
-    sessionFinished,
+    sessionFinished, sesionSinOpcionales,
     finishedTrainingToday,
     daysSinceLastSession,
     workoutStreak,

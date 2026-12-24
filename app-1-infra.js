@@ -636,10 +636,11 @@ const UD={
   // Fila cruda del usuario actual (o null si no existe / sin sesión / SIN RED).
   // NUNCA lanza: offline (getUser o el select fallan) → null, para que el arranque
   // pueda caer al respaldo local en vez de colgarse o expulsar al login.
-  async loadOwn(){
+  // v836 · `cols`: el refresco de cada 15 s pide solo lo que usa; sin argumento, la fila entera (el arranque).
+  async loadOwn(cols){
     try{
       const c=AUTH.client();const u=await AUTH.getUser();if(!c||!u)return null;
-      const {data,error}=await c.from('user_data').select('*').eq('user_id',u.id).maybeSingle();
+      const {data,error}=await c.from('user_data').select(cols||'*').eq('user_id',u.id).maybeSingle();
       if(error){warn('UD.loadOwn:',error.message);return null;}
       return (typeof limpiarFila==='function')?limpiarFila(data):data;
     }catch(e){ warn('UD.loadOwn (¿sin conexión?):',e&&e.message); return null; }
@@ -1162,7 +1163,9 @@ async function _pollAuthData(){
 
 async function _pollAuthClient(){
   const cid=CUR.clientId; if(!cid)return;
-  const row=await UD.loadOwn(); if(!row)return;
+  // v836 · Bajaba la ficha ENTERA (historial, comidas, medidas) cada 15 s para leer solo estas tres: medido el 24-dic,
+  // 90 KB por vuelta en promedio y hasta 459, cuando con 23 alcanza. Son datos del celular de cada persona.
+  const row=await UD.loadOwn('user_id,profile,routines,msgs'); if(!row)return;
   let touched=false;
   // 1) Mensajes nuevos del coach — UNIÓN, no reemplazo por longitud (P1-3 auditoría
   //    2026-07-01): antes, si el cliente tenía un mensaje local sin subir y el remoto

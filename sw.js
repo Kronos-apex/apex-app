@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avi-v835';
+const CACHE_NAME = 'avi-v836';
 // La página pide JS/CSS con ?v=NNN (cache-bust del WebView Huawei, v230) — el precache
 // debe usar LA MISMA URL o nunca matchea (instalación fresca + offline quedaba sin JS).
 // El check 10 del pre-commit garantiza que ?v= y CACHE_NAME van siempre juntos.
@@ -28,7 +28,7 @@ self.addEventListener('install', e => {
   // la PRIMERA instalación no hay worker activo → se activa igual sin esperar a nadie.
   // (Antes, v324 hacía skipWaiting + navigate() a la fuerza de TODAS las pestañas al activar →
   // podía RECARGAR y cortar un entrenamiento en curso. Ahora la recarga la decide la página.)
-  e.waitUntil(Promise.all(SHELL.map(_alShell)));
+  e.waitUntil(Promise.all(SHELL.map(_alShell)).then(_instalacionEntera));
 });
 // v833 · Cada archivo del shell por su lado. Antes era `addAll`, que es todo o nada: si UNO fallaba (un corte a la
 // mitad), no se guardaba NINGUNO y la versión nueva quedaba sin copia para abrir sin red. Lo versionado que ya está
@@ -38,6 +38,20 @@ self.addEventListener('install', e => {
 function _alShell(u){
   const traer = u.indexOf('?v=') > 0 ? caches.match(u).then(x => x || _traerVersion(u)) : fetch(u);
   return traer.then(r => _guardar(u, r)).catch(() => {});
+}
+// v836 · UNA VERSIÓN A MEDIAS NO REEMPLAZA A LA QUE ESTÁ COMPLETA. Si la señal se cortaba mientras se instalaba, la
+// instalación «terminaba bien» con archivos faltantes, la página la activaba y se borraba la copia anterior entera:
+// sin red, la app ya no abría. Ahora, si hay una versión funcionando y a la nueva le falta algo sin lo que no abre, la
+// instalación falla a propósito: el navegador se queda con la de antes y reintenta en la próxima revisión (al volver a
+// la app o a los 20 min), bajando solo lo que faltó, porque lo demás ya quedó guardado.
+// 🔒 En la PRIMERA instalación no se exige nada: no hay copia que perder, y lo que se alcanzó a guardar ya ayuda. Los
+//    íconos, el manifest y el catálogo de alimentos no cuentan: la app abre sin ellos.
+const ESENCIAL = SHELL.filter(u => !/\/icons\/|manifest\.json|foods\.json/.test(u));
+function _instalacionEntera(){
+  if(!self.registration.active) return;
+  return caches.open(CACHE_NAME).then(ca => Promise.all(ESENCIAL.map(u => ca.match(u)))).then(r => {
+    if(r.some(x => !x)) throw new Error('versión incompleta: se reintenta en la próxima revisión');
+  });
 }
 
 // La página pide activar el SW nuevo cuando es seguro (no hay timer vivo) → skipWaiting →

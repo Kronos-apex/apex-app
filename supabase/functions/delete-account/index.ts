@@ -131,6 +131,9 @@ async function borrarTodo(admin: any, uid: string): Promise<{ tarjetasQuitadas: 
   // 3. Sus errores registrados: llevan uid, user-agent y contexto. Sin FK: no cascadea.
   const { error: e4 } = await admin.from("app_errors").delete().eq("uid", uid);
   if (e4) throw new Error("app_errors: " + e4.message);
+  //    v836 · la app los manda sin sesión y el uid va dentro de `ctx`: por la columna sola no se borraba ninguno.
+  const { error: e5 } = await admin.from("app_errors").delete().eq("ctx->>uid", uid);
+  if (e5) throw new Error("app_errors ctx: " + e5.message);
 
   // 4. Archivos en Storage — los CUATRO buckets. `avatars` va por uuid; `apex-photos` se
   //    creó antes de auth y sus carpetas usan el id LEGACY (gotcha 2026-07-12), así que
@@ -215,7 +218,8 @@ Deno.serve(conCors(async (req) => {
       const { tarjetasQuitadas, tarjetasDudosas } = await borrarTodo(admin, objetivo);
       return json({ ok: true, deleted: objetivo, porCoach: true, tarjetasQuitadas, tarjetasDudosas });
     } catch (err) {
-      return json({ ok: false, error: String(err) }, 500);
+      console.error("delete-account (coach):", String(err));
+      return json({ ok: false, error: "internal" }, 500);
     }
   }
 
@@ -246,6 +250,7 @@ Deno.serve(conCors(async (req) => {
     const { tarjetasQuitadas, tarjetasDudosas } = await borrarTodo(admin, uid);
     return json({ ok: true, deleted: uid, tarjetasQuitadas, tarjetasDudosas });
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    console.error("delete-account:", String(err));
+    return json({ ok: false, error: "internal" }, 500);
   }
 }));
