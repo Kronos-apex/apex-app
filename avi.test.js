@@ -33684,6 +33684,55 @@ test('🔒 v837 · los servidores firman cada aviso con la llave de esa suscripc
 });
 
 // ══════════════════════════════════════════════════════
+// v838 · EL ENTRENO NUEVO SALE EN «RESPONDER ENTRENOS» SIN CERRAR LA APP
+// ══════════════════════════════════════════════════════
+const _sinEspera = src => src.replace(/\basync function\b/g, 'function').replace(/\bawait /g, '');   // la ejecuta de corrido, dentro de la prueba
+const _s838 = (id, o) => Object.assign({ id, sessionId: id, date: '2026-12-24T14:00:00.000Z', routineName: 'Pierna', doneSets: 3, totalSets: 12, totalVol: 900 }, o);
+test('v838 · historialDelRefresco: une sin perder, y solo pide repintar si empezó o terminó un entreno', () => {
+  const f = core.historialDelRefresco, viejo = _s838('a', { date: '2026-12-22T14:00:00.000Z', finishedAt: '2026-12-22T15:00:00.000Z' }), curso = _s838('b');
+  assert.strictEqual(f([curso, viejo], [viejo, curso]), null, '🔴 sin nada nuevo se repinta cada 15 s');
+  assert.strictEqual(f([curso], null), null); assert.strictEqual(f([curso], []), null, '🔴 una fila vacía borra lo que hay');
+  const nuevo = f([viejo], [curso, viejo]);
+  assert.deepStrictEqual([nuevo.lista.map(s => s.id), nuevo.pinta], [['b', 'a'], true], '🔴 el entreno nuevo no entra');
+  const serie = f([curso, viejo], [_s838('b', { doneSets: 4 }), viejo]);
+  assert.deepStrictEqual([serie.lista[0].doneSets, serie.pinta], [4, false], '🔴 cada serie marcada repinta el Inicio');
+  assert.strictEqual(f([curso, viejo], [_s838('b', { doneSets: 12, finishedAt: '2026-12-24T15:00:00.000Z' }), viejo]).pinta, true, '🔴 terminó y el coach no se entera');
+  const soloAqui = _s838('c', { date: '2026-12-23T14:00:00.000Z' });
+  assert.deepStrictEqual(f([soloAqui, viejo], [curso, viejo]).lista.map(s => s.id), ['b', 'c', 'a'], '🔴 se pierde lo que solo estaba en el panel');
+  assert.strictEqual(f([_s838('b', { doneSets: 9, date: '2026-12-24T14:30:00.000Z' })], [curso]), null, '🔴 una copia vieja de la nube repinta para siempre');
+});
+test('v838 · el refresco del coach mete el entreno nuevo, lo deja como base y no toca lo que falta por subir', () => {
+  const a1 = sinComentarios(_srcApp1());
+  const cod = a1.slice(a1.indexOf('async function _pollAuthCoach('), a1.indexOf('function startMsgPolling('));
+  const vuelta = (enPanel, base, nube) => {
+    const DB = { clients: [{ id: 'x', name: 'Ana' }], msgs: { x: [] }, history: { x: enPanel } }, snap = { 'ax_hist:x': JSON.stringify(base) }, pintadas = [];
+    const doc = { getElementById: () => null }, nada = () => {};
+    new Function('UD', 'DB', 'document', 'CUR', '_coachSnap', 'historialDelRefresco', 'mergeMsgs', '_msgKey', 'rowToClient', 'renderMsgs', 'renderClients', 'renderHome', '_cchatId', '_msgNotifSince', 'notifNewMessage',
+      _sinEspera(cod) + '\n_pollAuthCoach();')({ loadCoachClients: () => [{ user_id: 'x', profile: {}, msgs: [], history: nube }] }, DB, doc, {}, snap,
+      core.historialDelRefresco, core.mergeMsgs, core._msgKey || (m => m.text), nada, nada, nada, () => pintadas.push(1), null, 0, nada);
+    return { ids: DB.history.x.map(s => s.id), pintadas: pintadas.length, alDia: snap['ax_hist:x'] === JSON.stringify(DB.history.x) };
+  };
+  const v = _s838('a', { date: '2026-12-22T14:00:00.000Z' }), n = _s838('b'), local = _s838('c', { date: '2026-12-23T14:00:00.000Z' });
+  assert.deepStrictEqual(vuelta([v], [v], [n, v]), { ids: ['b', 'a'], pintadas: 1, alDia: true }, '🔴 el entreno nuevo no sale hasta reabrir la app, o se vuelve a subir lo que se acaba de bajar');
+  assert.deepStrictEqual(vuelta([v], [v], [v]), { ids: ['a'], pintadas: 0, alDia: true });
+  assert.deepStrictEqual(vuelta([local, v], [v], [n, v]), { ids: ['b', 'c', 'a'], pintadas: 1, alDia: false }, '🔴 algo sin subir se da por guardado');
+});
+test('v838 · con mala señal se puede responder al siguiente sin esperar al anterior, y la misma no sale dos veces', () => {
+  const a2 = sinComentarios(_srcApp2());
+  const cod = a2.slice(a2.indexOf('async function _respGuardar('), a2.indexOf('\n}', a2.indexOf('async function _respGuardar(')) + 2);
+  assert.ok(/_respEnviando=new Set\(\)/.test(a2), 'el candado ya no es por respuesta');
+  const DB = { msgs: {} }, enviando = new Set(); let g;
+  // La nube «cuelga»: mientras el primer envío espera, se toca el mismo otra vez y luego el de otra persona.
+  const nube = () => { if (DB.msgs.a.length + ((DB.msgs.b || []).length) === 1) { g({ cid: 'a', key: 's:1', sid: '1', nombre: 'Ana' }, 'Bien'); g({ cid: 'b', key: 's:2', sid: '2', nombre: 'Bea' }, 'Eso'); } };
+  g = new Function('DB', '_respEnviando', '_respBorr', '_respEsc', 'coachRespuestaMsg', 'renderResponder', 'svNow', 'warn', 'getCoachName', 'pushToClient', 'toast', _sinEspera(cod) + '\nreturn _respGuardar;')(
+    DB, enviando, {}, null, (t, s) => ({ text: t, note: { ses: s } }), () => {}, nube, () => {}, () => '', () => {}, () => {});
+  g({ cid: 'a', key: 's:1', sid: '1', nombre: 'Ana' }, 'Bien');
+  assert.strictEqual((DB.msgs.b || []).length, 1, '🔴 mientras uno se envía, tocar otra respuesta no hace nada');
+  assert.strictEqual(DB.msgs.a.length, 1, '🔴 dos toques mandan el mensaje dos veces');
+  assert.strictEqual(enviando.size, 0, '🔴 el candado queda puesto');
+});
+
+// ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
 

@@ -1259,6 +1259,16 @@ async function _pollAuthCoach(){
       mergedMs.filter(m=>!seenMs.has(_msgKey(m))&&m.from==='client').forEach(m=>inbox.push({client:local,text:m.text,date:m.date}));
       DB.msgs[local.id]=mergedMs; changed=true;
     }
+    // v838 · El historial YA venía en esta fila y se tiraba: un entreno nuevo no salía en «Responder entrenos» hasta
+    // cerrar y abrir la app. Si aquí no había nada sin subir, lo unido pasa a ser la base (si no, se volvería a subir).
+    const nh=(typeof historialDelRefresco==='function')?historialDelRefresco(DB.history&&DB.history[local.id],r.history):null;
+    if(nh){
+      DB.history=DB.history||{};
+      const skH='ax_hist:'+local.id, sinSubir=_coachSnap[skH]!==JSON.stringify(DB.history[local.id]||null);
+      DB.history[local.id]=nh.lista;
+      if(!sinSubir)_coachSnap[skH]=JSON.stringify(nh.lista);
+      if(nh.pinta)changed=true;
+    }
     const rWants=r.profile&&r.profile.wantsCoach;
     if(rWants&&!local.wantsCoach){ local.wantsCoach=true; local.wantsCoachAt=r.profile&&r.profile.wantsCoachAt; changed=true; leads.push(local); }
   });

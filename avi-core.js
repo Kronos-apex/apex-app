@@ -4561,6 +4561,21 @@ function mergeHistory(local, cloud, cap) {
   return mergeClientArrays(local, cloud, _histKey, 'desc', cap || 365);
 }
 
+// v838 · El refresco del panel del coach: qué hacer con el historial que trae la fila de UN asesorado.
+// `null` = nada nuevo. `lista` = unida, sin perder lo de ninguno de los dos lados. `pinta` = empezó o terminó un
+// entreno: marcar otra serie cambia el dato, pero repintar el Inicio cada 15 s le quitaría el botón bajo el dedo.
+function historialDelRefresco(local, nube) {
+  const L = (Array.isArray(local) ? local : []).filter(Boolean), N = (Array.isArray(nube) ? nube : []).filter(Boolean);
+  const paso = s => _histKey(s) + '|' + (s.finishedAt ? 1 : 0);
+  const sello = s => [paso(s), s.date, s.doneSets, s.totalSets, s.totalVol, s.durationSec, s.kcal, s.mood].join('|');
+  const tengo = new Set(L.map(sello));
+  if (N.every(s => tengo.has(sello(s)))) return null;
+  const lista = mergeHistory({ x: L }, { x: N }).x;
+  if (lista.length === L.length && lista.every(s => tengo.has(sello(s)))) return null;   // lo de aquí era más nuevo
+  const pasos = new Set(L.map(paso));
+  return { lista, pinta: lista.some(s => !pasos.has(paso(s))) };
+}
+
 // Récords personales { clientId: { exKey: {val,unit,reps,kg,date,...} } }.
 // Conserva el MEJOR récord: mayor valor → más reps → más reciente. Nunca pierde un PR.
 // 🔴 UN RÉCORD ES UN MÁXIMO, ASÍ QUE LA FUSIÓN SE QUEDA CON EL MAYOR — y eso REVERTÍA LA
@@ -17276,7 +17291,7 @@ if (typeof module !== 'undefined' && module.exports) {
     normalizeBisets,
     inferExerciseEnv,
     ENV_ALL,
-    mergeHistory,
+    mergeHistory, historialDelRefresco,
     mergeClientArrays,
     mergePRs,
     mergeMsgs,

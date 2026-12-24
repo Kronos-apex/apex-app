@@ -4,6 +4,13 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 📬 2026-12-24 — v838: un entreno nuevo sale en «Responder entrenos» sin cerrar la app
+- Hallazgo S3 4.4 de la auditoría del 23-dic. `_pollAuthCoach` pide la columna `history` cada 15 s, pero solo la usaba para personas nuevas: con el panel abierto, un entreno recién hecho no salía hasta cerrar y volver a abrir.
+- `historialDelRefresco` (avi-core, pura): une lo del panel con lo de la nube sin perder ninguno de los dos lados; `null` si no hay nada nuevo; `pinta` solo si alguien empezó o terminó. Marcar otra serie actualiza el dato sin repintar, para no quitarle al coach el botón bajo el dedo.
+- Si en el panel no había nada sin subir, lo unido pasa a ser la base confirmada (`_coachSnap`): si no, el siguiente guardado volvía a subir lo que se acababa de bajar.
+- `_respGuardar`: el candado era uno para todas las respuestas. Con mala señal, tocar la siguiente no hacía nada ni avisaba. Ahora es por respuesta.
+- QA: 3 pruebas que ejecutan el código y 9 sabotajes, los 9 en rojo, con el control en verde.
+
 ## 🔐 2026-12-24 — v837: llave nueva para los avisos
 - El PO: «dale, tienes permiso» a tres cosas: cambiar la llave de los avisos, pausar el proyecto viejo AVI-GYM y quitar el permiso de borrar la propia ficha.
 - **El cambio no deja a nadie sin avisos.** Una suscripción solo acepta avisos firmados con la llave con la que se creó. En vez de cortar de un día para otro, los servidores aceptan dos parejas (`enviarAviso`, idéntica en `send-push` y `daily-notifs`): la app marca las suscripciones nuevas con `vk` y las que no traen marca siguen con la anterior.

@@ -2396,7 +2396,7 @@ function dismissPulse(id,type){
 // entreno (`coachRespuestaMsg`) y ella la ve arriba de «Hoy». El aviso al teléfono es el mismo de una nota.
 // 🔒 El poll vuelve a pintar el Inicio: si él está escribiendo «la mía», la tarjeta no se repinta (perdería el texto y
 // el teclado), y el borrador vive en `_respBorr` por si algo la repinta igual.
-let _respLista=[], _respTodos=false, _respAbiertos=new Set(), _respEsc=null, _respBorr={}, _respEnviando=false;
+let _respLista=[], _respTodos=false, _respAbiertos=new Set(), _respEsc=null, _respBorr={}, _respEnviando=new Set();
 const RESP_VISIBLES=3, RESP_ABIERTOS=2;
 function _respCalcular(){
   if(typeof entrenosPorResponder!=='function')return [];
@@ -2473,8 +2473,9 @@ function respEnviarMia(key){
   _respGuardar(it,txt);
 }
 async function _respGuardar(it,txt){
-  if(_respEnviando)return;
-  _respEnviando=true;
+  // v838 · El candado es de ESTA respuesta. Era uno para todas: con mala señal, tocar la siguiente no hacía nada ni avisaba.
+  if(_respEnviando.has(it.key))return;
+  _respEnviando.add(it.key);
   try{
     if(!DB.msgs[it.cid])DB.msgs[it.cid]=[];
     const m=coachRespuestaMsg(txt,it.sid,new Date());
@@ -2486,7 +2487,7 @@ async function _respGuardar(it,txt){
     const cn=getCoachName(), tit=(cn&&cn!=='Mi Coach')?(cn+' te respondió'):'Tu coach te respondió';
     try{ pushToClient(it.cid,'💬 '+tit,m.text.length>80?m.text.slice(0,77)+'…':m.text,{type:'note',tag:'avi-note-'+it.cid}); }catch(e){}
     toast('✉️ Enviado a '+it.nombre);
-  }finally{ _respEnviando=false; }
+  }finally{ _respEnviando.delete(it.key); }
 }
 // v825 · ¿Su récord ya sale en «Responder entrenos», o él ya se lo felicitó ahí en la última semana? Entonces Pendientes
 // no pide felicitarlo otra vez (sin lo segundo, el aviso volvía justo después de responder).
