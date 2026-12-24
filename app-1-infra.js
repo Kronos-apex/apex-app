@@ -297,7 +297,7 @@ function ini(n){
   const letras=String(n||'').trim().split(/\s+/).map(w=>(w.match(/\p{L}/u)||[''])[0]).filter(Boolean);
   return letras.length?letras.join('').toUpperCase().slice(0,2):'?';
 }
-function avc(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVC.length;return AVC[Math.abs(h)]}
+function avc(n){let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))%AVC.length;return AVC[Math.abs(h)]}
 // Estilo completo del avatar: el relleno y SU tinta, para que ningún sitio vuelva a escribir
 // `background:${avc(x)}` a secas y heredar el blanco fijo de `.cav`.
 function avcStyle(n){const c=avc(n);return `background:${c};color:${typeof inkOn==='function'?inkOn(c):'#FFFFFF'}`}
@@ -552,6 +552,17 @@ let _sbc=null;
 // OAuth: detectSessionInUrl consume/limpia el hash, y los errores reales del vínculo
 // Google (identity_already_exists, etc.) llegan AQUÍ — no en el return de linkIdentity.
 // Ver _handleGoogleLinkReturn (app-2-login.js). Caso Luisa 2026-07-02.
+// v835 · Un enlace que trae la sesión de OTRA cuenta no reemplaza la que ya está abierta: se le quita a la dirección
+// ANTES de que nazca el cliente de sesión. El aviso lo da el arranque (app-2) cuando ya hay pantalla.
+window._aviEnlaceAjeno=(function(){
+  try{
+    if(typeof enlaceDeOtraCuenta!=='function')return false;
+    let mio=null; try{ const o=JSON.parse(localStorage.getItem('avi_auth')||'null'); mio=(o&&o.user&&o.user.id)||null; }catch(_e){}
+    if(!enlaceDeOtraCuenta(location.hash,location.search,mio))return false;
+    history.replaceState(null,'',location.pathname);
+    return true;
+  }catch(e){ return false; }
+})();
 const _OAUTH_RET=(typeof parseOAuthReturn==='function'&&typeof location!=='undefined')
   ? parseOAuthReturn(location.hash,location.search)
   : {error:'',code:'',desc:''};
@@ -571,6 +582,23 @@ function sbAuthClient(){
 // una URL que ya no lo tiene. Va en `window` a propósito: un `const` de módulo no es global
 // (gotcha «let-no-es-window») y quien lo necesita vive en app-2.
 window._aviRecovery=(function(){ try{ return /[#&]type=recovery/.test(location.hash||''); }catch(e){ return false; } })();
+// v835 · Saca del teléfono la sesión guardada y la devuelve (para poder cerrarla también en el servidor).
+function _olvidarSesion(){
+  let ses=null;
+  try{ const o=JSON.parse(localStorage.getItem('avi_auth')||'null'); if(o&&o.access_token)ses={access_token:o.access_token,refresh_token:o.refresh_token,expires_at:o.expires_at}; }catch(_e){}
+  ['avi_auth','avi_auth-user','avi_auth-code-verifier'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_e){} });
+  return ses;
+}
+// Cierra la sesión en el servidor, en todos los aparatos (igual que hacía la librería). Nadie la espera: si no hay red, este
+// teléfono ya la olvidó. Con el token vencido el servidor no acepta el cierre: se renueva una vez y se cierra con el nuevo.
+async function _cerrarEnServidor(ses){
+  try{
+    const pide=(ruta,token,cuerpo)=>fetch(SB_URL+'/auth/v1/'+ruta,{method:'POST',keepalive:true,headers:Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:cuerpo?JSON.stringify(cuerpo):undefined});
+    let tk=ses.access_token;
+    if((Number(ses.expires_at)||0)*1000<Date.now()+10000&&ses.refresh_token){ const r=await pide('token?grant_type=refresh_token',null,{refresh_token:ses.refresh_token}); tk=r.ok?(await r.json()).access_token:null; }
+    if(tk)await pide('logout?scope=global',tk);
+  }catch(e){ warn('AVI: la sesión se cerró aquí, pero el servidor no contestó:',e&&e.message); }
+}
 const AUTH={
   ready(){return sbAuthReady();},
   client(){return sbAuthClient();},
@@ -591,7 +619,11 @@ const AUTH={
   async updatePassword(password){const c=sbAuthClient();if(!c)throw new Error('Auth no disponible');return await c.auth.updateUser({password});},
   // v693 · Todo cierre NUESTRO pasa por aquí y lo marca: así el vigilante de sesión (`_aviVigilarSesion`,
   // app-2) distingue «la persona salió» de «el servidor le cerró la sesión». Se desmarca al volver a entrar.
-  async signOut(){window._aviSaliendo=true;const c=sbAuthClient();if(!c)return;return await c.auth.signOut();},
+  // v835 · PRIMERO se olvida la sesión en ESTE teléfono y después se le avisa al servidor, sin esperarlo. La librería lo hace
+  // al revés: con la red colgada (o sin red y con el token vencido) no borraba nada, y al volver a abrir la app se entraba
+  // a la cuenta de quien ya había salido. Medido con la librería real: en 3 de 4 casos de mala red la sesión se quedaba.
+  async signOut(){window._aviSaliendo=true;const ses=_olvidarSesion();if(ses)_cerrarEnServidor(ses);const c=sbAuthClient();if(!c)return;
+    return await Promise.race([c.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(()=>r({error:null}),5000))]);},
   onChange(cb){const c=sbAuthClient();if(!c)return null;return c.auth.onAuthStateChange((evento,session)=>cb(session,evento));},
 };
 
@@ -609,7 +641,7 @@ const UD={
       const c=AUTH.client();const u=await AUTH.getUser();if(!c||!u)return null;
       const {data,error}=await c.from('user_data').select('*').eq('user_id',u.id).maybeSingle();
       if(error){warn('UD.loadOwn:',error.message);return null;}
-      return data;
+      return (typeof limpiarFila==='function')?limpiarFila(data):data;
     }catch(e){ warn('UD.loadOwn (¿sin conexión?):',e&&e.message); return null; }
   },
   // Upsert de la fila propia. patch = columnas a escribir (profile/routines/history/…).
@@ -641,7 +673,8 @@ const UD={
       .select('user_id,coach_id,role,profile,routines,history,msgs,bodyweight,updated_at')
       .eq('coach_id',u.id);
     if(error){warn('UD.loadCoachClients:',error.message);return null;}
-    return data||[];
+    // v835 · Estas filas las escribió OTRA persona: se limpian aquí, antes de que nadie las pinte.
+    return limpiarFilas(data||[],{forma:true});
   },
   // Colecciones pesadas de UN cliente, bajo demanda (al abrir su detalle). Ver _ensureClientHeavy.
   async loadClientHeavy(clientId){
@@ -650,7 +683,7 @@ const UD={
       .select('prs,medidas,nutrition,photos')
       .eq('user_id',clientId).maybeSingle();
     if(error){warn('UD.loadClientHeavy:',error.message);return null;}
-    return data;
+    return limpiarFila(data,{forma:true});
   },
   // Escribe SOLO las claves que cambiaron dentro de `coach_settings` (v589). Sin esto había que
   // mandar el objeto entero, y ahí adentro vive la biblioteca de ejercicios: marcar una
@@ -688,7 +721,7 @@ const UD={
       const c=AUTH.client(); if(!c||!clientId)return {estado:'mudo',row:null};
       const {data,error}=await c.from('user_data').select(cols+',updated_at').eq('user_id',clientId).maybeSingle();
       if(error){warn('UD.readClientCol:',error.message);return {estado:'mudo',row:null};}
-      return data?{estado:'ok',row:data}:{estado:'ausente',row:null};
+      return data?{estado:'ok',row:limpiarFila(data)}:{estado:'ausente',row:null};
     }catch(e){ warn('UD.readClientCol (¿sin conexión?):',e&&e.message); return {estado:'mudo',row:null}; }
   },
   // v621 · SOLO las lápidas de récords de una fila (bytes, no el perfil entero). Ver `foldPrTombs`.

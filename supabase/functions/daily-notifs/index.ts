@@ -10,6 +10,13 @@ const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@apex.app";
 
 webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
+// v835 · Un servicio de avisos que no contesta no puede dejar esperando a los demás.
+const conLimite = <T>(p: Promise<T>, ms = 8000): Promise<T> => {
+  let reloj: number | undefined;
+  return Promise.race([p, new Promise<T>((_ok, mal) => { reloj = setTimeout(() => mal(new Error("sin respuesta")), ms); })])
+    .finally(() => clearTimeout(reloj));
+};
+
 const COLOMBIA_DAYS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 
 type Slot = "morning" | "midmorning" | "afternoon";
@@ -325,10 +332,13 @@ serve(conCors(async (req) => {
     // único que impide que una fila huérfana mande el mensaje de un plan de hace tres semanas.
     const plans = new Map<string, { days: string[]; shift: Record<string, string> }>();
     for (const r of (udRows ?? [])) {
+     // v835 · Cada persona por su lado: la fila la escribe su dueño, y una fecha con otra forma hacía saltar
+     // el bucle entero — esa ronda no le llegaba a NADIE.
+     try {
       const hist: Array<{ date?: string }> = Array.isArray(r.history) ? r.history : [];
       let trainedToday = false, last = 0;
       for (const h of hist) {
-        const t = h && h.date ? Date.parse(h.date) : NaN;
+        const t = h && typeof h.date === "string" ? Date.parse(h.date) : NaN;
         if (isNaN(t)) continue;
         if (new Date(t - 5 * 3600_000).toISOString().slice(0, 10) === todayCol) trainedToday = true;
         if (t > last) last = t;
@@ -345,7 +355,7 @@ serve(conCors(async (req) => {
       if (!prof.courtesy && !prof.suspended && Array.isArray(prof.payments) && prof.payments.length) {
         let due = 0;
         for (const p of prof.payments) {
-          const t = p && p.dueDate ? Date.parse(p.dueDate) : NaN;
+          const t = p && typeof p.dueDate === "string" ? Date.parse(p.dueDate) : NaN;
           if (isFinite(t) && t > due) due = t;
         }
         if (due > 0) renewDays = Math.ceil((due - now.getTime()) / 86400_000);
@@ -355,7 +365,7 @@ serve(conCors(async (req) => {
         const days: string[] = [], shift: Record<string, string> = {};
         for (const rt of rutinas) {
           const d = rt && rt.day;
-          if (!d || d === "Libre") continue;
+          if (typeof d !== "string" || !d || d === "Libre") continue;
           if (days.indexOf(d) < 0) days.push(d);
           if (rt.shift && !shift[d]) shift[d] = rt.shift;
         }
@@ -367,6 +377,7 @@ serve(conCors(async (req) => {
         daysSince: last ? Math.floor((now.getTime() - last) / 86400_000) : null,
         habitsLoggedToday: waterToday > 0 || stepsToday > 0,
       });
+     } catch (e) { console.error(`[daily-notifs] ficha con datos raros, se salta: ${r.user_id}`, String(e)); }
     }
     if (!subs || subs.length === 0) {
       return new Response(JSON.stringify({ ok: true, sent: 0, reason: "no_subscriptions" }), {
@@ -453,7 +464,7 @@ serve(conCors(async (req) => {
         }
 
         const payload = JSON.stringify({ title, body, icon: "/apex-app/icons/icon-192.png" });
-        if (!dry) await webpush.sendNotification(sub.subscription, payload);
+        if (!dry) await conLimite(webpush.sendNotification(sub.subscription, payload));
         sent++;
         console.log(`[daily-notifs] ${slot} → ${sub.client_id} shift=${shift||"none"} (${isTraining?"entreno":"descanso"}) ✅`);
       } catch (e) {
@@ -481,7 +492,8 @@ serve(conCors(async (req) => {
       { headers: { ...cors, "Content-Type": "application/json" } },
     );
   } catch (err) {
-    return new Response(JSON.stringify({ ok: false, error: String(err) }), {
+    console.error("[aviso] falló:", String(err));
+    return new Response(JSON.stringify({ ok: false, error: "error interno" }), {
       status: 500, headers: { ...cors, "Content-Type": "application/json" },
     });
   }

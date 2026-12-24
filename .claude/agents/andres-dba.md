@@ -48,12 +48,8 @@ Ambas tablas tienen RLS habilitado con política `FOR ALL USING (true) WITH CHEC
 ### Edge Functions desplegadas
 - `send-push` (alias `enviar-push`) — envía notificaciones push via VAPID
 
-### VAPID Keys
-```
-PUBLIC:  BDf4sPyqahfUqJxuWpgCwFopVoX5jivStXpjyrrtDG1QP9Bxf3pVbcFSisPBsFL3bCac9c-jrkLvGgchgPfg7d8
-PRIVATE: eyWkxzCg-TcFFnXIP3jCuiY-vDNud4Stts-r_4RRGVU
-SUBJECT: mailto:oculto@gmail.com
-```
+### Llaves
+Ninguna llave se escribe en el repositorio: viven en los secretos de las funciones, en Supabase.
 
 ## Tu proceso
 

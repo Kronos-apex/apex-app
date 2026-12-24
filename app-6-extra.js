@@ -419,12 +419,12 @@ function gmReportPain(ei){
 }
 function _painRenderChips(){
   const ar=document.getElementById('pain-areas');
-  if(ar)ar.innerHTML=PAIN_AREAS.map(a=>`<button type="button" class="pain-chip${PAIN.area===a?' on':''}" onclick="painPick('area','${esc(a)}')">${esc(a)}</button>`).join('');
+  if(ar)ar.innerHTML=PAIN_AREAS.map(a=>`<button type="button" class="pain-chip${PAIN.area===a?' on':''}" onclick="painPick('area','${escJs(a)}')">${esc(a)}</button>`).join('');
   // Los lados que APLICAN a la zona marcada: «centro» no significa nada en un hombro y «ambos» no
   // significa nada en la lumbar (Laura). Mientras no haya zona se muestran los cuatro.
   const sd=document.getElementById('pain-sides');
   const _lados=PAIN.area?painSidesFor(PAIN.area):PAIN_SIDES;
-  if(sd)sd.innerHTML=_lados.map(s=>`<button type="button" class="pain-chip${PAIN.side===s?' on':''}" onclick="painPick('side','${esc(s)}')">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</button>`).join('');
+  if(sd)sd.innerHTML=_lados.map(s=>`<button type="button" class="pain-chip${PAIN.side===s?' on':''}" onclick="painPick('side','${escJs(s)}')">${esc(s.charAt(0).toUpperCase()+s.slice(1))}</button>`).join('');
   // P2 sustituye a la escala vieja: conducta observable, no «qué tanto duele».
   const lv=document.getElementById('pain-levels');
   if(lv)lv.innerHTML=PAIN_LIMITA_LBL.map(([v,t])=>`<button type="button" class="pain-chip${PAIN.limita===v?' on':''}" style="text-align:left" onclick="painPick('limita','${v}')">${esc(t)}</button>`).join('');
@@ -637,7 +637,7 @@ function gmPainBannerHTML(){
   // sale en cada entreno mientras el dolor esté vigente, que es justo cuando la persona ve la zona
   // escrita y puede notar que se equivocó de chip. Sigue siendo UNA sola vez por reporte.
   const _fixId=(typeof painLastCorrectable==='function')?painLastCorrectable(c.painCare):null;
-  const _fixBtn=_fixId?`<button type="button" class="btn bd bsm" style="flex-shrink:0" onclick="painFixAnswers('${esc(_fixId)}')">Me equivoqué</button>`:'';
+  const _fixBtn=_fixId?`<button type="button" class="btn bd bsm" style="flex-shrink:0" onclick="painFixAnswers('${escJs(_fixId)}')">Me equivoqué</button>`:'';
   const tips=areas.slice(0,2).map(a=>`<div style="margin-top:6px;font-size:12px;line-height:1.55;color:var(--t1)"><b>${esc(a)}:</b> ${esc(painTipFor(a))}</div>`).join('');
   return `<div class="pain-banner">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -4160,7 +4160,7 @@ function tiendaRenderFichaVer(id){
   const c=suplPersona(id);
   if(!c||isSelfClient(c)){ box.innerHTML=''; return; }
   const ve=tiendaVeTienda(c), nota=tiendaQuienNota(c);
-  box.innerHTML=`<div class="card"><div class="cb" style="padding:4px 14px"><div class="tq-row"><div class="tq-mid"><div class="vt-nm">Ve la tienda</div><div class="tq-nota">La prendes o la apagas tú${nota?' · '+esc(nota):''}</div></div><button type="button" class="vt-tg${ve?' on':''}" role="switch" aria-checked="${ve?'true':'false'}" aria-label="Ve la tienda" onclick="tiendaToggleVer('${esc(id)}')"></button></div></div></div>`;
+  box.innerHTML=`<div class="card"><div class="cb" style="padding:4px 14px"><div class="tq-row"><div class="tq-mid"><div class="vt-nm">Ve la tienda</div><div class="tq-nota">La prendes o la apagas tú${nota?' · '+esc(nota):''}</div></div><button type="button" class="vt-tg${ve?' on':''}" role="switch" aria-checked="${ve?'true':'false'}" aria-label="Ve la tienda" onclick="tiendaToggleVer('${escJs(id)}')"></button></div></div></div>`;
 }
 
 // ── FICHA · pestaña Compras: lo que le has vendido (maqueta A) ──
@@ -4184,9 +4184,9 @@ function suplRenderFicha(id){
       <div class="pbar"><div class="pfill" style="width:${pct}%;background:var(--g)"></div></div>
       <div class="vt-bar-l"><span>Abonado <b>${_suplMon(abonado)}</b></span>${saldo>0?`<span>Falta <b>${_suplMon(saldo)}</b></span>`:`<span>${ult?'Pagó el '+esc(_suplFechaTxt(ult.fecha)):''}</span>`}</div>
       <div class="vt-gan">Costo ${_suplMon(v.costo)} · Ganancia <b>${_suplMon(suplGanancia(v.precio,v.costo))}</b></div>
-      <div class="vt-act">${saldo>0?`<button class="btn bp bsm" onclick="suplOpenAbono('${esc(v.id)}')">Registrar abono</button>`:''}<button class="btn bg bsm" onclick="suplOpenAbono('${esc(v.id)}')">Ver abonos</button></div></div>`;
+      <div class="vt-act">${saldo>0?`<button class="btn bp bsm" onclick="suplOpenAbono('${escJs(v.id)}')">Registrar abono</button>`:''}<button class="btn bg bsm" onclick="suplOpenAbono('${escJs(v.id)}')">Ver abonos</button></div></div>`;
   });
-  h+=`<button class="btn bg" style="width:100%;margin-top:13px;min-height:42px" onclick="suplOpenVenta('${esc(id)}')">+ Venta</button>
+  h+=`<button class="btn bg" style="width:100%;margin-top:13px;min-height:42px" onclick="suplOpenVenta('${escJs(id)}')">+ Venta</button>
     <div style="text-align:center;margin-top:12px"><button class="vt-lnk" onclick="suplAbrirProductos()">Mis productos y precios ›</button></div></div></div>`;
   box.innerHTML=h;
 }
@@ -4202,7 +4202,7 @@ function suplRenderProductos(){
   const arch=SUPL.productos.filter(p=>p.activo===false).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   const sub=_suplEl('pr-sub'); if(sub)sub.textContent='Solo tú los ves · '+act.length+(act.length===1?' producto':' productos');
   if(!TIENDA.stockCargado&&!TIENDA.stockCargando&&!TIENDA.sinFunciones)tiendaStockCargar();
-  const fila=p=>`<div class="pr-item"><div class="pr-row" role="button" tabindex="0" style="cursor:pointer" onclick="suplAbrirProducto('${esc(p.id)}')"><div class="pr-izq">${_tiendaFotoHTML(p,'pr-thumb')}<div style="min-width:0"><div class="vt-nm">${esc(p.nombre)}</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="pr-chip">${esc(suplCategoria(p.categoria).label)}</span>${p.no_menores?`<span class="pr-chip" style="background:var(--orl);border-color:var(--or);color:var(--ort)">No para menores</span>`:''}${p.en_tienda?`<span class="pr-chip" style="background:var(--gl);border-color:var(--g);color:var(--gt)">En la tienda</span>`:''}${p.activo===false?`<span class="pr-chip">Archivado</span>`:''}</div><div class="vt-sub" style="margin-top:6px">Costo ${_suplMon(p.costo)}</div></div></div><div style="text-align:right;flex-shrink:0"><div class="pr-price">${_suplMon(p.precio)}</div><div style="margin-top:6px"><span class="pr-mg">${suplMargen(p.precio,p.costo)}%</span></div></div></div>${_tiendaStockHTML(p)}</div>`;
+  const fila=p=>`<div class="pr-item"><div class="pr-row" role="button" tabindex="0" style="cursor:pointer" onclick="suplAbrirProducto('${escJs(p.id)}')"><div class="pr-izq">${_tiendaFotoHTML(p,'pr-thumb')}<div style="min-width:0"><div class="vt-nm">${esc(p.nombre)}</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="pr-chip">${esc(suplCategoria(p.categoria).label)}</span>${p.no_menores?`<span class="pr-chip" style="background:var(--orl);border-color:var(--or);color:var(--ort)">No para menores</span>`:''}${p.en_tienda?`<span class="pr-chip" style="background:var(--gl);border-color:var(--g);color:var(--gt)">En la tienda</span>`:''}${p.activo===false?`<span class="pr-chip">Archivado</span>`:''}</div><div class="vt-sub" style="margin-top:6px">Costo ${_suplMon(p.costo)}</div></div></div><div style="text-align:right;flex-shrink:0"><div class="pr-price">${_suplMon(p.precio)}</div><div style="margin-top:6px"><span class="pr-mg">${suplMargen(p.precio,p.costo)}%</span></div></div></div>${_tiendaStockHTML(p)}</div>`;
   let h=_suplFranja()+((act.length||arch.length)?_tiendaCifrasMes():'');
   if(!act.length&&!arch.length)h+=`<div class="card"><div class="cb" style="text-align:center;font-size:13px;color:var(--t2);padding:22px 16px;line-height:1.5">Aún no tienes productos.<br>Agrega el primero con «+ Producto» y al vender se llenan solos el precio y el costo.</div></div>`;
   else{
@@ -4413,7 +4413,7 @@ function suplVentaPintar(){
   const v=SUPL.ui.venta; if(!v)return;
   const q=_suplEl('vt-q').value.trim().toLowerCase();
   const lista=SUPL.productos.filter(p=>p.activo!==false&&(!q||String(p.nombre).toLowerCase().indexOf(q)>=0)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
-  _suplEl('vt-chips').innerHTML=lista.length?lista.map(p=>`<button type="button" class="vt-chip${p.id===v.productoId?' on':''}" onclick="suplVentaElegir('${esc(p.id)}')">${esc(p.nombre)}</button>`).join(''):`<div class="vt-hint">${SUPL.productos.some(p=>p.activo!==false)?'Ningún producto se llama así.':'Aún no tienes productos: toca «+ Nuevo producto».'}</div>`;
+  _suplEl('vt-chips').innerHTML=lista.length?lista.map(p=>`<button type="button" class="vt-chip${p.id===v.productoId?' on':''}" onclick="suplVentaElegir('${escJs(p.id)}')">${esc(p.nombre)}</button>`).join(''):`<div class="vt-hint">${SUPL.productos.some(p=>p.activo!==false)?'Ningún producto se llama así.':'Aún no tienes productos: toca «+ Nuevo producto».'}</div>`;
   const vc=_suplEl('vt-cant'); if(vc)vc.textContent=String(v.cantidad||1);
   _suplEl('vt-cuotas').innerHTML=[1,2,3,4].map(n=>`<button type="button" class="vt-chip${n===v.cuotas?' on':''}" onclick="suplVentaCuotas(${n})">${n===1?'1 · de contado':n}</button>`).join('');
   const p=SUPL.productos.find(x=>x.id===v.productoId), c=suplPersona(v.clientId);
@@ -4465,7 +4465,7 @@ function suplAbonoPintar(reiniciar){
     suplAbonoCalc();
   }
   const ab=suplAbonos(v).slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
-  _suplEl('ab-hist').innerHTML=ab.length?ab.map(a=>`<div class="vt-hist"><span>${esc(_suplFechaTxt(a.fecha))}</span><span><b>${_suplMon(a.monto)}</b> <button type="button" class="vt-lnk" style="color:var(--rdt);margin-left:8px" aria-label="Quitar este abono" onclick="suplQuitarAbono('${esc(a.id)}')">Quitar</button></span></div>`).join(''):`<div class="vt-hint">Todavía no hay abonos.</div>`;
+  _suplEl('ab-hist').innerHTML=ab.length?ab.map(a=>`<div class="vt-hist"><span>${esc(_suplFechaTxt(a.fecha))}</span><span><b>${_suplMon(a.monto)}</b> <button type="button" class="vt-lnk" style="color:var(--rdt);margin-left:8px" aria-label="Quitar este abono" onclick="suplQuitarAbono('${escJs(a.id)}')">Quitar</button></span></div>`).join(''):`<div class="vt-hint">Todavía no hay abonos.</div>`;
 }
 function suplAbonoPon(n){ _suplEl('ab-monto').value=Number(n).toLocaleString('es-CO'); suplAbonoCalc(); }
 function suplAbonoCalc(){
@@ -4676,7 +4676,7 @@ function tiendaRender(){
     h+=`<div class="tn-sec">Mis pedidos</div>`;
     mis.forEach(p=>{
       const e=tiendaPedidoEtiqueta(p.estado), total=suplMonto(p.precio_unit)*(parseInt(p.cantidad,10)||1);
-      h+=`<div class="tn-ped"><div class="tn-ped-top"><div><div class="vt-nm">${esc(tiendaResumenPedido(p))} · ${esc(tiendaMoneda(total))}</div><div class="vt-sub">${esc(tiendaFechaTxt(p.creado))}</div></div><span class="tn-badge ${e.tono}">${esc(e.texto)}</span></div>${p.estado==='pendiente'?`<button type="button" class="vt-lnk" style="color:var(--rdt);margin-top:6px" onclick="tiendaCancelarMio('${esc(p.id)}')">Cancelar este pedido</button>`:''}</div>`;
+      h+=`<div class="tn-ped"><div class="tn-ped-top"><div><div class="vt-nm">${esc(tiendaResumenPedido(p))} · ${esc(tiendaMoneda(total))}</div><div class="vt-sub">${esc(tiendaFechaTxt(p.creado))}</div></div><span class="tn-badge ${e.tono}">${esc(e.texto)}</span></div>${p.estado==='pendiente'?`<button type="button" class="vt-lnk" style="color:var(--rdt);margin-top:6px" onclick="tiendaCancelarMio('${escJs(p.id)}')">Cancelar este pedido</button>`:''}</div>`;
     });
   }
   body.innerHTML=h;
@@ -4833,7 +4833,7 @@ function tiendaRenderQuien(){
   const t=(k,l)=>`<button type="button" class="tq-tab${tab===k?' on':''}" onclick="tiendaQuienTab('${k}')">${l} · ${r.cuenta[k]}</button>`;
   let h=`<div class="tq-head">Quién ve la tienda</div><div class="tq-sub">${r.ven} de ${r.total} la ven</div><div class="tq-tabs">${t('coach','Con coach')}${t('pro','PRO')}${t('libre','Libres')}</div>`;
   h+=filas.length
-    ?`<div class="card"><div class="cb" style="padding:2px 14px">${filas.map(f=>`<div class="tq-row"><div class="tq-mid"><div class="vt-nm">${esc(f.nombre)}</div><div class="tq-nota">${esc(f.plan)}${f.nota?' · '+esc(f.nota):''}</div></div><button type="button" class="vt-tg${f.ve?' on':''}" role="switch" aria-checked="${f.ve?'true':'false'}" aria-label="Ve la tienda: ${esc(f.nombre)}" onclick="tiendaToggleVer('${esc(f.id)}')"></button></div>`).join('')}</div></div>`
+    ?`<div class="card"><div class="cb" style="padding:2px 14px">${filas.map(f=>`<div class="tq-row"><div class="tq-mid"><div class="vt-nm">${esc(f.nombre)}</div><div class="tq-nota">${esc(f.plan)}${f.nota?' · '+esc(f.nota):''}</div></div><button type="button" class="vt-tg${f.ve?' on':''}" role="switch" aria-checked="${f.ve?'true':'false'}" aria-label="Ve la tienda: ${esc(f.nombre)}" onclick="tiendaToggleVer('${escJs(f.id)}')"></button></div>`).join('')}</div></div>`
     :`<div class="card"><div class="cb" style="text-align:center;font-size:13px;color:var(--t2);padding:22px 16px">No hay nadie en esta pestaña.</div></div>`;
   h+=`<div class="sroom-cmp flat"><span>Si apagas a alguien, deja de ver la tienda la próxima vez que abra la app. Lo que ya pidió te sigue llegando.</span></div>`;
   box.innerHTML=h;
@@ -4956,7 +4956,7 @@ function _tiendaStockHTML(p){
   if(e.nivel==='sin_stock')return '';
   const aviso=e.nivel==='agotado'?`<div class="pr-st-aviso no">Agotado: en la tienda sale «Agotado»</div>`
     :e.nivel==='pocas'?`<div class="pr-st-aviso no"><span style="display:inline-flex;vertical-align:-3px">${aviIcon('alert',14)}</span> Quedan pocas: pide más</div>`:'';
-  return `<div class="pr-stock"><div class="pr-stock-top"><div style="min-width:0">${aviso}${e.apartado?`<div class="vt-sub">${e.apartado} ${e.apartado===1?'apartado':'apartados'}</div>`:''}</div><b class="pr-n ${e.nivel}">${esc(e.texto)}</b></div><div class="pbar"><div class="pfill pf-${e.nivel}" style="width:${e.pct}%"></div></div><button type="button" class="btn bg bsm" style="margin-top:9px" onclick="tiendaAbrirStock('${esc(p.id)}')">+ Agregar unidades</button></div>`;
+  return `<div class="pr-stock"><div class="pr-stock-top"><div style="min-width:0">${aviso}${e.apartado?`<div class="vt-sub">${e.apartado} ${e.apartado===1?'apartado':'apartados'}</div>`:''}</div><b class="pr-n ${e.nivel}">${esc(e.texto)}</b></div><div class="pbar"><div class="pfill pf-${e.nivel}" style="width:${e.pct}%"></div></div><button type="button" class="btn bg bsm" style="margin-top:9px" onclick="tiendaAbrirStock('${escJs(p.id)}')">+ Agregar unidades</button></div>`;
 }
 function _tiendaCifrasMes(){
   const ag=suplAgregadoMes(SUPL.ventas,new Date());

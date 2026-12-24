@@ -47,9 +47,9 @@ const SABOTAJES = {
   // v758 · tocar el mismo día otra vez NO lo cierra
   'retencion-no-cierra': { 'app-2-login.js': [["_retDia=(_retDia===ms)?null:ms;", "_retDia=ms;"]] },
   // v758 · la fila no abre la ficha
-  'retencion-fila-muerta': { 'app-2-login.js': [["onclick=\"_crepGoDetail('${esc(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%", "style=\"display:flex;align-items:center;gap:8px;width:100%"]] },
+  'retencion-fila-muerta': { 'app-2-login.js': [["onclick=\"_crepGoDetail('${escJs(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%", "style=\"display:flex;align-items:center;gap:8px;width:100%"]] },
   // v758 · la fila llama openDetail directo: en el reporte de Sesiones la ficha se abre DEBAJO del reporte (dos atrás para volver)
-  'retencion-fila-directa': { 'app-2-login.js': [["onclick=\"_crepGoDetail('${esc(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%", "onclick=\"openDetail('${esc(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%"]] },
+  'retencion-fila-directa': { 'app-2-login.js': [["onclick=\"_crepGoDetail('${escJs(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%", "onclick=\"openDetail('${escJs(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%"]] },
   // v758 · la barra cuenta a quien ya no está en DB.clients (se deja de pasar la lista de personas)
   'retencion-sin-filtro': { 'app-2-login.js': [["return semanaEntreno(DB.history,now,DB.clients.map(c=>c.id));", "return semanaEntreno(DB.history,now);"]] },
   // v759 · el % vuelve a ser la ventana móvil de 7×24 h (otra ventana que las barras)
@@ -94,7 +94,7 @@ function montar(clients, extra) {
     _coachClears: () => ({}), _newSeen: () => ({}), gp: (id) => { ctx.__gp = id; }, whatsappReminder() {}, openCoachChat: id => { ctx.__chat = id; }, openMyTraining() {}, newAccountOpen() {}, _pulseGo() {},
     openCoachNote() {}, tiendaRenderHome: () => { ctx.__tiendaHome = true; }, painCareActive: a => a, COACH_OWN_ROW: null,
   }, extra || {}));
-  const nombres = ['function esc(s){', 'function _crepAv(', 'function _crepGoDetail(', 'function _crepRow(', 'function _crepHero(', 'function _dueMs(', 'function openCoachStat(', 'function _entrenaronHoyHTML(', 'function _semanaCoach(', 'function _semanaDesde(', 'function _retEtq(', 'function _retTexto(', 'function _retencionBarras(', 'function retencionDia(', 'function _semanaRepintar(', 'function _semanaAlVolver(', 'function _retencionHTML(', 'function _pendDolorPropio(', 'function _pendDatos(', 'function renderPendientes(', 'function pendMasToggle(', 'function pendIr(', 'function pendDescartar(', 'function dismissPulse(', 'function renderHome('];
+  const nombres = ['function esc(s){', 'function escJs(s){', 'function _crepAv(', 'function _crepGoDetail(', 'function _crepRow(', 'function _crepHero(', 'function _dueMs(', 'function openCoachStat(', 'function _entrenaronHoyHTML(', 'function _semanaCoach(', 'function _semanaDesde(', 'function _retEtq(', 'function _retTexto(', 'function _retencionBarras(', 'function retencionDia(', 'function _semanaRepintar(', 'function _semanaAlVolver(', 'function _retencionHTML(', 'function _pendDolorPropio(', 'function _pendDatos(', 'function renderPendientes(', 'function pendMasToggle(', 'function pendIr(', 'function pendDescartar(', 'function dismissPulse(', 'function renderHome('];
   vm.runInContext(nombres.map(n => sacar(login, n)).join('\n') + '\nlet _pendAbierto=false, _pendItems=[];\nlet _retDia=null, _retPintado=null, _statKind=null; const _RET_DIAS=[\'Domingo\',\'Lunes\',\'Martes\',\'Miércoles\',\'Jueves\',\'Viernes\',\'Sábado\'];\n', ctx);
   return { ctx, els, el: id => ctx.document.getElementById(id) };
 }

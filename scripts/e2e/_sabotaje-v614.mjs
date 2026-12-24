@@ -77,7 +77,7 @@ const matriz = [
   ['12· el perfil lee el índice 0 a pelo y enseña «undefined kg»',
     'app4', [['  const bwEntries=bwLive(DB.bodyweight[client.id]||[]);', '  const bwEntries=DB.bodyweight[client.id]||[];']]],
   ['13· el botón de borrar manda la fecha cruda y no la identidad que entiende la capa',
-    'app4', [["onclick=\"deleteBodyWeight('${esc(bwEntryId(e))}')\"", "onclick=\"deleteBodyWeight('${e.date}')\""]]],
+    'app4', [["onclick=\"deleteBodyWeight('${escJs(bwEntryId(e))}')\"", "onclick=\"deleteBodyWeight('${e.date}')\""]]],
   ['14· la gráfica del coach vuelve a la colección cruda',
     'app3', [['  const entries=bwLive(DB.bodyweight[clientId]||[]).slice().reverse();',
       '  const entries=(DB.bodyweight[clientId]||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));']]],

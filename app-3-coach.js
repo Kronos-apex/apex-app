@@ -107,7 +107,7 @@ function renderClients(){
     if(Object.keys(o).length) _optsById[c.id]=o;
   });
   const _dots={};
-  sortClientsByAttention(DB.clients,DB.history,undefined,_optsById).forEach(({c,r})=>{
+  sortClientsByAttention(DB.clients,DB.history,undefined,_optsById).forEach(({c,r})=>{ try{   // v835 · una ficha dañada no tumba la lista
     const _tab=(typeof clientListTab==='function')?clientListTab(c):'coach';
     if(r&&(r.reason==='lead'||r.reason==='unread'||r.reason==='pain'))_dots[_tab]=true;
     const ms=_coachMsgs(c.id);const last=ms[ms.length-1];
@@ -154,7 +154,7 @@ function renderClients(){
     d.innerHTML=`<div class="cav ring" style="${avcStyle(c.name)};--cring:${st.ring}">${esc(ini(c.name))}</div>
       <div style="flex:1;min-width:0">
         <div class="cn cn-full">${esc(c.name)}</div>
-        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tag ${lvlCls}">${c.level||'—'}</span>${yoBadge}${selfBadge}</div>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tag ${lvlCls}">${esc(c.level||'—')}</span>${yoBadge}${selfBadge}</div>
         <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="cli-pill" style="background:${st.bg};color:${st.col}">${st.ico} ${esc(st.txt)}</span>${atn}</div>
         <div class="cm" style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>${esc(c.goal||'—')} · ${esc(String(c.days||3))} días/sem · ${(c.routines||[]).length} rutina${(c.routines||[]).length!==1?'s':''}</span>${spark||''}</div>
         ${last?`<div style="font-size:11px;color:var(--t3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_coIco('chat',11,'💬')} «${esc(last.text.slice(0,45))}${last.text.length>45?'…':''}»</div>`:''}
@@ -167,7 +167,7 @@ function renderClients(){
     d.setAttribute('role','button'); d.tabIndex=0; d.setAttribute('aria-label','Ver la ficha de '+(c.name||''));
     d.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openDetail(c.id); } };
     d.onclick=()=>openDetail(c.id);list.appendChild(d);
-  });
+  }catch(e){ warn('AVI: una tarjeta no se pudo pintar:',e&&e.message); } });
   // v731: cifras y puntos de las pestañas, y el filtro (pestaña + buscador) SIEMPRE — antes solo
   // corría con algo escrito, y ahora la pestaña también filtra.
   _cliPaintTabs((typeof clientListCounts==='function')?clientListCounts(DB.clients):null,_dots);
@@ -1703,7 +1703,7 @@ function _gymStatusHtml(id){
   if(_gymActive.has(id)) return '<span style="font-size:11px;font-weight:700;color:var(--gt);background:var(--gl);padding:2px 7px;border-radius:99px">✓ Ya está</span>';
   // F6: 36px es el mínimo táctil (R1.5) y aquí importa el doble — el botón vive pegado al switch
   // que da o quita la membresía, así que un dedo impreciso cambia el directorio sin querer.
-  return '<button class="btn bg bsm" style="min-height:36px;padding:0 10px;font-size:12px" onclick="gymInvite(\''+esc(id)+'\')">Invitar</button>';
+  return '<button class="btn bg bsm" style="min-height:36px;padding:0 10px;font-size:12px" onclick="gymInvite(\''+escJs(id)+'\')">Invitar</button>';
 }
 function _renderGymMgr(){
   const body=document.getElementById('gym-mgr-body'); if(!body||!_gymMembers)return;
@@ -2228,13 +2228,13 @@ function planControlHTML(c){
   ];
   const btns=opts.map(([k,ico,fb,lbl,sub])=>{
     const on=k===cur;
-    return `<button class="planopt${on?' on':''}"${on?' disabled':''} onclick="setClientPlan('${esc(c.id)}','${k}')">
+    return `<button class="planopt${on?' on':''}"${on?' disabled':''} onclick="setClientPlan('${escJs(c.id)}','${k}')">
       <div class="planopt-lbl">${_coIco(ico,14,fb)} ${lbl}${on?' ✓':''}</div>
       <div class="planopt-sub">${sub}</div>
     </button>`;
   }).join('');
   const wants=(cur!=='coach'&&_leadPending(c))?`<div class="plan-wants">🙋 <b>Pidió un coach.</b> Súbelo a <b>Premium + Coach</b> cuando confirmes el pago.` +
-    `<button class="btn bg bsm" style="margin-top:8px;min-height:36px;width:100%" onclick="markLeadDone('${esc(c.id)}')">Ya lo atendí — quitar el aviso</button></div>`:'';
+    `<button class="btn bg bsm" style="margin-top:8px;min-height:36px;width:100%" onclick="markLeadDone('${escJs(c.id)}')">Ya lo atendí — quitar el aviso</button></div>`:'';
   // Colapsable (progressive disclosure): el nivel rara vez cambia → colapsado muestra el tier
   // ACTUAL en el encabezado; se expande con un toque para cambiarlo. El aviso "Pidió un coach"
   // (lead caliente) se mantiene visible aunque esté colapsado.
@@ -2368,7 +2368,7 @@ function renderDetailSummary(c){
     : '<div class="dt-rev-nada">Nada pendiente por ahora.</div>';
   // v735 · A quien no tiene chat se le escribe en su app (al que tiene coach, el chat de siempre).
   const _nota=(typeof clientHasCoach==='function'&&!clientHasCoach(c)&&!(typeof isSelfClient==='function'&&isSelfClient(c))&&typeof coachNoteMsg==='function')
-    ?`<button class="btn bg" style="width:100%;min-height:40px;margin-top:10px" onclick="openCoachNote('${esc(c.id)}')">✉️ Escribirle en su app</button>`:'';
+    ?`<button class="btn bg" style="width:100%;min-height:40px;margin-top:10px" onclick="openCoachNote('${escJs(c.id)}')">✉️ Escribirle en su app</button>`:'';
   el.innerHTML=`<div class="dt-tiles${s.plan?'':' solo'}">${semana}${plan}</div><div class="dt-rev"><span class="dt-k">Para revisar</span>${rev}</div>${_nota}`;
   // Un punto en la pestaña donde hay algo por revisar (y el lector de pantalla lo dice).
   document.querySelectorAll('#d-tabs .dt-tab').forEach(b=>{
@@ -2453,8 +2453,8 @@ async function openDetail(id,_silent){
           const _fl=(p.flags||[]).map(id=>(typeof PAIN_FLAGS!=='undefined'?(PAIN_FLAGS.find(f=>f.id===id)||{}).txt:null)).filter(Boolean);
           // 🔒 SI CORRIGIÓ SU RESPUESTA, EL COACH VE LAS DOS. Es lo único que hace seguro dejarle
           // corregir: sin esto, alguien podría bajarse una bandera roja en silencio.
-          const _prev=p.previo?`<br><span style="opacity:.9">↩️ <b>Antes había marcado:</b> ${esc(p.previo.area||'—')}${p.previo.side?' ('+esc(p.previo.side)+')':''}${p.previo.triaje!=null?` · N${p.previo.triaje}`:''}${(p.previo.flags||[]).length?' · 🚩 '+(p.previo.flags||[]).join(', '):''}</span>`:'';
-          return `${esc(p.area)}${p.side?` <b>(${esc(p.side)})</b>`:''}${p.triaje!=null?` · <b>N${p.triaje}</b>`:` (${_lv[p.level]||p.level})`} con ${esc(p.exName||'—')} · ${fmtD(p.at)}`+
+          const _prev=p.previo?`<br><span style="opacity:.9">↩️ <b>Antes había marcado:</b> ${esc(p.previo.area||'—')}${p.previo.side?' ('+esc(p.previo.side)+')':''}${p.previo.triaje!=null?` · N${esc(p.previo.triaje)}`:''}${(p.previo.flags||[]).length?' · 🚩 '+esc((p.previo.flags||[]).join(', ')):''}</span>`:'';
+          return `${esc(p.area)}${p.side?` <b>(${esc(p.side)})</b>`:''}${p.triaje!=null?` · <b>N${esc(p.triaje)}</b>`:` (${esc(_lv[p.level]||p.level)})`} con ${esc(p.exName||'—')} · ${fmtD(p.at)}`+
             `${_fl.length?`<br>🚩 ${esc(_fl.join(' · '))}`:''}${p.note?` — “${esc(p.note)}”`:''}${_prev}`;
         }).join('<br>')+
         '</div>';
@@ -2998,7 +2998,7 @@ async function _renderStoryPub(st){
       `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gt);flex-wrap:wrap">
       ${mal?'':_coIco('check',13,'✓')} <span>${mal?'En tu web pública':'Publicada en tu web'}</span>
       <button class="btn bg bsm" style="margin-left:auto" onclick="verMiWeb()">Ver</button>
-      <button class="btn bd bsm" onclick="unpublishProgress('${esc(ya.id)}')">Quitar</button></div>`;
+      <button class="btn bd bsm" onclick="unpublishProgress('${escJs(ya.id)}')">Quitar</button></div>`;
     const _cont=document.getElementById('d-story'); if(_cont)_cont.style.display='block';
     return;
   }
@@ -3581,7 +3581,7 @@ function renderLevelHealCard(c){
   el.innerHTML=`<div class="card" style="padding:11px 13px;background:var(--bll);border-left:3px solid var(--bl)">
     <div style="font-size:12.5px;color:var(--t1);line-height:1.5;margin-bottom:7px">${_coIco('shield',13,'🎚️')} Su plan tenía ejercicios <b>por encima de su nivel</b> (${esc(c.level||'')}) y se sustituyeron por otros del mismo músculo. Revísalo y cámbialo si prefieres otra cosa.</div>
     <ul style="font-size:12px;color:var(--t1);line-height:1.45;margin:0 0 9px 16px;padding:0">${filas}${mas}</ul>
-    <button class="btn bg bsm" style="width:100%;min-height:36px" onclick="dismissLevelHeal('${esc(c.id)}')">Entendido</button>
+    <button class="btn bg bsm" style="width:100%;min-height:36px" onclick="dismissLevelHeal('${escJs(c.id)}')">Entendido</button>
   </div>`;
 }
 function dismissLevelHeal(cid){
@@ -3605,7 +3605,7 @@ function renderDeloadPanel(c){
     el.innerHTML=`<div class="card" style="padding:11px 13px;background:var(--yll);border-left:3px solid var(--yl)">
       <div style="font-size:12.5px;color:var(--t1);line-height:1.5;margin-bottom:8px">${_coIco('wind',13,'🍃')} ${linea}</div>
       <div style="font-size:11px;color:var(--t2);line-height:1.45;margin-bottom:9px">Mismos ejercicios y mismas repeticiones; menos series y ~${_DELOAD_PCT}% menos peso del que ya levanta.</div>
-      <button class="btn bp bsm" style="width:100%;min-height:36px" onclick="endDeloadFor('${esc(c.id)}')">Volver al plan normal</button>
+      <button class="btn bp bsm" style="width:100%;min-height:36px" onclick="endDeloadFor('${escJs(c.id)}')">Volver al plan normal</button>
     </div>`;
     return;
   }
@@ -3616,12 +3616,12 @@ function renderDeloadPanel(c){
     const dia=new Date(pl.from).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short'});
     el.innerHTML=`<div class="card" style="padding:11px 13px;background:var(--bll);border-left:3px solid var(--bl)">
       <div style="font-size:12.5px;color:var(--t1);line-height:1.5;margin-bottom:8px">${_coIco('calendar',13,'📅')} Descarga <b>programada</b> para el <b>${esc(dia)}</b> — ${pl.enDias===0?'empieza hoy':(pl.enDias===1?'empieza mañana':'empieza en '+pl.enDias+' días')}, ${pl.days} días.</div>
-      <button class="btn bg bsm" style="width:100%;min-height:36px" onclick="cancelDeloadPlanFor('${esc(c.id)}')">Cancelar la programación</button>
+      <button class="btn bg bsm" style="width:100%;min-height:36px" onclick="cancelDeloadPlanFor('${escJs(c.id)}')">Cancelar la programación</button>
     </div>`;
     return;
   }
   if(!(c.routines||[]).length)return; // sin plan no hay nada que descargar
-  el.innerHTML=`<button class="btn bg bsm" style="width:100%" onclick="startDeloadFor('${esc(c.id)}')" title="Baja el volumen sobre el plan actual, sin cambiarle los ejercicios. Puedes elegir cuándo empieza y cuánto dura.">🍃 Semana de descarga</button>`;
+  el.innerHTML=`<button class="btn bg bsm" style="width:100%" onclick="startDeloadFor('${escJs(c.id)}')" title="Baja el volumen sobre el plan actual, sin cambiarle los ejercicios. Puedes elegir cuándo empieza y cuánto dura.">🍃 Semana de descarga</button>`;
 }
 
 // ── MODAL DE DESCARGA (v532) ─────────────────────────────────────────────────────────────────
@@ -3891,11 +3891,11 @@ function renderCoachPRsCard(c){
         <div class="pr-nm" style="font-size:13px;color:var(--t1);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;overflow-wrap:break-word">${nomEsc}</div>
         <div style="font-size:12px;font-weight:700;color:var(--t1)">${esc(String(val))} ${esc(unit)}${p.reps?`<span style="font-weight:500;color:var(--t2)"> × ${esc(String(p.reps))} ${esc(typeof repsUnitOf==='function'?repsUnitOf(exId):'reps')}</span>`:''}</div>
       </div>
-      <button class="btn bg bsm" style="flex-shrink:0;min-height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center" aria-label="Corregir el récord de ${nomEsc}" title="Corregir" onclick="coachEditPR('${esc(exId)}')">${_coIco('pencil',15,'✎')}</button>
+      <button class="btn bg bsm" style="flex-shrink:0;min-height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center" aria-label="Corregir el récord de ${nomEsc}" title="Corregir" onclick="coachEditPR('${escJs(exId)}')">${_coIco('pencil',15,'✎')}</button>
     </div>`;
   };
   const resto=list.length-PR_CARD_VISIBLE;
-  const toggle=resto>0?`<button class="btn bg bsm" data-prtoggle style="width:100%;margin-top:8px;min-height:36px" onclick="prCardToggle('${esc(c.id)}')">${abierta?'Ver menos':`Ver los ${list.length} récords`}</button>`:'';
+  const toggle=resto>0?`<button class="btn bg bsm" data-prtoggle style="width:100%;margin-top:8px;min-height:36px" onclick="prCardToggle('${escJs(c.id)}')">${abierta?'Ver menos':`Ver los ${list.length} récords`}</button>`:'';
   el.innerHTML=`<div class="card"><div class="ch"><div class="ctitle">${_coIco('trophy',15,'🏆')} Récords</div></div>
     <div class="cb">
       <div style="font-size:12px;color:var(--t2);line-height:1.55;margin-bottom:4px">De aquí sale el peso que la app le sugiere. Si una marca quedó mal anotada, corrígela y la sugerencia se corrige con ella.</div>
@@ -4087,7 +4087,7 @@ function _flCoachDetalleHtml(c,dayKey){
     html+=`<div style="margin-bottom:7px">
       <div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.4px">${esc(FOODLOG_MEAL_LABEL_COACH[m]||m)} · ${fmtMiles(kc)} kcal</div>`;
     items.forEach(e=>{
-      html+=`<div style="font-size:12px;color:var(--t1);padding:3px 0">• ${esc(e.name||'Alimento')} <span style="color:var(--t3)">${e.g} g${e.kcal==null?'':' · '+e.kcal+' kcal'}</span></div>`;
+      html+=`<div style="font-size:12px;color:var(--t1);padding:3px 0">• ${esc(e.name||'Alimento')} <span style="color:var(--t3)">${esc(e.g)} g${e.kcal==null?'':' · '+esc(e.kcal)+' kcal'}</span></div>`;
     });
     html+=`</div>`;
   });
@@ -4214,7 +4214,7 @@ function renderDetailRoutines(c){
         </div>
       </div>` : '';
 
-    div.innerHTML=`<div class="rch" onclick="this.closest('.rc').classList.toggle('open')"><div class="rcnum">${ri+1}</div><div class="rci"><div class="rcname">${esc(r.name)}</div><div class="rcmeta">${esc(r.day)} · ${exN} ejercicio${exN!==1?'s':''} · ${totS} series · ${_coIco('timer',11,'⏱')}${r.restSec||60}s</div></div><div style="display:flex;gap:4px;margin-right:4px"><button class="btn bg bsm" style="padding:0 9px;min-height:36px" title="Guardar como plantilla" aria-label="Guardar como plantilla" onclick="event.stopPropagation();saveRoutineAsTemplate('${c.id}',${ri})">${_coIco('folder',14,'📂')}</button><button class="btn bg bsm" style="padding:0 9px;min-height:36px" title="Editar rutina" aria-label="Editar rutina" onclick="event.stopPropagation();openEditRoutine('${c.id}',${ri})">${_coIco('pencil',13,'✏️')}</button><button class="btn bd bsm" style="padding:0 9px;min-height:36px" title="Eliminar rutina" aria-label="Eliminar rutina" onclick="event.stopPropagation();delRoutine('${c.id}',${ri})">${_coIco('trash',14,'🗑️')}</button></div><div class="rcchev">▼</div></div><div class="rcbody">${r.note?`<div style="background:rgba(242,201,76,.10);border:1px solid rgba(242,201,76,.30);border-radius:var(--rsm);padding:8px 12px;font-size:12px;color:var(--t1);margin-bottom:9px">💡 ${esc(r.note)}</div>`:''}${!(r.exercises||[]).length?'<div style="color:var(--t3);font-size:13px">Sin ejercicios</div>':(r.exercises||[]).map((e,_ei,_arr)=>`<div class="exrow"><div class="exicon" style="background:${MC[e.muscle]||'#ccc'}18;border:1px solid ${MC[e.muscle]||'#ccc'}30">${exIcon(e)}</div><div><div class="exname">${esc(e.name)}</div><div class="exmet">${esc(typeof exMuscleText==='function'?exMuscleText(e):e.muscle)} · ${esc(typeof exTipoTexto==='function'?exTipoTexto(e.type):e.type)} · ${_coIco('timer',11,'⏱')}${restForExercise(e,r)}s${bisetInfo(_arr,_ei).biset?' · <span class="biset-tag">'+_coIco('link',10,'🔗')+' biserie</span>':''}</div>${_plCambioTag(e)}${_exWarnChip(e,_limKeys,c.id==='_self')}</div><div class="exsets">${exSetsCellHTML(e)}</div></div>`).join('')}${wuPreview}</div>`;
+    div.innerHTML=`<div class="rch" onclick="this.closest('.rc').classList.toggle('open')"><div class="rcnum">${ri+1}</div><div class="rci"><div class="rcname">${esc(r.name)}</div><div class="rcmeta">${esc(r.day)} · ${exN} ejercicio${exN!==1?'s':''} · ${totS} series · ${_coIco('timer',11,'⏱')}${esc(r.restSec||60)}s</div></div><div style="display:flex;gap:4px;margin-right:4px"><button class="btn bg bsm" style="padding:0 9px;min-height:36px" title="Guardar como plantilla" aria-label="Guardar como plantilla" onclick="event.stopPropagation();saveRoutineAsTemplate('${c.id}',${ri})">${_coIco('folder',14,'📂')}</button><button class="btn bg bsm" style="padding:0 9px;min-height:36px" title="Editar rutina" aria-label="Editar rutina" onclick="event.stopPropagation();openEditRoutine('${c.id}',${ri})">${_coIco('pencil',13,'✏️')}</button><button class="btn bd bsm" style="padding:0 9px;min-height:36px" title="Eliminar rutina" aria-label="Eliminar rutina" onclick="event.stopPropagation();delRoutine('${c.id}',${ri})">${_coIco('trash',14,'🗑️')}</button></div><div class="rcchev">▼</div></div><div class="rcbody">${r.note?`<div style="background:rgba(242,201,76,.10);border:1px solid rgba(242,201,76,.30);border-radius:var(--rsm);padding:8px 12px;font-size:12px;color:var(--t1);margin-bottom:9px">💡 ${esc(r.note)}</div>`:''}${!(r.exercises||[]).length?'<div style="color:var(--t3);font-size:13px">Sin ejercicios</div>':(r.exercises||[]).map((e,_ei,_arr)=>`<div class="exrow"><div class="exicon" style="background:${MC[e.muscle]||'#ccc'}18;border:1px solid ${MC[e.muscle]||'#ccc'}30">${exIcon(e)}</div><div><div class="exname">${esc(e.name)}</div><div class="exmet">${esc(typeof exMuscleText==='function'?exMuscleText(e):e.muscle)} · ${esc(typeof exTipoTexto==='function'?exTipoTexto(e.type):e.type)} · ${_coIco('timer',11,'⏱')}${restForExercise(e,r)}s${bisetInfo(_arr,_ei).biset?' · <span class="biset-tag">'+_coIco('link',10,'🔗')+' biserie</span>':''}</div>${_plCambioTag(e)}${_exWarnChip(e,_limKeys,c.id==='_self')}</div><div class="exsets">${exSetsCellHTML(e)}</div></div>`).join('')}${wuPreview}</div>`;
     con.appendChild(div);
   });
   // v746 · lo que la persona cambió por su cuenta en el entreno (🔄): qué por cuál y cuándo. Un cambio repetido del
@@ -4426,19 +4426,19 @@ function rfExRow(i,n,abMark){
   const track = (typeof exTrack==='function') ? exTrack(e) : 'peso_reps';
   const lbl = t => `<span style="font-size:11px;color:var(--t3);font-weight:600;margin-right:2px">${t}</span>`;
   const restCtl = `<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><span title="Descanso entre series — por defecto según el tipo de ejercicio; edítalo para fijarlo" style="font-size:11px;color:var(--t3);font-weight:600;margin-left:6px;margin-right:2px;display:inline-flex">${_coIco('timer',14,'⏱')}</span>`
-    + `<input type="number" inputmode="numeric" style="${inpSt};width:58px;color:var(--t2);border-color:var(--br2)" value="${restForExercise(e,{restSec:CUR.restSec})}" min="0" max="600" step="5" onchange="CUR.routineExs[${i}].restSec=Math.max(0,parseInt(this.value)||0);renderRfExList()" onfocus="this.select()"><span style="color:var(--t3);font-size:11px;font-weight:600">seg</span></span>`;
+    + `<input type="number" inputmode="numeric" style="${inpSt};width:58px;color:var(--t2);border-color:var(--br2)" value="${esc(restForExercise(e,{restSec:CUR.restSec}))}" min="0" max="600" step="5" onchange="CUR.routineExs[${i}].restSec=Math.max(0,parseInt(this.value)||0);renderRfExList()" onfocus="this.select()"><span style="color:var(--t3);font-size:11px;font-weight:600">seg</span></span>`;
   const delCtl = `<button onclick="rfDelEx(${i})" style="margin-left:auto;width:28px;height:28px;border-radius:50%;border:none;background:var(--rdl);color:var(--rdt);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>`;
-  const setsIn = `<input type="number" inputmode="numeric" style="${inpSt}" value="${e.sets}" min="1" max="20" onchange="CUR.routineExs[${i}].sets=Math.max(1,parseInt(this.value)||1);this.value=CUR.routineExs[${i}].sets" onfocus="this.select()">`;
+  const setsIn = `<input type="number" inputmode="numeric" style="${inpSt}" value="${esc(e.sets)}" min="1" max="20" onchange="CUR.routineExs[${i}].sets=Math.max(1,parseInt(this.value)||1);this.value=CUR.routineExs[${i}].sets" onfocus="this.select()">`;
   let ctl;
   if(track==='cardio'){
     // Cardio: SOLO duración en minutos (e.reps = minutos). Sin series ni descanso.
     ctl = lbl('Duración')
-      + `<input type="number" inputmode="numeric" style="${inpSt};width:58px" value="${e.reps}" min="1" max="240" onchange="CUR.routineExs[${i}].reps=Math.max(1,parseInt(this.value)||1);CUR.routineExs[${i}].sets=1;this.value=CUR.routineExs[${i}].reps" onfocus="this.select()">`
+      + `<input type="number" inputmode="numeric" style="${inpSt};width:58px" value="${esc(e.reps)}" min="1" max="240" onchange="CUR.routineExs[${i}].reps=Math.max(1,parseInt(this.value)||1);CUR.routineExs[${i}].sets=1;this.value=CUR.routineExs[${i}].reps" onfocus="this.select()">`
       + `<span style="color:var(--t3);font-size:11px;font-weight:600">min de cardio</span>` + delCtl;
   } else if(track==='tiempo'){
     // Isométrico: series × SEGUNDOS de aguante (e.reps = segundos).
     ctl = lbl('Series') + setsIn + `<span style="color:var(--t3);font-size:14px;font-weight:700">×</span>` + lbl('Seg')
-      + `<input type="number" inputmode="numeric" style="${inpSt}" value="${typeof holdSecsOf==='function'?holdSecsOf(e):e.reps}" min="1" max="999" onchange="rfSetSecs(${i},this)" onfocus="this.select()">`
+      + `<input type="number" inputmode="numeric" style="${inpSt}" value="${esc(typeof holdSecsOf==='function'?holdSecsOf(e):e.reps)}" min="1" max="999" onchange="rfSetSecs(${i},this)" onfocus="this.select()">`
       + restCtl + delCtl;
   } else {
     // peso/reps/hiit: series × reps + descanso (comportamiento de siempre).
@@ -4448,7 +4448,7 @@ function rfExRow(i,n,abMark){
     const _ru = (typeof repsRotulo==='function') ? repsRotulo(e) : ((typeof repsUnitOf==='function') ? repsUnitOf(e) : 'reps');
     const _rl = _ru.charAt(0).toUpperCase()+_ru.slice(1);
     ctl = lbl('Series') + setsIn + `<span style="color:var(--t3);font-size:14px;font-weight:700">×</span>` + lbl(_rl)
-      + `<input type="number" inputmode="numeric" style="${inpSt}" value="${e.reps}" min="1" max="999" onchange="CUR.routineExs[${i}].reps=Math.max(1,parseInt(this.value)||1);this.value=CUR.routineExs[${i}].reps" onfocus="this.select()">`
+      + `<input type="number" inputmode="numeric" style="${inpSt}" value="${esc(e.reps)}" min="1" max="999" onchange="CUR.routineExs[${i}].reps=Math.max(1,parseInt(this.value)||1);this.value=CUR.routineExs[${i}].reps" onfocus="this.select()">`
       + restCtl + delCtl;
   }
   return `<div style="background:var(--w);${border};margin-bottom:${abMark?'0':'6px'};overflow:hidden">
@@ -5184,13 +5184,13 @@ function _modReportRow(r){
   const cuando=r.rcreated_at?new Date(r.rcreated_at).toLocaleDateString('es-CO',{day:'numeric',month:'short'}):'';
   const excerpt=r.excerpt?('<div style="font-size:12px;color:var(--t2);background:var(--surface);border-radius:var(--rsm);padding:8px 10px;margin-top:7px">'+esc(r.excerpt)+'</div>'):'';
   const isPost=typeof r.rcontext==='string' && r.rcontext.indexOf('post:')===0;
-  const delBtn=isPost?('<button class="btn bg bsm" style="min-height:36px;color:var(--rdt)" onclick="modDeletePost(\''+esc(r.rid)+'\')">Eliminar publicación</button>'):'';
+  const delBtn=isPost?('<button class="btn bg bsm" style="min-height:36px;color:var(--rdt)" onclick="modDeletePost(\''+escJs(r.rid)+'\')">Eliminar publicación</button>'):'';
   return '<div class="card" style="padding:12px;margin-bottom:9px">' +
     '<div style="font-size:13px;color:var(--t1);line-height:1.5"><b>'+rep+'</b> reportó a <b>'+tgt+'</b></div>' +
     '<div style="font-size:11.5px;color:var(--t3);margin-top:2px">'+motivo+' · '+esc(cuando)+'</div>' +
     excerpt +
     '<div style="display:flex;gap:8px;margin-top:10px">' +
-      '<button class="btn bp bsm" style="min-height:36px;flex:1" onclick="modResolve(\''+esc(r.rid)+'\')">Marcar resuelto</button>' +
+      '<button class="btn bp bsm" style="min-height:36px;flex:1" onclick="modResolve(\''+escJs(r.rid)+'\')">Marcar resuelto</button>' +
       delBtn +
     '</div></div>';
 }

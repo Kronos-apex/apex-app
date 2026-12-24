@@ -60,7 +60,7 @@ const matriz = [
   ['8· el botón se pinta SIEMPRE, tenga puerta o no (un botón muerto es peor que ninguno)',
     'app6', [['  const _fixBtn=_fixId?`<button', '  const _fixBtn=true?`<button']]],
   ['9· el banner no pasa el id: la puerta vuelve a depender de la pantalla de resultado',
-    'app6', [["onclick=\"painFixAnswers('${esc(_fixId)}')\"", 'onclick="painFixAnswers()"']]],
+    'app6', [["onclick=\"painFixAnswers('${escJs(_fixId)}')\"", 'onclick="painFixAnswers()"']]],
 ];
 
 try {

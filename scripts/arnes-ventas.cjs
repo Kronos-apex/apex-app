@@ -14,7 +14,7 @@ function crear(ROOT, opts) {
   const login = fs.readFileSync(path.join(ROOT, 'app-2-login.js'), 'utf8');
   const infra = fs.readFileSync(path.join(ROOT, 'app-1-infra.js'), 'utf8');
   const sacar = (src, firma) => { const i = src.indexOf(firma); const j = src.indexOf('\n}', i); return src.slice(i, j + 2); };
-  const escSrc = sacar(login, 'function esc(s){');
+  const escSrc = sacar(login, 'function esc(s){') + '\n' + sacar(login, 'function escJs(s){');
   const crepRow = sacar(login, 'function _crepRow(');
   const toastSrc = infra.split('\n').find(l => l.startsWith('function toast(msg,ms)'));
   // DOM

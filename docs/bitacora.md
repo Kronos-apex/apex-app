@@ -4,6 +4,18 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🔐 2026-12-23 — v835: las fichas entran limpias y los avisos aguantan (auditoría de seguridad)
+- El PO pidió auditoría de fallos y seguridad y, vista la lista: «corrige la app, arranca desde lo más grave». Aquí van los seis primeros. El detalle de cada hallazgo NO se escribe en este repo (es público): vive en `DOCUMENTOS/auditoria-seguridad-2026-12-23`.
+- **Lo que llega de la nube se limpia al entrar.** `limpiarFila`/`limpiarFilas` (avi-core): cada columna y cada campo de texto con su tipo, tope de fondo, y lo que no tiene la forma esperada se descarta sin tumbar a los demás. Se usa en `loadOwn`, `loadCoachClients`, `loadClientHeavy` y `readClientCol`. Medido en producción antes de publicar (solo conteos): 0 campos reales cambian.
+- **`escJs()` para todo dato dentro de un `onclick`.** `esc()` es para HTML; dentro de un atributo con código hace falta otra. 76 botones de app-2 a app-7 pasados.
+- **Un dato raro ya no apaga una pantalla.** `renderAll` pinta cada pantalla con su `try` y las tarjetas de `renderClients` también; el error queda en el registro.
+- **Un enlace de otra cuenta no se abre** si ya hay una sesión: `enlaceDeOtraCuenta` lo descarta, lo quita de la dirección y lo avisa.
+- **Servidor.** `daily-notifs` v10: cada persona en su `try` y 8 s de límite por envío (probado con servicios de mentira: la ronda anterior daba 500 con una sola ficha dañada, la nueva termina con los demás). `send-push` v13: el aviso de un asesorado al coach sale con su nombre, recortado, hacia su propio chat y con tope de 40 por hora (`push_tope`). Migración `20261223_avatar_y_tope_de_avisos.sql` aplicada: tabla `push_conteo` sin acceso desde la app y regla completa para la dirección de la foto de Comunidad.
+- QA: 6 candados nuevos en la suite, `RE_ESC` acepta `escJs`, arneses de ventas y de pantallas del coach al día. `_verify-ficha-ajena.mjs` en Chrome real: las sanas y las dañadas se listan y se abren, nada corre, y el CONTROL (con el escape viejo) sí corre. `daily-notifs` en producción con `dry:true`: 200, 20 clasificados, 0 fallos.
+- Lo que me equivoqué y cacé: mi primer control de la ronda diaria daba 200 también con el código viejo (la fecha elegida no lo tumbaba). Con otra fecha sí cae: sin eso el arreglo estaba «probado» por nada.
+
+**«Cerrar sesión» con mala red.** La librería avisa primero al servidor y solo después borra la sesión del teléfono; con la red colgada, o sin red y con la sesión vencida, no la borraba. Ahora se borra al instante y el aviso al servidor va aparte, sin que nadie lo espere (si la sesión estaba vencida, se renueva una vez para poder cerrarla en todos los aparatos). Medido con la librería real en 8 casos: antes fallaban 3 de los 4 de mala red; ahora ninguno. Candado en la suite con su control.
+
 ## 📸 2026-12-21 — v834: las dos fotos del arranque pesan la mitad (WebP)
 - Tercera palanca de «arranca con todo». La foto de la pantalla de carga (`media/loading-bg.jpg`, 120 KB) baja en cada primera apertura, y la del saludo (`media/brand/coach-camilo.jpg`, 140 KB) también, porque `.cwelcome` está en la página desde el inicio (opacidad 0 no evita la descarga del fondo). Eran ~25 % de lo que bajaba la primera apertura.
 - Medí calidades (PSNR contra el original: WebP q80 41,3 dB · q85 41,3-42,4 dB; AVIF no, por iPhone viejos): carga WebP q80 = 53 KB, saludo WebP q85 = 71 KB (260 → 123 KB, −137 KB). Hoja antes/después a tamaño real con el degradado de la app → el PO: «no se nota ningún cambio en las fotos». 

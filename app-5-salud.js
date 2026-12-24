@@ -1410,8 +1410,8 @@ function renderMedidasClient(clientId){
     html+=`<div class="medrow">
       <span style="min-width:0"><b>${esc(fmt(e.date))}</b> <span style="color:var(--t3)">· ${n} medida${n!==1?'s':''}</span></span>
       <span class="medacts">${pidiendo
-        ? `<button onclick="delMedida('${esc(e.id)}')" style="border-color:var(--rd);color:var(--rd)">Sí, eliminar</button><button onclick="cancelDelMedida()">Cancelar</button>`
-        : `<button onclick="openMedModal('${esc(e.id)}')">Corregir</button><button onclick="askDelMedida('${esc(e.id)}')">Eliminar</button>`}</span>
+        ? `<button onclick="delMedida('${escJs(e.id)}')" style="border-color:var(--rd);color:var(--rd)">Sí, eliminar</button><button onclick="cancelDelMedida()">Cancelar</button>`
+        : `<button onclick="openMedModal('${escJs(e.id)}')">Corregir</button><button onclick="askDelMedida('${escJs(e.id)}')">Eliminar</button>`}</span>
     </div>`;
   });
   html+=`</div>`;
@@ -1493,7 +1493,7 @@ function renderMedidasCoach(clientId){
     const dc='var(--t2)';   // v668 · sin color por dirección, igual que lo que ve la persona
     html+=`<div style="background:var(--w);border:1px solid var(--br);border-radius:var(--rsm);padding:10px;text-align:center;box-shadow:var(--sh)">
       <div style="font-size:10px;color:var(--t2);margin-bottom:3px">${f.label}</div>
-      <div style="font-size:18px;font-weight:800">${cur}cm</div>
+      <div style="font-size:18px;font-weight:800">${esc(cur)}cm</div>
       ${delta!==null?`<div style="font-size:11px;font-weight:700;color:${dc}">${parseFloat(delta)>0?'+':''}${delta}cm</div>`:''}
     </div>`;
   });
@@ -1528,7 +1528,7 @@ function renderPhotosCoach(clientId){
   const dias=t=>Math.round((Date.now()-new Date(t).getTime())/86400000);
   con.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
     ${photos.map(p=>`
-      <div style="position:relative;border-radius:var(--rsm);overflow:hidden;cursor:pointer" onclick="viewPhoto('${esc(p.id)}','${esc(clientId)}',true)">
+      <div style="position:relative;border-radius:var(--rsm);overflow:hidden;cursor:pointer" onclick="viewPhoto('${escJs(p.id)}','${escJs(clientId)}',true)">
         ${_photoImgHtml(p,clientId,'width:100%;aspect-ratio:3/4;object-fit:cover;display:block')}
         <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.65));padding:6px;font-size:10px;color:white;font-weight:600">${esc(p.label)}</div>
       </div>`).join('')}
@@ -1677,7 +1677,7 @@ function _photoImgHtml(p,cid,style,alt){
   if(p&&p.path&&typeof progressPhotoPathOk==='function'&&progressPhotoPathOk(p.path,cid))
     return `<img data-ppath="${esc(p.path)}" alt="${a}" style="${style};background:var(--br)" loading="lazy">`;
   const src=p&&/^(data:image\/|https:\/\/)/.test(p.src||'')?p.src:'';
-  return `<img src="${src}" alt="${a}" style="${style}" loading="lazy">`;
+  return `<img src="${esc(src)}" alt="${a}" style="${style}" loading="lazy">`;
 }
 function hydratePrivatePhotos(root){
   if(!root||typeof _chatMediaUrl!=='function')return;
@@ -1806,7 +1806,7 @@ function renderPhotosClient(clientId){
   }
   con.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
     ${photos.map(p=>`
-      <div style="position:relative;border-radius:var(--rsm);overflow:hidden;cursor:pointer" onclick="viewPhoto('${esc(p.id)}','${esc(clientId)}')">
+      <div style="position:relative;border-radius:var(--rsm);overflow:hidden;cursor:pointer" onclick="viewPhoto('${escJs(p.id)}','${escJs(clientId)}')">
         ${_photoImgHtml(p,clientId,'width:100%;aspect-ratio:3/4;object-fit:cover;display:block')}
         <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.65));padding:6px;font-size:10px;color:white;font-weight:600">${esc(p.label)}</div>
       </div>`).join('')}
@@ -1830,7 +1830,7 @@ function viewPhoto(photoId,clientId,soloLectura){
     <div style="color:rgba(255,255,255,.55);font-size:12px;margin-top:4px">${new Date(photo.date).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</div>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button onclick="_phVisorCerrar()" style="padding:10px 24px;border-radius:20px;border:2px solid rgba(255,255,255,.4);background:transparent;color:white;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Cerrar</button>
-      ${soloLectura?'':`<button id="ph-del-btn" onclick="_photoAskDelete(this,'${esc(photoId)}','${esc(cid)}')" style="padding:10px 24px;border-radius:20px;border:none;background:var(--rd);color:white;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Eliminar</button>`}
+      ${soloLectura?'':`<button id="ph-del-btn" onclick="_photoAskDelete(this,'${escJs(photoId)}','${escJs(cid)}')" style="padding:10px 24px;border-radius:20px;border:none;background:var(--rd);color:white;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Eliminar</button>`}
     </div>`;
   overlay.onclick=e=>{if(e.target===overlay)_phVisorCerrar();};
   document.body.appendChild(overlay);
@@ -2022,7 +2022,7 @@ function renderScheduledNotifs(){
       const repeatLabel={once:'Una vez',daily:'Cada día',weekdays:'Lun–Vie'}[n.repeat]||n.repeat;
       return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--s);border-radius:var(--rsm);margin-bottom:6px;font-size:12px">
         <div style="flex:1"><div style="font-weight:600;color:var(--t1)">🕐 ${esc(n.time)} · ${esc(targetName)} · ${esc(repeatLabel)}</div><div style="color:var(--t2);margin-top:2px">${esc(n.msg.substring(0,60))}${n.msg.length>60?'…':''}</div></div>
-        <button class="btn bd" style="padding:3px 8px;font-size:11px" onclick="cancelNotification('${esc(n.id)}')">✕</button>
+        <button class="btn bd" style="padding:3px 8px;font-size:11px" onclick="cancelNotification('${escJs(n.id)}')">✕</button>
       </div>`;
     }).join('');
 }
@@ -2506,7 +2506,7 @@ function _flDiaHtml(c){
             <div style="font-size:13px;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.name||'Alimento')}</div>
             <div style="font-size:11px;color:var(--t2)">${e.g} g · ${e.kcal==null?'sin datos':e.kcal+' kcal'}${(typeof foodLogIsPlanEntry==='function'&&foodLogIsPlanEntry(e))?' · <span style="color:var(--gt)">de tu plan</span>':''}</div>
           </div>
-          <button class="btn bg bsm" style="min-height:34px;min-width:38px;padding:0 10px" aria-label="Quitar ${esc(e.name||'alimento')}" onclick="flQuitar('${esc(e.id)}')">✕</button>
+          <button class="btn bg bsm" style="min-height:34px;min-width:38px;padding:0 10px" aria-label="Quitar ${esc(e.name||'alimento')}" onclick="flQuitar('${escJs(e.id)}')">✕</button>
         </div>`;
       });
     }
@@ -2546,7 +2546,7 @@ function _flBuscarHtml(c){
     </div>`;
   html+=`<div style="font-size:11px;color:var(--t3);margin-bottom:8px">${r.total} resultado${r.total!==1?'s':''}${r.hayMas?' · mostrando los primeros '+r.items.length:''}</div>`;
   r.items.forEach(f=>{
-    html+=`<button type="button" style="display:block;width:100%;text-align:left;padding:10px 12px;background:var(--w);border:1px solid var(--br);border-radius:var(--rsm);margin-bottom:6px;cursor:pointer" onclick="flElegir('${esc(f.id)}')">
+    html+=`<button type="button" style="display:block;width:100%;text-align:left;padding:10px 12px;background:var(--w);border:1px solid var(--br);border-radius:var(--rsm);margin-bottom:6px;cursor:pointer" onclick="flElegir('${escJs(f.id)}')">
       <div style="font-size:13px;color:var(--t1);font-weight:600">${esc(f.name)}${_flSinVerificarHtml(f)}</div>
       <div style="font-size:11px;color:var(--t2)">${f.kcal==null?'sin datos':f.kcal+' kcal por 100 g'}${f.un?` · ${esc(f.un.label)} ${f.un.g} g`:''}</div>
     </button>`;
@@ -2560,12 +2560,12 @@ function _flCantidadHtml(f){
     <div style="font-size:11.5px;color:var(--t2);margin-bottom:12px">${f.kcal==null?'sin datos':f.kcal+' kcal por 100 g'}</div>
     ${f.src==='bc'&&!f.verified?`<div style="font-size:11.5px;line-height:1.5;color:var(--t2);background:var(--surface,var(--bg));border-radius:var(--rsm);padding:8px 10px;margin-bottom:12px">Estos datos los copió del empaque otra persona y tu coach todavía no los ha revisado.</div>`:''}
     ${un?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
-      ${[0.5,1,2].map(n=>`<button class="btn bg bsm" onclick="flGuardar('${esc(f.id)}',${Math.round(un.g*n)})">${n===0.5?'½':n} ${esc(un.label)} · ${Math.round(un.g*n)} g</button>`).join('')}
+      ${[0.5,1,2].map(n=>`<button class="btn bg bsm" onclick="flGuardar('${escJs(f.id)}',${Math.round(un.g*n)})">${n===0.5?'½':n} ${esc(un.label)} · ${Math.round(un.g*n)} g</button>`).join('')}
     </div>`:''}
     <label class="ilbl">O escribe los gramos</label>
     <div style="display:flex;gap:8px;align-items:center">
       <input class="inp" id="fl-g" type="number" inputmode="numeric" min="1" max="${FOODLOG_MAX_G}" placeholder="Ej: 150" style="flex:1">
-      <button class="btn bp" onclick="flGuardarInput('${esc(f.id)}')">Agregar</button>
+      <button class="btn bp" onclick="flGuardarInput('${escJs(f.id)}')">Agregar</button>
     </div>
     <button class="btn bg bsm" style="width:100%;margin-top:10px" onclick="flCancelarSel()">Elegir otro alimento</button>
   </div>`;

@@ -82,6 +82,9 @@ const {
   cmtyShouldRefresh,
   cmtyFreshness,
   cmtyAvatarOk,
+  limpiarFila,
+  limpiarFilas,
+  enlaceDeOtraCuenta,
   cmtyInitials,
   cmtyLocalKey,
   communityPostPayload,
@@ -9687,14 +9690,14 @@ test('🔒 CABLEADO v586: el coach VE las fotos, y en solo lectura', () => {
   assert.strictEqual(llamadas, 2, 'se llama en la pasada de memoria Y en la de datos pesados, no solo en una');
   // 3. El coach abre el visor en SOLO LECTURA. Se afirma la llamada completa, no que el nombre
   //    aparezca: un `viewPhoto(a,b)` sin el tercer argumento le devolvería el botón de borrar.
-  assert.ok(/onclick="viewPhoto\('\$\{esc\(p\.id\)\}','\$\{esc\(clientId\)\}',true\)"/.test(salud),
+  assert.ok(/onclick="viewPhoto\('\$\{escJs\(p\.id\)\}','\$\{escJs\(clientId\)\}',true\)"/.test(salud),
     'el grid del coach abre el visor con soloLectura=true');
   // 4. Y el visor de verdad esconde el botón cuando se lo piden.
   assert.ok(/\$\{soloLectura\?''/.test(salud), 'el visor respeta el modo solo lectura');
   // 5. CONTROL: el asesorado NO pierde su botón de eliminar — «arreglarlo» quitándolo a todos
   //    sería borrar la feature, no protegerla.
   assert.ok(/_photoAskDelete\(this,/.test(salud), 'el asesorado sigue pudiendo borrar las suyas');
-  assert.ok(/onclick="viewPhoto\('\$\{esc\(p\.id\)\}','\$\{esc\(clientId\)\}'\)"/.test(salud),
+  assert.ok(/onclick="viewPhoto\('\$\{escJs\(p\.id\)\}','\$\{escJs\(clientId\)\}'\)"/.test(salud),
     'y su propio grid sigue abriendo el visor completo');
   // 6. Se le DICE que su coach las ve, y solo a quien tiene coach.
   assert.ok(/clientHasCoach\(_c\)/.test(salud), 'el aviso se decide con clientHasCoach');
@@ -14987,7 +14990,7 @@ test('🔴 v551 · la ronda diaria lee el plan VIVO y poda las suscripciones mue
     'el turno volvió a salir de la copia del aparato');
   // 3) La derivación de la edge es ESPEJO de la del motor: si una colapsa los días repetidos y la
   //    otra no, la persona con dos rutinas el lunes vuelve a recibir dos avisos distintos.
-  assert.ok(/if \(!d \|\| d === "Libre"\) continue;/.test(edge), 'el espejo dejó de excluir «Libre»');
+  assert.ok(/if \(typeof d !== "string" \|\| !d \|\| d === "Libre"\) continue;/.test(edge), 'el espejo dejó de excluir «Libre»');
   assert.ok(/if \(days\.indexOf\(d\) < 0\) days\.push\(d\);/.test(edge), 'el espejo dejó de colapsar días repetidos');
   // 4) Poda de muertas — la hermana `send-push` la tiene desde julio y a esta le faltaba.
   assert.ok(/code === 410 \|\| code === 404/.test(edge), 'la ronda diaria no poda los endpoints muertos');
@@ -15647,7 +15650,7 @@ const _ESC_OK = [
 test('🔒 esc() en CADA campo que una persona teclea (no «hay un esc», sino todos)', () => {
   const fs = require('fs'), path = require('path');
   const RE_CAMPO = new RegExp(_ESC_BS + 'b(' + _ESC_CAMPOS.join('|') + ')' + _ESC_BS + 'b', 'i');
-  const RE_ESC = new RegExp(_ESC_BS + 'besc' + _ESC_BS + 's*' + _ESC_BS + '(|' +
+  const RE_ESC = new RegExp(_ESC_BS + 'besc(?:Js)?' + _ESC_BS + 's*' + _ESC_BS + '(|' +
     _ESC_BS + 'bescAttr' + _ESC_BS + 's*' + _ESC_BS + '(');
   const RE_MARCADO = new RegExp('<[a-zA-Z]+[' + _ESC_BS + 's>/]');
   const plantillas = (src) => {
@@ -19477,7 +19480,7 @@ test('v613 · CABLEADO: el id VIAJA y el banner de cuidado ofrece la puerta', ()
   assert.ok(ban.length > 200, 'no se recortó gmPainBannerHTML');
   assert.match(ban, /painLastCorrectable\(c\.painCare\)/,
     '🔴 el banner dejó de preguntar si queda corrección');
-  assert.match(ban, /painFixAnswers\('\$\{esc\(_fixId\)\}'\)/,
+  assert.match(ban, /painFixAnswers\('\$\{escJs\(_fixId\)\}'\)/,
     '🔴 el banner no pasa el id: la puerta vuelve a depender de la pantalla de resultado');
   // Y NO se pinta cuando no hay nada que corregir: un botón muerto es peor que ninguno.
   assert.match(ban, /_fixId\?/, '🔴 el botón se pinta siempre, tenga puerta o no');
@@ -19602,7 +19605,7 @@ test('v614 · CABLEADO: la fila fusiona el peso con lapidas, y los dos formulari
 
   // El botón manda la IDENTIDAD que entiende la capa, no la fecha cruda.
   const ren = a4.slice(a4.indexOf('function renderBodyWeightSection('), a4.indexOf('function deleteBodyWeight('));
-  assert.ok(/deleteBodyWeight\('\$\{esc\(bwEntryId\(e\)\)\}'\)/.test(ren),
+  assert.ok(/deleteBodyWeight\('\$\{escJs\(bwEntryId\(e\)\)\}'\)/.test(ren),
     '🔴 la lista llama al borrado con algo que no es el id de la capa');
   assert.ok(/bwLive\(/.test(ren), '🔴 la lista volvio a pintar la coleccion cruda (lapidas incluidas)');
 
@@ -26809,7 +26812,7 @@ test('🔒 v735 · la tarjeta sale en «Hoy» (también el día 1), primera en e
   const ab = cuerpo(e3, 'function openCoachNote(');
   assert.ok(/clientHasCoach\(c\)\)\{ openCoachChat\(c\.id\); return; \}/.test(ab), 'a quien tiene coach se le escribe por el chat');
   const res = cuerpo(e3, 'function renderDetailSummary(');
-  assert.ok(/!clientHasCoach\(c\)/.test(res) && /openCoachNote\('\$\{esc\(c\.id\)\}'\)/.test(res), 'la ficha ofrece escribirle en su app solo a quien no tiene chat');
+  assert.ok(/!clientHasCoach\(c\)/.test(res) && /openCoachNote\('\$\{escJs\(c\.id\)\}'\)/.test(res), 'la ficha ofrece escribirle en su app solo a quien no tiene chat');
 });
 
 // ══════ DENTRO DE THREADS/INSTAGRAM/FACEBOOK LA APP NO SE INSTALA (v738) ═══════════════════
@@ -29763,7 +29766,7 @@ test('🔴 v770 · Pendientes: la fila del fin del mes va después de los cobros
   assert.ok(plan.visibles.indexOf(p) >= 0 && plan.visibles.indexOf(p) < plan.visibles.findIndex(x => x.cat === 'nuevas'), 'va antes que las cuentas nuevas');
   const fs = require('fs'), path = require('path');
   const a2 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
-  assert.ok(a2.includes(`onclick="whatsappTrialEnd('\${esc(it.waPrueba)}')">WhatsApp</button>`), '🔴 la fila no pinta su botón de WhatsApp');
+  assert.ok(a2.includes(`onclick="whatsappTrialEnd('\${escJs(it.waPrueba)}')">WhatsApp</button>`), '🔴 la fila no pinta su botón de WhatsApp');
   assert.ok(a2.includes(`else if(a.t==='prueba'&&typeof trialEndOpen==='function')trialEndOpen(a.id);`), '🔴 tocar la fila no hace nada');
   assert.ok(a2.includes('proTrialCoachList(DB.clients,DB.history,_trialSeen(),now)'), '🔴 los Pendientes no piden la lista');
   const a3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
@@ -30943,7 +30946,7 @@ test('🔴 v784 · las pantallas dicen cómo se cuenta (guiado, rutina, ficha, c
   // El constructor del coach: el rótulo y los segundos
   const fila = coach.slice(coach.indexOf('function rfExRow'), coach.indexOf('function renderRfExList'));
   assert.match(fila, /repsRotulo\(e\)/);
-  assert.match(fila, /value="\$\{typeof holdSecsOf==='function'\?holdSecsOf\(e\):e\.reps\}"[^`]*onchange="rfSetSecs\(\$\{i\},this\)"/,
+  assert.match(fila, /value="\$\{esc\(typeof holdSecsOf==='function'\?holdSecsOf\(e\):e\.reps\)\}"[^`]*onchange="rfSetSecs\(\$\{i\},this\)"/,
     '🔴 el coach ve los «20» de escaladores como segundos, o su cambio no llega a donde se lee');
   // rfSetSecs, ejecutada: escribe donde lee holdSecsOf
   const m = /function rfSetSecs\(i,inp\)\{[\s\S]*?\n\}/.exec(coach);
@@ -33424,6 +33427,103 @@ test('🔒 v834: las dos fotos del arranque van en WebP, la mitad de peso y la m
     assert.ok(b.length < tope * 1024, '🔴 ' + f + ' pesa ' + Math.round(b.length / 1024) + ' KB (tope ' + tope + ')');
   }
   ['media/loading-bg.jpg', 'media/brand/coach-camilo.jpg'].forEach(f => assert.ok(!fs.existsSync(path.join(__dirname, f)), '🔴 quedó el JPG viejo ' + f + ' (se publicaría sin uso)'));
+});
+
+// ═════════════════════════════════════════════════════════════════════
+// v835 · LO QUE ESCRIBIÓ OTRA PERSONA NO MANDA EN ESTA PANTALLA
+// Cada prueba trae su CONTROL: sin él, «no pasó nada» también lo diría una prueba rota.
+// ═════════════════════════════════════════════════════════════════════
+const _v835 = (() => {
+  const fs = require('fs'), path = require('path');
+  const lee = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  const a2 = lee('app-2-login.js');
+  const saca = n => new Function(a2.match(new RegExp('function ' + n + '\\(s\\)\\{[\\s\\S]*?\\r?\\n\\}'))[0] + ';return ' + n)();
+  // Lo que hace el navegador con un onclick: primero deshace las entidades, después corre el código.
+  const toca = attr => { let n = 0; const dec = attr.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); let dio; try { new Function('f', 'marca', dec)(x => { dio = x; }, () => { n++; }); } catch (e) { return { n, dio, error: true }; } return { n, dio }; };
+  return { lee, esc: saca('esc'), escJs: saca('escJs'), toca, apps: fs.readdirSync(__dirname).filter(f => /^app-\d-.*\.js$/.test(f)) };
+})();
+test('🔒 v835 · un dato dentro de un botón no se sale del texto, y llega idéntico a la función', () => {
+  const { esc, escJs, toca } = _v835;
+  const malos = ["x');marca();//", 'x\\', "a'b\"c<d>&e", 'dos\nrenglones', '</script>', 'x&#x27;);marca();//', '\u2028'];
+  assert.strictEqual(toca("f('" + esc(malos[0]) + "')").n, 1, 'CONTROL: la prueba no ve el problema que busca');
+  malos.forEach(m => { const r = toca("f('" + escJs(m) + "')"); assert.strictEqual(r.n, 0, '🔴 se salió: ' + JSON.stringify(m)); assert.strictEqual(r.dio, m, '🔴 no llegó igual: ' + JSON.stringify(m)); });
+  ['r1700000000000', 'e35', '0a6484ed-42af-449d-9903-e440ac683ecf', '2026-12-23T22:00:00.000Z', 'lunes · mañana', '👋 ñandú'].forEach(b => assert.strictEqual(escJs(b), b, 'un dato normal cambió: ' + b));
+  assert.strictEqual(escJs(null), '');
+});
+test('🔒 v835 · ningún botón de la app vuelve a usar esc() dentro de su texto', () => {
+  const RE = /\bon(?:click|change|input|error|load|submit|keydown|keyup|blur|focus|pointerdown|touchstart)=\\?"/g;
+  const barre = t => { const mal = []; let a; RE.lastIndex = 0; while ((a = RE.exec(t))) { const ini = a.index + a[0].length; let j = ini, d = 0; for (; j < t.length && j - ini < 1500; j++) { if (t[j] === '$' && t[j + 1] === '{') { d++; j++; continue; } if (d && t[j] === '{') { d++; continue; } if (d && t[j] === '}') { d--; continue; } if (!d && (t[j] === '"' || t[j] === '\n')) break; } if (/'\$\{esc\(|\\'\s*'?\s*\+\s*esc\(/.test(t.slice(ini, j))) mal.push(t.slice(0, ini).split('\n').length); RE.lastIndex = j; } return mal; };
+  assert.strictEqual(barre('<b onclick="f(\'${esc(x)}\')">').length, 1, 'CONTROL: no ve la plantilla');
+  assert.strictEqual(barre('\'<b onclick="f(\\\'\'+esc(x)+\'\\\')">\'').length, 1, 'CONTROL: no ve la suma de textos');
+  assert.strictEqual(barre('<b onclick="f(\'${escJs(x)}\')" title="${esc(x)}">').length, 0, 'CONTROL: acusa lo que está bien');
+  let vistos = 0; _v835.apps.forEach(f => { const t = _v835.lee(f); vistos += (t.match(/escJs\(/g) || []).length; assert.deepStrictEqual(barre(t), [], '🔴 esc() dentro de un botón en ' + f); });
+  assert.ok(vistos > 70, 'solo se vieron ' + vistos + ' escJs: el barrido dejó de mirar');
+  assert.ok(/const k=escJs\(it\.key\);/.test(_v835.lee('app-2-login.js')), '🔴 «Responder entrenos» arma sus botones con la clave sin proteger');
+});
+test('🔒 v835 · la ficha se limpia al entrar: lo raro se va, lo bueno queda letra por letra', () => {
+  const malo = '<img src=x onerror=marca()>';
+  const sucia = { user_id: 'u', profile: { name: 7, level: malo, goal: { a: 1 }, painCare: [null, { level: malo }], ['x"y']: 1 }, routines: [null, { id: "r');marca();//", name: "D'Artagnan", restSec: malo, exercises: [3, { id: 'e1', desc: 'usa "agarre" <ancho>' }] }], history: 'no soy lista', msgs: [{ from: 'client', text: "¿va? <3 it's ok", date: 1 }, { text: 'sin dueño' }], photos: [{ src: 'data:image/jpeg;base64,AAA+/=" onerror="marca()' }] };
+  const l = limpiarFila(JSON.parse(JSON.stringify(sucia)), { forma: true });
+  assert.strictEqual(l.profile.name, '7'); assert.ok(!/[<>"'\x60\\]/.test(l.profile.level + l.routines[0].id + l.routines[0].restSec + l.profile.painCare[0].level + l.photos[0].src + Object.keys(l.profile).join('')), '🔴 quedó un signo que no debía');
+  assert.ok(!('goal' in l.profile), 'un objeto donde va texto se quita');
+  assert.deepStrictEqual(l.history, []); assert.strictEqual(l.routines.length, 1); assert.strictEqual(l.routines[0].exercises.length, 1); assert.strictEqual(l.msgs.length, 1);
+  assert.strictEqual(l.routines[0].name, "D'Artagnan", 'el texto libre no se toca'); assert.strictEqual(l.routines[0].exercises[0].desc, 'usa "agarre" <ancho>'); assert.strictEqual(l.msgs[0].text, "¿va? <3 it's ok");
+  const sana = { user_id: 'u', coach_id: 'c', role: 'client', profile: { name: 'Beto Ñu', level: 'Principiante', goal: 'Ganar músculo', habits: { water: { '2026-12-23': 4 } }, cta: null }, routines: [{ id: 'r1', name: 'A', day: 'Lunes', restSec: 90, exercises: [{ id: 'e1', reps: '8-12', sets: 4, desc: 'x "y"' }] }], history: [{ id: 'h1', date: '2026-12-01T10:00:00.000Z', exercises: [{ id: 'e1', sets: [{ kg: 20, r: 8 }] }] }], msgs: [{ from: 'coach', text: 'hola', date: '2026-12-01T10:00:00.000Z' }], prs: { e1: { val: 80, unit: 'kg' } }, medidas: [{ date: '2026-12-01', cintura: 80 }], photos: [], nutrition: { plan: "come 'bien'" }, bodyweight: [{ kg: 70, date: '2026-12-01' }] };
+  [{}, { forma: true }].forEach(o => assert.deepStrictEqual(limpiarFila(JSON.parse(JSON.stringify(sana)), o), sana, '🔴 la limpieza cambió una ficha normal'));
+  assert.strictEqual(limpiarFila(null), null);
+  let hondo = {}; const cima = hondo; for (let i = 0; i < 5000; i++) { hondo.a = {}; hondo = hondo.a; }
+  assert.doesNotThrow(() => limpiarFila({ profile: cima }, { forma: true }));
+  assert.strictEqual(limpiarFilas([{ profile: null }, { profile: [] }, { profile: { name: '  ' } }], { forma: true }).map(r => rowToClient(r).name).join(), 'Sin nombre,Sin nombre,Sin nombre');
+  const a1 = _v835.lee('app-1-infra.js');
+  assert.ok(/limpiarFilas\(data\|\|\[\],\{forma:true\}\)/.test(a1) && /return limpiarFila\(data,\{forma:true\}\);/.test(a1) && /limpiarFila\(data\):data;/.test(a1) && /row:limpiarFila\(data\)\}/.test(a1), '🔴 una puerta de entrada de fichas no limpia');
+});
+test('🔒 v835 · la foto de Comunidad: la dirección ENTERA cumple la regla, y la base exige lo mismo', () => {
+  const P = CMTY_AVATAR_PREFIX;
+  [P + 'u-1/avatar.jpg', P + 'u-1/avatar.jpg?t=1766500000000'].forEach(u => assert.strictEqual(cmtyAvatarOk(u), true, u));
+  ["x');marca();//", 'a b.jpg', 'a".jpg', 'a.jpg?t=1#x', 'a.jpg?t=\'', '', 'a\n.jpg', 'a.jpg\n'].forEach(x => assert.strictEqual(cmtyAvatarOk(P + x), false, '🔴 pasó: ' + JSON.stringify(x)));
+  assert.ok(/avatars\/\[A-Za-z0-9\/_\.-\]\+/.test(_v835.lee('supabase/migrations/20261223_avatar_y_tope_de_avisos.sql')), '🔴 la base sigue mirando solo el comienzo');
+});
+test('🔒 v835 · un enlace con la sesión de otra cuenta no reemplaza la que está abierta', () => {
+  const tk = sub => 'x.' + Buffer.from(JSON.stringify({ sub, n: 'ñ??>>' })).toString('base64url') + '.y';
+  assert.strictEqual(enlaceDeOtraCuenta('#access_token=' + tk('otra') + '&type=recovery', '', 'yo'), true);
+  assert.strictEqual(enlaceDeOtraCuenta('', '?access_token=' + tk('otra'), 'yo'), true, '🔴 también entra por «?»');
+  assert.strictEqual(enlaceDeOtraCuenta('#access_token=basura', '', 'yo'), true, 'ilegible: se queda la que ya está');
+  assert.strictEqual(enlaceDeOtraCuenta('#access_token=' + tk('yo'), '', 'yo'), false, 'CONTROL: su propio enlace de clave nueva sirve');
+  assert.strictEqual(enlaceDeOtraCuenta('#access_token=' + tk('otra'), '', null), false, 'CONTROL: sin sesión abierta, el correo de confirmar cuenta sirve');
+  assert.strictEqual(enlaceDeOtraCuenta('#rutina', '?v=1', 'yo'), false);
+  const a1 = _v835.lee('app-1-infra.js');
+  assert.ok(a1.indexOf('window._aviEnlaceAjeno=(') > 0 && a1.indexOf('window._aviEnlaceAjeno=(') < a1.indexOf('window._aviRecovery=(') && a1.indexOf('window._aviEnlaceAjeno=(') < a1.indexOf('const _OAUTH_RET='), '🔴 se mira el enlace DESPUÉS de usarlo');
+});
+test('🔒 v835 · «cerrar sesión» borra la sesión del teléfono al instante, haya red o no', () => {
+  const a1 = _v835.lee('app-1-infra.js').replace(/\r\n/g, '\n');
+  const pieza = a1.slice(a1.indexOf('function _olvidarSesion(){'), a1.indexOf('const AUTH={'));
+  const metodo = (a1.match(/  async signOut\(\)\{window\._aviSaliendo=true;[\s\S]*?\},\n/) || [''])[0];
+  assert.ok(pieza.length > 200 && metodo.length > 60, 'no encontré el cierre de sesión en app-1');
+  const corre = (codigo, vence) => {
+    const S = { avi_auth: JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: vence }), otra: 'x' }, ped = [];
+    const w = {}, ls = { getItem: k => (k in S ? S[k] : null), removeItem: k => { delete S[k]; } };
+    // Red colgada: nadie contesta nunca (ni la librería ni el servidor).
+    const cli = { auth: { signOut: () => new Promise(() => {}) } };
+    const A = new Function('window', 'localStorage', 'fetch', 'warn', 'sbAuthClient', 'SB_URL', 'SB_KEY', 'setTimeout', pieza + 'return {' + codigo + '};')(
+      w, ls, (u, o) => { ped.push([String(u), (o.headers || {}).Authorization]); return new Promise(() => {}); }, () => {}, () => cli, 'https://a', 'k', () => 0);
+    A.signOut();
+    return { S, ped, w };
+  };
+  const ya = Date.now() / 1000;
+  assert.ok('avi_auth' in corre('async signOut(){window._aviSaliendo=true;return await sbAuthClient().auth.signOut();}', ya + 3000).S, 'CONTROL: la prueba no ve el defecto que busca');
+  const v = corre(metodo, ya + 3000), x = corre(metodo, ya - 600);
+  [v, x].forEach(r => { assert.deepStrictEqual(Object.keys(r.S), ['otra'], '🔴 la sesión sigue guardada (o se borró algo de más)'); assert.strictEqual(r.w._aviSaliendo, true); });
+  assert.deepStrictEqual(v.ped, [['https://a/auth/v1/logout?scope=global', 'Bearer tok']], '🔴 el servidor ya no se entera del cierre');
+  assert.ok(/grant_type=refresh_token$/.test(x.ped[0][0]), '🔴 con la sesión vencida no se intenta cerrar en el servidor');
+  assert.ok(/Promise\.race\(/.test(metodo), '🔴 quien espera el cierre se queda esperando para siempre');
+});
+test('🔒 v835 · los avisos: una ficha dañada no apaga la ronda, y al coach le llegan firmados', () => {
+  const d = _v835.lee('supabase/functions/daily-notifs/index.ts'), s = _v835.lee('supabase/functions/send-push/index.ts');
+  const ini = d.indexOf('for (const r of (udRows ?? [])) {'), fin = d.indexOf('if (!subs || subs.length === 0)');
+  assert.ok(ini > 0 && /^[\s\S]{0,260}\btry \{/.test(d.slice(ini, fin)) && /\} catch \(e\) \{ console\.error/.test(d.slice(ini, fin)), '🔴 el bucle de fichas volvió a caerse entero');
+  assert.ok(/typeof h\.date === "string"/.test(d) && /typeof p\.dueDate === "string"/.test(d) && /await conLimite\(webpush/.test(d));
+  assert.ok(/conLimite\(webpush/.test(s) && /title: titulo,/.test(s) && /body: corto\(body, 240\)/.test(s) && /if \(chat\) chat = uid;/.test(s) && /van > TOPE_HORA/.test(s), '🔴 el aviso al coach va sin firma, sin recorte o sin tope');
+  assert.ok(!/error: String\(err\)/.test(d + s), 'el error interno no se le cuenta a quien llama');
 });
 
 // ══════════════════════════════════════════════════════

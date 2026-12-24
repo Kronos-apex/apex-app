@@ -93,6 +93,12 @@ function esc(s){
     .replace(/"/g,'&quot;')
     .replace(/'/g,'&#x27;');
 }
+// v835 · Para un texto que va DENTRO de un botón: onclick="f('${escJs(x)}')". Ahí `esc()` no protege: el navegador
+// deshace `&#x27;` antes de leer el código, y una comilla en el dato se sale del texto. Un id normal queda idéntico.
+function escJs(s){
+  if(s==null)return '';
+  return String(s).replace(/[^\w .:,;@#%+*/()\[\]{}|~!?=$\u00a1-\u2027\u202f-\ud7ff\ue000-\uffff\ud800-\udfff-]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+}
 
 // ── Password hashing (SHA-256 via Web Crypto API) ──
 // Format stored: "sha256:<hex>" — distinguishable from legacy base64
@@ -1479,10 +1485,10 @@ function toggleAdjForm(adjId,cid){
     html+=`<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
       <span style="font-size:11px;font-weight:600;color:var(--gt);min-width:80px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(m.rName)}">${esc(m.rName)}</span>
       <span style="font-size:11px;color:var(--t3)">Series</span>
-      <input type="number" inputmode="numeric" id="ads_${adjId}_${mi}" value="${m.eSets}" min="1" max="20"
+      <input type="number" inputmode="numeric" id="ads_${adjId}_${mi}" value="${esc(m.eSets)}" min="1" max="20"
         style="width:46px;padding:5px 3px;border:1.5px solid var(--g);border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;text-align:center;background:white;outline:none;color:var(--gt)">
       <span style="font-size:11px;color:var(--t3)">× Reps</span>
-      <input type="number" inputmode="numeric" id="adr_${adjId}_${mi}" value="${m.eReps}" min="1" max="999"
+      <input type="number" inputmode="numeric" id="adr_${adjId}_${mi}" value="${esc(m.eReps)}" min="1" max="999"
         style="width:46px;padding:5px 3px;border:1.5px solid var(--g);border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;text-align:center;background:white;outline:none;color:var(--gt)">
       <button class="btn bp bsm" style="padding:5px 10px;font-size:11px" onclick="saveAdjLoad('${adjId}','${cid}',${m.ri},${m.ei},${mi})">Guardar</button>
     </div>`;
@@ -1641,6 +1647,8 @@ syncFromCloud().then(_aviModulesReady).then(async ()=>{
   // ── Auto-login legacy: restaurar sesión guardada (solo si no entró por auth) ──
   if(!authEntered&&!_verPagina) tryAutoLogin();
   if(!authEntered&&!_verPagina&&_cerradaPorServidor&&!window._aviRecovery) _avisoSesionCerrada();
+  // v835 · El enlace traía la sesión de otra cuenta y no se usó (app-1): se dice, para que quien sí quería cambiar sepa cómo.
+  if(window._aviEnlaceAjeno){ window._aviEnlaceAjeno=false; if(typeof toast==='function')toast('Ese enlace es de otra cuenta y no se abrió. Si es tuya, primero cierra sesión aquí.',8000); }
   // La banda de «estás mirando tu página» va SOLO si de verdad se saltó una sesión: a un visitante
   // de verdad —que llega sin cuenta— un botón «Volver a mi panel» no le dice nada.
   if(_verPagina&&_teniaSesion&&typeof renderPreviewBar==='function')renderPreviewBar();
@@ -1728,7 +1736,11 @@ function initCoach(){migrateExercises();dedupeExercises();
   // early-return con 0 asesorados y se saltaría el fix crítico; aviso Lucas v318).
   if(typeof ensureCoachPush==='function')ensureCoachPush();
 }
-function renderAll(){renderHome();renderClients();renderExercises();renderMsgs();renderTemplates();document.getElementById('bdg').textContent=DB.clients.length}
+// v835 · Cada pantalla del panel por su lado: antes, si una fallaba, las siguientes no se pintaban.
+function renderAll(){
+  [renderHome,renderClients,renderExercises,renderMsgs,renderTemplates].forEach(f=>{ try{ f(); }catch(e){ warn('AVI: una pantalla del panel no se pudo pintar:',e&&e.message); if(typeof _logAppError==='function')_logAppError('error',(e&&e.message)||'pantalla del panel',f.name); } });
+  document.getElementById('bdg').textContent=DB.clients.length;
+}
 
 // ── NAVIGATION ──
 // Manejador del botón ATRÁS. Orden: 1) overlay/habitación de arriba → cerrar; 2) un paso del
@@ -1976,7 +1988,7 @@ function renderPaymentCard(client){
     <div style="font-size:12px;color:var(--t2);margin-bottom:6px">Paga por <strong>Nequi</strong> al número de tu coach:</div>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
       <div style="font-size:20px;font-weight:800;letter-spacing:1px;color:var(--t1);font-family:'JetBrains Mono',monospace">${esc(nequi)}</div>
-      <button onclick="copyNequi('${esc(nequi)}')" style="font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--br2);background:var(--bg);color:var(--t2);cursor:pointer;font-family:inherit;font-weight:600">Copiar</button>
+      <button onclick="copyNequi('${escJs(nequi)}')" style="font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--br2);background:var(--bg);color:var(--t2);cursor:pointer;font-family:inherit;font-weight:600">Copiar</button>
     </div>
     <button onclick="notifyPaid()" style="width:100%;padding:11px;background:var(--g);color:white;border:none;border-radius:var(--rsm);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">✅ Ya pagué — Notificar al coach</button>
   </div>`;
@@ -2196,7 +2208,7 @@ function renderPendientes(){
   const orden=plan.visibles.concat(plan.ocultos);
   _pendItems=orden;
   const ver=_pendAbierto?orden:plan.visibles;
-  const fila=it=>`<div class="pend-row"><button type="button" class="pend-main" onclick="pendIr('${esc(it.id)}')"><span class="pend-dot ${it.nivel}" aria-hidden="true"></span><span class="pend-tx">${esc(it.texto)}</span><span class="pend-go" aria-hidden="true">›</span></button>${it.wa?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappReminder('${esc(it.wa)}')">WhatsApp</button>`:''}${it.waPrueba?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappTrialEnd('${esc(it.waPrueba)}')">WhatsApp</button>`:''}${it.descartable?`<button type="button" class="btn bg bsm pend-act" aria-label="Descartar aviso" onclick="pendDescartar('${esc(it.id)}')">✕</button>`:''}</div>`;
+  const fila=it=>`<div class="pend-row"><button type="button" class="pend-main" onclick="pendIr('${escJs(it.id)}')"><span class="pend-dot ${it.nivel}" aria-hidden="true"></span><span class="pend-tx">${esc(it.texto)}</span><span class="pend-go" aria-hidden="true">›</span></button>${it.wa?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappReminder('${escJs(it.wa)}')">WhatsApp</button>`:''}${it.waPrueba?`<button type="button" class="btn bo bsm pend-act" onclick="whatsappTrialEnd('${escJs(it.waPrueba)}')">WhatsApp</button>`:''}${it.descartable?`<button type="button" class="btn bg bsm pend-act" aria-label="Descartar aviso" onclick="pendDescartar('${escJs(it.id)}')">✕</button>`:''}</div>`;
   const hayNuevas=items.some(x=>x.cat==='nuevas');
   el.style.display='block';
   el.innerHTML=`<div class="card"><div class="ch"><div class="ctitle">Pendientes</div></div><div class="cb" style="padding:2px 14px 8px">${ver.map(fila).join('')}${plan.ocultos.length?`<button type="button" class="pend-more" onclick="pendMasToggle()" aria-expanded="${_pendAbierto?'true':'false'}">${_pendAbierto?'Ver menos':'Ver '+plan.ocultos.length+' más'} ›</button>`:''}${hayNuevas?`<button type="button" class="pend-more" onclick="openCoachNote(null,'nuevos')">Escribirles a las cuentas nuevas en su app ›</button>`:''}</div></div>`;
@@ -2293,7 +2305,7 @@ function _renderPagePendientes(filas){
       ${typeof aviIcon==='function'?aviIcon('alert',13):'⚠️'} Revisa ${pend.length===1?'esta tarjeta':`estas ${pend.length} tarjetas`} de tu página</div>
     ${pend.map(p=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--t2);line-height:1.5;padding:5px 0">
       <span style="flex:1;min-width:160px">${motivo(p)}</span>
-      <button class="btn bd bsm" onclick="unpublishProgress('${esc(p.id)}')">Quitar</button></div>`).join('')}
+      <button class="btn bd bsm" onclick="unpublishProgress('${escJs(p.id)}')">Quitar</button></div>`).join('')}
   </div>`;
 }
 // Abre la página REAL en otra pestaña, con la marca que le dice al arranque que no entre a la
@@ -2402,13 +2414,13 @@ function renderResponder(){
   const ver=_respTodos?_respLista:_respLista.slice(0,RESP_VISIBLES);
   const ico=(n,s)=>typeof aviIcon==='function'?aviIcon(n,s):'';
   const fila=(it,i)=>{
-    const k=esc(it.key);
+    const k=escJs(it.key);
     if(it.tipo==='urgente'){
       const tel=String(it.tel||'').replace(/[^\d+]/g,'');
       return `<div class="resp-urg" data-resp="${k}">
         <div class="resp-urg-t">${ico('alert',16)}<b>${esc(it.nombre)} · urgente</b></div>
         <div class="resp-urg-tx">${esc(it.aviso)}</div>
-        <div class="resp-urg-bt"><button type="button" class="btn bp bsm" onclick="respChat('${esc(it.cid)}')">Escribirle</button>${tel?`<a class="btn bg bsm" href="tel:${esc(tel)}">Llamar</a>`:''}</div>
+        <div class="resp-urg-bt"><button type="button" class="btn bp bsm" onclick="respChat('${escJs(it.cid)}')">Escribirle</button>${tel?`<a class="btn bg bsm" href="tel:${esc(tel)}">Llamar</a>`:''}</div>
       </div>`;
     }
     const abierto=i<RESP_ABIERTOS||_respAbiertos.has(it.key)||_respEsc===it.key||it.tipo==='escribe';
@@ -2419,7 +2431,7 @@ function renderResponder(){
     else if(_respEsc===it.key||it.tipo==='escribe'){
       const v=_respBorr[it.key]!=null?_respBorr[it.key]:(it.borrador||'');
       cuerpo=`<textarea class="inp resp-ta" id="resp-ta-${k}" maxlength="600" rows="4" placeholder="Escribe tu respuesta a ${esc(it.nombre)}" oninput="respBorr('${k}',this.value)">${esc(v)}</textarea>
-        <div class="resp-ta-bt"><button type="button" class="btn bp bsm" onclick="respEnviarMia('${k}')">Enviar</button>${it.tipo==='escribe'?`<button type="button" class="btn bg bsm" onclick="respChat('${esc(it.cid)}')">Abrir el chat</button>`:`<button type="button" class="btn bg bsm" onclick="respEscribir(null)">Cancelar</button>`}</div>`;
+        <div class="resp-ta-bt"><button type="button" class="btn bp bsm" onclick="respEnviarMia('${k}')">Enviar</button>${it.tipo==='escribe'?`<button type="button" class="btn bg bsm" onclick="respChat('${escJs(it.cid)}')">Abrir el chat</button>`:`<button type="button" class="btn bg bsm" onclick="respEscribir(null)">Cancelar</button>`}</div>`;
     } else {
       cuerpo=(it.respuestas||[]).map((r,j)=>`<button type="button" class="resp-op" onclick="respEnviar('${k}',${j})">${esc(r)}</button>`).join('')
         +`<button type="button" class="resp-mia" onclick="respEscribir('${k}')">${ico('pencil',16)}Escribir la mía</button>`;
@@ -2498,7 +2510,7 @@ function _crepGoDetail(id){
   else openDetail(id);
 }
 function _crepRow(cid,name,meta,rightHTML){
-  return `<div class="crep-row" onclick="_crepGoDetail('${esc(String(cid))}')">
+  return `<div class="crep-row" onclick="_crepGoDetail('${escJs(String(cid))}')">
     ${_crepAv(name)}
     <div class="crep-mid"><div class="crep-nm">${esc(name)}</div><div class="crep-meta">${meta}</div></div>
     <div class="crep-right">${rightHTML}</div>
@@ -2580,7 +2592,7 @@ function _retencionBarras(now){
       const c=DB.clients.find(x=>x.id===p.id)||{};
       const nombre=(typeof isSelfClient==='function'&&isSelfClient(c))?'Yo (tu entreno)':(c.name||'Sin nombre');
       const rut=p.routines.length?p.routines.join(' · '):'Entrenó';
-      return `<button type="button" class="ret-fila" onclick="_crepGoDetail('${esc(String(p.id))}')" style="display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 4px;border:0;border-top:1px solid var(--br);background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer"><span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:600;color:var(--t1)">${esc(nombre)}</span><span style="display:block;font-size:12px;color:var(--t2)">${esc(rut)}</span></span><span aria-hidden="true" style="color:var(--t3);font-size:18px">›</span></button>`;
+      return `<button type="button" class="ret-fila" onclick="_crepGoDetail('${escJs(String(p.id))}')" style="display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 4px;border:0;border-top:1px solid var(--br);background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer"><span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:600;color:var(--t1)">${esc(nombre)}</span><span style="display:block;font-size:12px;color:var(--t2)">${esc(rut)}</span></span><span aria-hidden="true" style="color:var(--t3);font-size:18px">›</span></button>`;
     }).join('');
     lista=`<div aria-live="polite" style="margin-top:8px"><div style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:2px">${o.count===0?'Nadie entrenó este día':esc(_retEtq(o))+' · '+o.count+(o.count===1?' entrenó':' entrenaron')}</div>${filas}</div>`;
   }
@@ -2722,7 +2734,7 @@ function openCoachStat(kind){
     const _fila=({c,dd},conBoton)=>{
       const estado=!isFinite(dd)?'Sin registro de entrenos':dd===1?'última vez: ayer':`última vez: hace ${dd} días`;
       const col=(!isFinite(dd)||dd>=7)?'var(--rd)':'var(--or)';
-      const btn=conBoton?`<button class="btn bo bsm" style="font-size:11px;padding:3px 8px;flex-shrink:0" onclick="event.stopPropagation();whatsappNudge('${esc(c.id)}')">Empujar 💪</button>`:'';
+      const btn=conBoton?`<button class="btn bo bsm" style="font-size:11px;padding:3px 8px;flex-shrink:0" onclick="event.stopPropagation();whatsappNudge('${escJs(c.id)}')">Empujar 💪</button>`:'';
       const right=`${btn}<span class="crep-amt" style="color:${col}">${isFinite(dd)?dd:'∞'}</span><span style="font-size:10px;color:var(--t3)">días</span>`;
       return _crepRow(c.id,c.name,`${esc(String(c.days||3))}x/sem · ${estado}`,right);
     };

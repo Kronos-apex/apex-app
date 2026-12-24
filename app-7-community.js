@@ -495,18 +495,18 @@ function _cmtyAvatarHtml(prof, size, opts){
   const url = prof && prof.avatar_url;
   const hasPhoto = !opts.noPhoto && typeof cmtyAvatarOk === 'function' && cmtyAvatarOk(url);
   let click = '', cursor = '';
-  if(opts.zoom && hasPhoto){ click = ' onclick="event.stopPropagation();cmtyZoomAvatar(\'' + esc(url) + '\')"'; cursor = 'cursor:zoom-in;'; }
-  else if(opts.open){ click = ' onclick="event.stopPropagation();cmtyOpenProfile(\'' + esc(opts.open) + '\')"'; cursor = 'cursor:pointer;'; }
+  if(opts.zoom && hasPhoto){ click = ' onclick="event.stopPropagation();cmtyZoomAvatar(\'' + escJs(url) + '\')"'; cursor = 'cursor:zoom-in;'; }
+  else if(opts.open){ click = ' onclick="event.stopPropagation();cmtyOpenProfile(\'' + escJs(opts.open) + '\')"'; cursor = 'cursor:pointer;'; }
   if(hasPhoto){
     return '<img src="' + esc(url) + '" alt=""' + click + ' style="' + cursor + 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:var(--gl)" onerror="this.style.visibility=\'hidden\'">';
   }
   const ini = esc(typeof cmtyInitials === 'function' ? cmtyInitials(prof && prof.handle) : '?');
-  return '<div' + (opts.open ? ' onclick="event.stopPropagation();cmtyOpenProfile(\'' + esc(opts.open) + '\')" style="cursor:pointer;' : ' style="') + 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:var(--gl);color:var(--gt);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:' + Math.round(size * 0.36) + 'px;flex:0 0 auto">' + ini + '</div>';
+  return '<div' + (opts.open ? ' onclick="event.stopPropagation();cmtyOpenProfile(\'' + escJs(opts.open) + '\')" style="cursor:pointer;' : ' style="') + 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:var(--gl);color:var(--gt);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:' + Math.round(size * 0.36) + 'px;flex:0 0 auto">' + ini + '</div>';
 }
 
 // Nombre clicable que abre el perfil de esa persona (tocar el nombre → su perfil).
 function _cmtyNameLink(uid, inner){
-  return '<span onclick="event.stopPropagation();cmtyOpenProfile(\'' + esc(uid) + '\')" style="cursor:pointer">' + inner + '</span>';
+  return '<span onclick="event.stopPropagation();cmtyOpenProfile(\'' + escJs(uid) + '\')" style="cursor:pointer">' + inner + '</span>';
 }
 
 function _cmtyMyProfileHtml(){

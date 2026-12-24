@@ -5101,6 +5101,21 @@ function mergeAuthRow(localRow, cloudRow) {
 // consume el hash al crear el cliente. Sin parsear esto ANTES, la app tiraba los
 // errores a la basura y "Conectar mi Google" fallaba en silencio (caso Luisa
 // 2026-07-02). Pura y testeable: recibe hash y search crudos.
+// v835 · ¿El enlace que se abrió trae la sesión de OTRA cuenta? La librería de sesión toma la que venga en la
+// dirección (`#access_token=…`, y también en `?…`) aunque ya haya una abierta. Si en este teléfono hay una sesión y la del
+// enlace es de otra persona, no se acepta. Sin sesión abierta se deja pasar: los correos de confirmar cuenta y de
+// clave nueva se abren así, muchas veces en otro navegador.
+function enlaceDeOtraCuenta(hash, search, uidActual) {
+  try {
+    const lee = (raw, k) => new URLSearchParams(String(raw || '').replace(/^[#?]/, '')).get(k);
+    const tk = lee(search, 'access_token') || lee(hash, 'access_token');
+    if (!tk) return false;
+    if (!uidActual) return false;
+    const medio = String(tk).split('.')[1] || '';
+    const txt = atob(medio.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(txt).sub !== uidActual;
+  } catch (e) { return !!uidActual; }   // ilegible y con sesión abierta: no se arriesga la que ya está
+}
 function parseOAuthReturn(hash, search) {
   const out = { error: '', code: '', desc: '' };
   const read = (raw, strip) => {
@@ -9223,6 +9238,66 @@ function clientToRow(client, opts) {
 
 // Fila user_data → cliente de la app. Reconstruye el objeto que esperan los renders:
 // {id, ...perfil, routines}. (Las colecciones se cargan aparte a DB.history[id], etc.)
+// ══════════ v835 · UNA FICHA SE LIMPIA AL ENTRAR ══════════
+// La fila de `user_data` la escribe su dueño, y la base no revisa qué trae cada campo. Aquí se deja sin
+// comillas, ángulos ni barras todo lo que NO es texto libre (ids, fechas, números, niveles, rutas), y lo que
+// vino con otra forma se descarta. Los campos de texto libre conservan sus letras tal cual (si no, la fusión
+// de mensajes y rutinas vería cambios que nadie hizo): esos se pintan con `esc()` y, dentro de un botón,
+// con `escJs()`. Medido el 23-dic en las 51 fichas: solo `desc`, `descSimple` y `note` traen esos signos.
+const FICHA_COLS = ['profile', 'routines', 'history', 'msgs', 'bodyweight', 'prs', 'medidas', 'nutrition', 'photos'];
+const FICHA_LIBRE = new Set(['name', 'nombre', 'text', 'note', 'notes', 'desc', 'descSimple', 'goal', 'why', 'correctiveWhy',
+  'plan', 'examples', 'avoid', 'label', 'routineName', 'rutina', 'exName', 'area', 'coachName', 'muscleLabel', 'ytQuery', 'n', 'rn',
+  'motivo', 'message', 'comentario', 'detalle', 'brand']);
+// Estos siempre son texto: un número se vuelve texto y un objeto se quita (`new Date({…})` o `.slice` tumban la pantalla).
+const FICHA_TEXTO = new Set(['name', 'nombre', 'text', 'goal', 'day', 'date', 'dueDate', 'at', 'label', 'routineName', 'exName', 'area', 'side',
+  'notes', 'src', 'path', 'phone', 'email', 'tier', 'track', 'muscle', 'unit', 'createdAt', 'finishedAt', 'startedAt']);
+const FICHA_RAROS = /[<>"'`\\]/g;
+const FICHA_FONDO = 16;   // la ficha real más honda tiene 7 niveles
+function _fichaValor(v, clave, fondo) {
+  if (typeof v === 'string') return (FICHA_LIBRE.has(clave) || v.search(FICHA_RAROS) < 0) ? v : v.replace(FICHA_RAROS, '');
+  if (!v || typeof v !== 'object') return v;
+  if (fondo > FICHA_FONDO) return null;
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = _fichaValor(v[i], clave, fondo + 1); return v; }
+  Object.keys(v).forEach(k => {
+    const limpia = k.search(FICHA_RAROS) < 0 ? k : k.replace(FICHA_RAROS, '');
+    let x = v[k];
+    if (limpia !== k || k === '__proto__') { delete v[k]; if (!limpia || k === '__proto__' || Object.prototype.hasOwnProperty.call(v, limpia)) return; }
+    if (FICHA_TEXTO.has(limpia) && x !== null && x !== undefined && typeof x !== 'string') {
+      if (typeof x === 'number') x = String(x); else { delete v[limpia]; return; }
+    }
+    v[limpia] = _fichaValor(x, limpia, fondo + 1);
+  });
+  return v;
+}
+const _esObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const _soloObj = a => Array.isArray(a) ? (a.every(_esObj) ? a : a.filter(_esObj)) : [];
+// Limpia la fila EN SITIO (acaba de llegar de la red, nadie más la tiene) y la devuelve. `forma: true` es
+// para las fichas de OTROS (panel del coach): además garantiza listas de objetos y un nombre que se pueda leer.
+function limpiarFila(row, opts) {
+  if (!_esObj(row)) return row;
+  const forma = !!(opts && opts.forma);
+  FICHA_COLS.forEach(c => {
+    if (row[c] === undefined || row[c] === null) return;
+    row[c] = _fichaValor(row[c], c, 0);
+    if (!forma) return;
+    if (c === 'profile' || c === 'prs' || c === 'nutrition') { if (!_esObj(row[c])) row[c] = {}; }
+    else row[c] = _soloObj(row[c]);
+  });
+  if (!forma) return row;
+  if ('profile' in row) {
+    const p = _esObj(row.profile) ? row.profile : (row.profile = {});
+    if (typeof p.name !== 'string' || !p.name.trim()) p.name = 'Sin nombre';
+    ['painCare', 'payments'].forEach(k => { if (p[k] !== undefined && p[k] !== null) p[k] = _soloObj(p[k]); });
+  }
+  (row.routines || []).forEach(r => { r.exercises = _soloObj(r.exercises); });
+  (row.history || []).forEach(s => { if (s.exercises !== undefined && s.exercises !== null) s.exercises = _soloObj(s.exercises); });
+  if (row.msgs) row.msgs = row.msgs.filter(m => typeof m.from === 'string');
+  return row;
+}
+function limpiarFilas(rows, opts) {
+  return (Array.isArray(rows) ? rows : []).map(r => { try { return limpiarFila(r, opts); } catch (e) { return null; } }).filter(Boolean);
+}
+
 function rowToClient(row) {
   row = row || {};
   const profile = row.profile || {};
@@ -12805,7 +12880,8 @@ function cmtyFreshness(snapshotAt, now) {
 // ¿Es un avatar seguro de pintar? Solo si es una URL del bucket propio (no externa).
 // null/vacío/externa → false → el caller cae a iniciales.
 function cmtyAvatarOk(url) {
-  return typeof url === 'string' && url.indexOf(CMTY_AVATAR_PREFIX) === 0;
+  // v835 · y el RESTO de la dirección también: solo letras, números y / _ . - (más «?t=…»).
+  return typeof url === 'string' && url.indexOf(CMTY_AVATAR_PREFIX) === 0 && /^[A-Za-z0-9/_.-]+(\?[A-Za-z0-9=&_.-]*)?$/.test(url.slice(CMTY_AVATAR_PREFIX.length));
 }
 
 // Iniciales para el avatar sin foto: 1-2 letras del handle, mayúsculas.
@@ -17417,6 +17493,9 @@ if (typeof module !== 'undefined' && module.exports) {
     clientIsContactable,
     splitSelfFromClients,
     rowToClient,
+    limpiarFila,
+    limpiarFilas,
+    enlaceDeOtraCuenta,
     GX_LEVELS,
     gxLevel,
     nivelSubido,

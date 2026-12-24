@@ -393,7 +393,7 @@ function renderBodyWeightSection(clientId){
       <div class="wlog-date">${isToday?'<strong>Hoy</strong>':new Date(e.date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}</div>
       <div class="wlog-kg">${e.kg} kg</div>
       ${deltaStr}
-      <button class="hit40" onclick="deleteBodyWeight('${esc(bwEntryId(e))}')" style="border:none;background:none;cursor:pointer;color:var(--t3);font-size:14px;padding:0;line-height:1" aria-label="Eliminar registro de peso">✕</button>
+      <button class="hit40" onclick="deleteBodyWeight('${escJs(bwEntryId(e))}')" style="border:none;background:none;cursor:pointer;color:var(--t3);font-size:14px;padding:0;line-height:1" aria-label="Eliminar registro de peso">✕</button>
     </div>`;
   }).join('');
 }
@@ -468,7 +468,7 @@ function _prRowHtml(pr,clientId,exId){
   // v681: el récord está en DISCOS (así se anota); el 1RM es del peso REAL, con la barra.
   const _bar=isKg?(_barForRecord(clientId,exId||pr.id,pr.name,pr.date)||0):0;   // v694: la barra confirmada ese día
   const e1=isKg&&pr.reps>1?estimate1RM((parseFloat(pr.val!=null?pr.val:pr.kg)||0)+_bar,pr.reps):null;
-  const tap=clientId?` pr-row-door" onclick="openRecordRoom('${esc(String(clientId))}','${esc(pr.name)}')` :'';
+  const tap=clientId?` pr-row-door" onclick="openRecordRoom('${escJs(String(clientId))}','${escJs(pr.name)}')` :'';
   return `<div class="pr-row${tap}">
     <div class="pr-ex-icon" style="background:${MC[pr.muscle]||'#ccc'}20">${muscleIcon(pr.muscle,20)}</div>
     <div style="flex:1;min-width:0">
@@ -1075,7 +1075,7 @@ function _todayHeroHTML(greet,chip,m,pend){
 function _todayHeroAlt(pend){
   const rid=pend&&pend.routine?pend.routine.id:'';
   const pista=rid&&typeof otraCosaModelo==='function'?otraCosaModelo({name:pend.routine.name,day:pend.routine.day||pend.dayName},'',null,'').pista:'';
-  return `<button type="button" class="tod-hero-alt" onclick="otraCosaAbrir('${esc(rid)}')"><span class="tod-hero-alt-l">¿Otra cosa hoy?</span>${pista?`<span class="tod-hero-alt-s">${esc(pista)}</span>`:''}</button>`;
+  return `<button type="button" class="tod-hero-alt" onclick="otraCosaAbrir('${escJs(rid)}')"><span class="tod-hero-alt-l">¿Otra cosa hoy?</span>${pista?`<span class="tod-hero-alt-s">${esc(pista)}</span>`:''}</button>`;
 }
 // v313 (estudio de interfaz, mejora 1 aprobada por Camilo): en día de ENTRENO el entreno
 // va PRIMERO (arriba del pliegue) y agua/rápidos/recordatorios/upsell después; en descanso
@@ -1835,7 +1835,7 @@ function renderCoachNote(client){
   const sobre=(n.ses&&typeof respSobreEntreno==='function')?respSobreEntreno((DB.history||{})[client.id]||[],n.ses,Date.now()):'';
   const titulo=n.ses?`${coach?esc(coach)+' te respondió':'Tu coach te respondió'} · ${esc(sobre)}`:(coach?'Mensaje de '+esc(coach):'Mensaje de tu coach');
   const cta=n.ses?`<button class="btn bp bsm" onclick="coachNoteResponder('${cid}')" style="flex:1;min-height:44px">Responderle</button>`
-    :n.cta?`<button class="btn bp bsm" onclick="coachNoteGo('${cid}','${esc(n.cta)}')" style="flex:1;min-height:36px">${esc(n.ctaLabel)}</button>`:'';
+    :n.cta?`<button class="btn bp bsm" onclick="coachNoteGo('${cid}','${escJs(n.cta)}')" style="flex:1;min-height:36px">${esc(n.ctaLabel)}</button>`:'';
   el.innerHTML=`<div class="card" data-cnote="1"${n.ses?' data-cnote-ses="1"':''} style="padding:14px 15px;margin-bottom:12px;border-left:3px solid var(--g)">
     <div style="font-size:12px;font-weight:700;color:var(--gt);margin-bottom:6px">${typeof aviIcon==='function'?aviIcon('chat',14):'✉️'} ${titulo}</div>
     <div style="font-size:13.5px;color:var(--t1);line-height:1.55;white-space:pre-line;overflow-wrap:anywhere">${esc(n.text)}</div>
@@ -1879,7 +1879,7 @@ function renderCoachCard(client){
         <div style="font-size:12.5px;color:var(--t2);line-height:1.5">${esc(ins.msg)}</div>
       </div>
     </div>
-    <div style="display:flex;gap:8px;margin-top:11px">${ctaBtn}<button class="btn bg bsm" onclick="dismissCoachInsight('${esc(ins.type)}')" style="${ins.cta?'':'flex:1;'}min-height:36px">Entendido</button></div>
+    <div style="display:flex;gap:8px;margin-top:11px">${ctaBtn}<button class="btn bg bsm" onclick="dismissCoachInsight('${escJs(ins.type)}')" style="${ins.cta?'':'flex:1;'}min-height:36px">Entendido</button></div>
   </div>`;
 }
 
@@ -2054,10 +2054,10 @@ function renderMissedDayCard(client, override){
       </div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:11px">
-      <button class="btn bp bsm" onclick="missTrainToday('${esc(r.id)}')" style="flex:1;min-width:132px;min-height:36px">Entrenar hoy</button>
-      <button class="btn bo bsm" onclick="missMoveToday('${esc(r.id)}')" style="flex:1;min-width:132px;min-height:36px">Mover a hoy en mi plan</button>
+      <button class="btn bp bsm" onclick="missTrainToday('${escJs(r.id)}')" style="flex:1;min-width:132px;min-height:36px">Entrenar hoy</button>
+      <button class="btn bo bsm" onclick="missMoveToday('${escJs(r.id)}')" style="flex:1;min-width:132px;min-height:36px">Mover a hoy en mi plan</button>
     </div>
-    <button class="btn bg bsm" onclick="missMute('${esc(r.id)}')" style="width:100%;min-height:36px;margin-top:8px">Hoy no</button>
+    <button class="btn bg bsm" onclick="missMute('${escJs(r.id)}')" style="width:100%;min-height:36px;margin-top:8px">Hoy no</button>
   </div>`;
 }
 // ── v780 · LA HOJA «¿OTRA COSA HOY?» (#m-otracosa) ──────────────────────────────────────────────────
@@ -2077,7 +2077,7 @@ function otraCosaAbrir(rid){
   _ocRid=r.id;
   const _ic=n=>(typeof aviIcon==='function'?aviIcon(n,20):'');
   document.getElementById('oc-s').textContent=mod.sub;
-  document.getElementById('oc-list').innerHTML=mod.opciones.map(o=>`<button type="button" class="oc-op" onclick="otraCosaElegir('${esc(o.accion)}')"><span class="oc-ic" aria-hidden="true">${_ic(o.ico)}</span><span class="oc-tx"><span class="oc-tt">${esc(o.t)}</span><span class="oc-ts">${esc(o.s)}</span></span><span class="oc-ch" aria-hidden="true">›</span></button>`).join('');
+  document.getElementById('oc-list').innerHTML=mod.opciones.map(o=>`<button type="button" class="oc-op" onclick="otraCosaElegir('${escJs(o.accion)}')"><span class="oc-ic" aria-hidden="true">${_ic(o.ico)}</span><span class="oc-tx"><span class="oc-tt">${esc(o.t)}</span><span class="oc-ts">${esc(o.s)}</span></span><span class="oc-ch" aria-hidden="true">›</span></button>`).join('');
   om('m-otracosa');
 }
 function otraCosaElegir(accion){
@@ -4384,7 +4384,7 @@ function _sessionExercisesHTML(s,clientId){
     const barCol=(typeof MC!=='undefined'&&MC[ex.muscle])||'var(--g)';
     const barW=_maxVol>0?Math.max(5,Math.round(exVol/_maxVol*100)):0;
     const volBar=exVol>0?`<div style="height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin:0 0 8px"><div style="height:100%;width:${barW}%;background:${barCol};border-radius:3px"></div></div>`:'';
-    const door=clientId?` data-exid="${esc(ex.id||'')}" data-exname="${esc(ex.name||'')}" onclick="event.stopPropagation();openExerciseRoom('${esc(String(clientId))}',this.dataset.exid,this.dataset.exname)" style="cursor:pointer"`:'';
+    const door=clientId?` data-exid="${esc(ex.id||'')}" data-exname="${esc(ex.name||'')}" onclick="event.stopPropagation();openExerciseRoom('${escJs(String(clientId))}',this.dataset.exid,this.dataset.exname)" style="cursor:pointer"`:'';
     return `<div style="margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"${door}>
           ${muscleIcon(ex.muscle,18)}
@@ -4648,7 +4648,7 @@ function openExerciseRoom(clientId,exId,exName){
     return `<div class="exroom-hrow"><span>${new Date(s.date).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}</span><span class="exroom-hrow-v">${best}</span></div>`;
   }).join('');
   const recentHTML=did.length?`<div class="sroom-sec">Últimas veces</div>${recent}`:'';
-  const tech=def?`<div class="sroom-sec">Cómo hacerlo</div>${(def.descSimple||def.desc)?`<div class="exroom-tech">${esc(def.descSimple||def.desc)}</div>`:''}${def.id?`<button class="exroom-tech-btn" onclick="openExDetail('${esc(def.id)}')">▶ Ver técnica y video</button>`:''}`:'';
+  const tech=def?`<div class="sroom-sec">Cómo hacerlo</div>${(def.descSimple||def.desc)?`<div class="exroom-tech">${esc(def.descSimple||def.desc)}</div>`:''}${def.id?`<button class="exroom-tech-btn" onclick="openExDetail('${escJs(def.id)}')">▶ Ver técnica y video</button>`:''}`:'';
   body.innerHTML=`
     <div class="sroom-hero exroom-hero">
       <div class="exroom-hero-ic" style="background:${col}22;border:1px solid ${col}55">${muscleIcon(muscle,38)}</div>
@@ -4730,7 +4730,7 @@ function openMonthRoom(clientId,year,month){
   const maxV=topEx.length?topEx[0].vol:1;
   const topHTML=topEx.length?`<div class="sroom-sec">Tus ejercicios estrella</div>`+topEx.map((e,i)=>{
     const col=(typeof MC!=='undefined'&&MC[e.muscle])||'var(--g)'; const w=Math.max(8,Math.round(e.vol/maxV*100));
-    return `<div class="mroom-top" onclick="openExerciseRoom('${esc(String(clientId))}','${esc(e.id||'')}','${esc(e.name||'')}')"><div class="mroom-top-rk">${i+1}</div><div class="mroom-top-mid"><div class="mroom-top-nm">${esc(e.name)}</div><div class="mroom-top-track"><div class="mroom-top-fill" style="width:${w}%;background:${col}"></div></div></div><div class="mroom-top-v">${fmtMiles(Math.round(e.vol))}<small>kg</small></div></div>`;
+    return `<div class="mroom-top" onclick="openExerciseRoom('${escJs(String(clientId))}','${escJs(e.id||'')}','${escJs(e.name||'')}')"><div class="mroom-top-rk">${i+1}</div><div class="mroom-top-mid"><div class="mroom-top-nm">${esc(e.name)}</div><div class="mroom-top-track"><div class="mroom-top-fill" style="width:${w}%;background:${col}"></div></div></div><div class="mroom-top-v">${fmtMiles(Math.round(e.vol))}<small>kg</small></div></div>`;
   }).join(''):'';
   // balance empuje/tracción
   let balHTML='';
@@ -4867,7 +4867,7 @@ function openRoutineRoom(clientId,routineId){
       const prev=done[i+1]; const v=s.totalVol||0;
       let delta=''; if(prev&&prev.totalVol>0&&v>0){ const d=v-prev.totalVol; const pc=Math.abs(d/prev.totalVol); if(pc>=0.02)delta=d>0?`<span class="rtr-up">▲ ${fv(Math.abs(d))}</span>`:`<span class="rtr-dn">▼ ${fv(Math.abs(d))}</span>`; }
       const dd=new Date(s.date).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
-      return `<div class="rtr-sess" onclick="openSessionRoom('${esc(String(clientId))}','${esc(s.id||'')}')"><div class="rtr-sess-d">${dd}</div><div class="rtr-sess-r"><span class="rtr-sess-v">${v?fv(v):'—'}</span>${delta}<span class="rtr-chev">›</span></div></div>`;
+      return `<div class="rtr-sess" onclick="openSessionRoom('${escJs(String(clientId))}','${escJs(s.id||'')}')"><div class="rtr-sess-d">${dd}</div><div class="rtr-sess-r"><span class="rtr-sess-v">${v?fv(v):'—'}</span>${delta}<span class="rtr-chev">›</span></div></div>`;
     }).join('');
     sessHTML=`<div class="sroom-sec">Tus veces con esta rutina</div>${rows}`;
   } else {
@@ -4888,7 +4888,7 @@ function openRoutineRoom(clientId,routineId){
       </div>
     </div>
     <div class="sroom-stats">${stats}</div>
-    <button onclick="startRoutineNow('${esc(String(rt.id))}')" style="width:100%;padding:12px;margin-bottom:6px;background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;border:none;border-radius:var(--r);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer">▶ Hacer esta rutina ahora</button>
+    <button onclick="startRoutineNow('${escJs(String(rt.id))}')" style="width:100%;padding:12px;margin-bottom:6px;background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;border:none;border-radius:var(--r);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer">▶ Hacer esta rutina ahora</button>
     ${chartHTML}
     ${sessHTML}
     ${planHTML}
@@ -4953,7 +4953,7 @@ function openMuscleRoom(clientId,group){
     const mxs=exList[0].sets||1;
     exHTML=`<div class="sroom-sec">Ejercicios que lo trabajan</div>`+exList.map(e=>{
       const w=Math.max(8,Math.round(e.sets/mxs*100));
-      return `<div class="msc-ex" onclick="openExerciseRoom('${esc(String(clientId))}','${esc(e.id||'')}','${esc(e.name||'')}')"><div class="msc-ex-mid"><div class="msc-ex-nm">${esc(e.name)}</div><div class="msc-ex-track"><div class="msc-ex-fill" style="width:${w}%;background:${col}"></div></div></div><div class="msc-ex-v">${e.sets}<small>series</small></div><span class="rtr-chev">›</span></div>`;
+      return `<div class="msc-ex" onclick="openExerciseRoom('${escJs(String(clientId))}','${escJs(e.id||'')}','${escJs(e.name||'')}')"><div class="msc-ex-mid"><div class="msc-ex-nm">${esc(e.name)}</div><div class="msc-ex-track"><div class="msc-ex-fill" style="width:${w}%;background:${col}"></div></div></div><div class="msc-ex-v">${e.sets}<small>series</small></div><span class="rtr-chev">›</span></div>`;
     }).join('');
   } else {
     exHTML=`<div class="exroom-note">No registré ejercicios de este grupo en los últimos ${winLbl}.</div>`;

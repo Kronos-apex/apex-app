@@ -35,6 +35,24 @@ const COACH_UID = "0a6484ed-42af-449d-9903-e440ac683ecf";
 
 webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
+// v835 · Un servicio de avisos que no contesta no puede dejar esperando a los demás.
+const conLimite = <T>(p: Promise<T>, ms = 8000): Promise<T> => {
+  let reloj: number | undefined;
+  return Promise.race([p, new Promise<T>((_ok, mal) => { reloj = setTimeout(() => mal(new Error("sin respuesta")), ms); })])
+    .finally(() => clearTimeout(reloj));
+};
+
+// v835 · El texto lo escribe quien llama: se recorta y se le quitan los saltos de línea.
+const corto = (v: unknown, max: number): string =>
+  (typeof v === "string" ? v : "").replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max);
+const ficha = (v: unknown): string => (typeof v === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(v)) ? v : "";
+// El aviso que un asesorado le manda al coach dice SIEMPRE de quién es, y el chat que abre es el suyo.
+function firmar(titulo: string, nombre: string): string {
+  const quien = corto(nombre, 40).split(" ")[0] || "Alguien";
+  return titulo.toLowerCase().includes(quien.toLowerCase()) ? titulo : `${quien} · ${titulo}`;
+}
+const TOPE_HORA = 40;   // avisos por persona y hora hacia el coach
+
 const cors = {
   "Access-Control-Allow-Origin": "https://kronos-apex.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -123,6 +141,17 @@ serve(conCors(async (req) => {
       return json({ ok: false, error: "Forbidden" }, 403);
     }
 
+    // ── v835 · De un asesorado al coach: con su nombre, a su propio chat y con tope por hora ──
+    let titulo = corto(title, 120) || "AVI";
+    let chat = ficha(chatId);
+    if (reason === "client_to_coach") {
+      const { data: van } = await supabase.rpc("push_tope", { p_uid: uid });   // si falla, se deja pasar
+      if (typeof van === "number" && van > TOPE_HORA) return json({ ok: false, reason: "rate_limited" }, 429);
+      const { data: yo } = await supabase.from("user_data").select("nombre:profile->>name").eq("user_id", uid).maybeSingle();
+      titulo = firmar(titulo, (yo as { nombre?: string } | null)?.nombre ?? "");
+      if (chat) chat = uid;
+    }
+
     const { data: subs, error } = await supabase
       .from("push_subscriptions")
       .select("id, subscription")
@@ -134,16 +163,16 @@ serve(conCors(async (req) => {
     }
 
     const payload = JSON.stringify({
-      title,
-      body,
+      title: titulo,
+      body: corto(body, 240),
       icon: "/apex-app/icons/icon-192.png",
-      ...(type  && { type }),
-      ...(chatId && { chatId }),
-      ...(tag   && { tag }),
+      ...(ficha(type) && { type: ficha(type) }),
+      ...(chat && { chatId: chat }),
+      ...(ficha(tag) && { tag: ficha(tag) }),
     });
 
     const results = await Promise.allSettled(
-      subs.map((s) => webpush.sendNotification(s.subscription, payload))
+      subs.map((s) => conLimite(webpush.sendNotification(s.subscription, payload)))
     );
 
     const sent  = results.filter((r) => r.status === "fulfilled").length;
@@ -173,6 +202,7 @@ serve(conCors(async (req) => {
     // ok = al menos UN dispositivo recibió (antes devolvía ok:true aunque fallaran todos).
     return json({ ok: sent > 0, sent, failed, pruned, total: subs.length });
   } catch (err) {
-    return json({ ok: false, error: String(err) }, 500);
+    console.error("[aviso] falló:", String(err));
+    return json({ ok: false, error: "error interno" }, 500);
   }
 }));
