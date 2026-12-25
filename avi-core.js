@@ -4768,6 +4768,10 @@ function chatNeedsReply(m) {
   if (m.media) return true;   // una foto o un video del asesorado siempre merecen mirada
   return !(typeof m.text === 'string' && CHAT_NO_REPLY_TEXTS.indexOf(m.text.trim()) >= 0);
 }
+// v841 · Una nota que salió para un GRUPO no le contesta a nadie. A las cuentas Libre y PRO, que no tienen chat, la de «todos»
+// les cae en el mismo hilo: después de una, quien había reportado un dolor dejaba de salir en los pendientes sin que nadie le
+// hubiera respondido. La nota a UNA sola persona sí cuenta: es la única forma de contestarle.
+function coachNoteGrupal(m) { return !!(m && m.from === 'coach' && m.note && m.note.grupo); }
 function chatAwaiting(clients, msgsById, clearsById, now, horas) {
   const lim = (horas === undefined ? CHAT_WAIT_HOURS : horas) * 3600000;
   const t0 = new Date(now || Date.now()).getTime();
@@ -4775,7 +4779,7 @@ function chatAwaiting(clients, msgsById, clearsById, now, horas) {
   (Array.isArray(clients) ? clients : []).forEach(c => {
     if (!c || !c.id || c.suspended) return;
     const vis = msgsVisible((msgsById || {})[c.id], (clearsById || {})[c.id])
-      .slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+      .filter(m => !coachNoteGrupal(m)).sort((a, b) => new Date(a.date) - new Date(b.date));
     if (!vis.length || vis[vis.length - 1].from !== 'client') return;
     // desde el PRIMER mensaje sin respuesta (después de la última respuesta del coach)
     let i = vis.length - 1;
@@ -7834,11 +7838,13 @@ function consentEvidence(checks, version, nowIso, opts) {
 // 🔒 Se conserva la evidencia ANTERIOR mientras lo declarado sea LO MISMO. Si cambia el
 //    fondo —de adulto a menor, o el acudiente— es una autorización NUEVA y se re-fecha,
 //    porque lo que se autorizó ya no es lo mismo.
+// v841 · La EDAD sola no cambia quién autoriza. Cuando alguien cumplía años y el coach se la corregía, su autorización
+//    quedaba con fecha de hoy, con el texto legal de hoy y a nombre del coach: la prueba de verdad se perdía. Cuenta solo
+//    si hace pasar de adulto a menor o al revés, y eso ya lo dicen `menor` y `adulto`.
 function consentSame(a, b) {
   if (!a || !b) return false;
   if (!!a.menor !== !!b.menor) return false;
   if (!!a.adulto !== !!b.adulto) return false;
-  if ((a.edad == null ? null : a.edad) !== (b.edad == null ? null : b.edad)) return false;
   const aa = a.acudiente || {}, ba = b.acudiente || {};
   return String(aa.nombre || '') === String(ba.nombre || '')
       && String(aa.tel || '') === String(ba.tel || '');
@@ -8739,9 +8745,12 @@ function coachNoteText(texto, client) {
   return t.slice(0, COACH_NOTE_MAX);
 }
 // El mensaje que se guarda en su hilo. `cta` fuera de la lista → sin botón (nunca un botón que no hace nada).
-function coachNoteMsg(texto, cta, now) {
+// v841 · `grupo`: salió para varias personas a la vez, así que no cuenta como respuesta a ninguna (`coachNoteGrupal`).
+function coachNoteMsg(texto, cta, now, grupo) {
   const t = (now instanceof Date) ? now : new Date(now == null ? Date.now() : now);
-  return { from: 'coach', text: String(texto || ''), date: t.toISOString(), note: { cta: COACH_NOTE_CTA[cta] ? cta : null } };
+  const note = { cta: COACH_NOTE_CTA[cta] ? cta : null };
+  if (grupo) note.grupo = true;
+  return { from: 'coach', text: String(texto || ''), date: t.toISOString(), note };
 }
 // ¿Qué mensaje del coach pinta su «Hoy»? Solo el MÁS RECIENTE con marca `note`, si tiene menos de
 // COACH_NOTE_DIAS y es posterior a lo que ya apartó (`seenTs`). Uno solo: el nuevo reemplaza al viejo.
@@ -8875,6 +8884,8 @@ function respuestasEntreno(s, c, hist, o) {
   const tS = Date.parse(s.date);
   const done = Math.max(0, parseInt(s.doneSets, 10) || 0), total = Math.max(0, parseInt(s.totalSets, 10) || 0);
   const rn = String(s.routineName || '').trim() || 'tu rutina';
+  // v841 · «Cuerpo completo» ya trae la palabra: salía «Cuerpo completo completo: 12 de 12 series».
+  const rnEntera = /\bcomplet[oa]s?\b/i.test(rn) ? rn : rn + ' completo';
   const series = total ? `${done} de ${total} series` : `${done} series`;
   const Series = series.charAt(0).toUpperCase() + series.slice(1);
   const exs = Array.isArray(s.exercises) ? s.exercises : [];
@@ -8987,7 +8998,7 @@ function respuestasEntreno(s, c, hist, o) {
   out.respuestas = razones.slice(0, 3);
   // Siempre al menos dos para elegir, y con datos: nunca un «¡bien hecho!» suelto.
   const base = [
-    total && done >= total ? `¡Bien hecho${nom}! ${rn} completo: ${total} de ${total} series 👏` : `¡Bien hecho${nom}! ${Series} en ${rn} 👏`,
+    total && done >= total ? `¡Bien hecho${nom}! ${rnEntera}: ${total} de ${total} series 👏` : `¡Bien hecho${nom}! ${Series} en ${rn} 👏`,
     yo(`vi tu entreno de ${rn}: ${series}. ¿Cómo te sentiste?`),
   ];
   for (let i = 0; out.respuestas.length < 2 && i < base.length; i++) out.respuestas.push(base[i]);
@@ -9007,7 +9018,7 @@ function entrenosPorResponder(clients, history, msgs, o) {
     if (!c || !c.id || c.suspended || isSelfClient(c) || !clientHasCoach(c) || premiumLocked(c, now)) return;
     const nombre = String(c.name || '').trim().split(/\s+/)[0] || 'Sin nombre';
     const hilo = Array.isArray(msgs && msgs[c.id]) ? msgs[c.id] : [];
-    const ultCoach = hilo.reduce((m, x) => (x && x.from === 'coach') ? Math.max(m, Date.parse(x.date) || 0) : m, 0);
+    const ultCoach = hilo.reduce((m, x) => (x && x.from === 'coach' && !coachNoteGrupal(x)) ? Math.max(m, Date.parse(x.date) || 0) : m, 0);
     // 🔴 Un dolor U sin un mensaje suyo DESPUÉS del aviso sale primero, haya o no entreno.
     const urg = (Array.isArray(c.painCare) ? c.painCare : []).filter(p => {
       const t = p && Date.parse(p.at);
@@ -16490,6 +16501,16 @@ function _settingsDueDate(client) {
   const t = Date.parse(raw);
   return isFinite(t) ? new Date(t) : null;
 }
+// v841 · Los días de un plan se LEEN por calendario: 0 = vence hoy, 1 = mañana, -1 = venció ayer. El pago se guarda a las 12 del
+// día y `MS.getStatus` redondea horas hacia arriba, así que toda la mañana sobraba un día: el mismo 24 la ficha decía «vence el
+// 24 · mañana», y a la mañana siguiente, «hoy».
+// 🔒 Solo cambia lo que se lee en la ficha. Desde cuándo corre la gracia y quién conserva el acceso lo decide `MS.getStatus`.
+//    La mañana siguiente él todavía dice «por vencer»: aquí ya se lee vencido, o saldría «Por vencer · venció hace 1 día».
+function planLeido(st, due, now) {
+  const t = due ? new Date(due).getTime() : NaN;
+  const dias = isFinite(t) ? Math.round((localDayStart(t) - localDayStart(_respNow(now))) / 86400000) : null;
+  return { dias, st: (st === 'expiring' && dias !== null && dias < 0) ? 'grace' : st };
+}
 function settingsPlanSummary(client, now) {
   if (!client) return null;
   const plan = clientPlan(client, now);
@@ -16557,19 +16578,13 @@ function detailSummary(client, sessions, now, flags) {
     const TXT = { sin_plan: 'No tiene plan de alimentación', sin_datos: 'Faltan datos para calcularle el plan de comida' };
     revisar.push({ tab: 'comida', tipo: 'comida', texto: TXT[f.comida] || 'Su plan de comida tiene algo que revisar' });
   }
-  // El plan: el coach consigo mismo no se cobra (no hay tarjeta). La cuenta de días es la MISMA de
-  // `MS.getStatus` —si no, el Resumen diría «vence en 3 días» el día que la etiqueta ya dice otra cosa.
+  // El plan: el coach consigo mismo no se cobra (no hay tarjeta). La etiqueta y los días salen de la MISMA lectura
+  // (v841, `planLeido`) —si no, el Resumen diría «vence en 3 días» el día que la etiqueta ya dice otra cosa.
   let plan = null;
   if (!isSelfClient(c)) {
-    const st = MS.getStatus(c, nowTs);
-    const pays = (c.payments || []).filter(p => p && p.dueDate);
     const due = _settingsDueDate(c);
     const fecha = due ? due.getDate() + ' de ' + SHARE_MESES[due.getMonth()] : '';
-    let restan = null;
-    if (pays.length) {
-      const last = pays.reduce((a, b) => new Date(a.dueDate) > new Date(b.dueDate) ? a : b);
-      restan = Math.ceil((new Date(last.dueDate) - nowTs) / 86400000);
-    }
+    const { st, dias: restan } = planLeido(MS.getStatus(c, nowTs), due, nowTs);
     const enDias = n => n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días';
     const hace = n => n === 1 ? 'hace 1 día' : 'hace ' + n + ' días';
     let etiqueta = MS.badge(st).label, detalle = '';
@@ -16970,7 +16985,7 @@ function tiendaRecientes(pedidos, dias, now) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PROFILE_SECS, PROFILE_LOCK_TXT, profileRowsModel,
-    DETAIL_TABS, detailTabValid, detailSummary,
+    DETAIL_TABS, detailTabValid, detailSummary, planLeido,
     SOUND_MODES, SOUND_DEFAULT, SOUND_TONES, SOUND_TONE_IDS, soundPrefNormalize, soundToggleMute, soundWithMode,
     THEME_LABEL, FS_LABEL, soundSummary, SETTINGS_PLAN_NAME, settingsPlanSummary,
     soundShouldPlay, soundShouldVibrate, soundToneNotes, soundToneLength,
@@ -17315,6 +17330,7 @@ if (typeof module !== 'undefined' && module.exports) {
     chatCtxExLine,
     CHAT_CTX_MAX_EX,
     chatAwaiting,
+    coachNoteGrupal,
     chatNeedsReply,
     CHAT_NO_REPLY_TEXTS,
     chatWaitText,

@@ -3595,19 +3595,20 @@ function renderDetailMembership(id){
   //    y el botón de cobrar por WhatsApp. Su historial de pagos se queda (es plata que sí entró).
   const _libre=clientPlan(c)==='libre';
   const st=_libre?'free':MS.getStatus(c);
-  const badge=MS.badge(st);
   const pays=(c.payments||[]).slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
   const last=pays[0]||null;
+  // v841 · Los días van por calendario (`planLeido`, avi-core): la mañana en que vencía, aquí decía «1 día restante».
+  const due=(last&&!_libre)?new Date(last.dueDate):null;
+  const leido=(typeof planLeido==='function')?planLeido(st,due):{st,dias:null};   // guard caché vieja
+  const badge=MS.badge(leido.st);
 
   // Fecha de vencimiento legible
   let dueStr='—', dateStr='—', daysLeftStr='';
   if(last&&!_libre){
     dateStr=new Date(last.date).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
-    const due=new Date(last.dueDate);
     dueStr=due.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
-    const daysLeft=Math.ceil((due-Date.now())/86400000);
-    if(daysLeft>=0) daysLeftStr=`<span style="font-size:11px;color:var(--t2)">${daysLeft} día${daysLeft!==1?'s':''} restante${daysLeft!==1?'s':''}</span>`;
-    else daysLeftStr=`<span style="font-size:11px;color:var(--rdt)">${Math.abs(daysLeft)} día${Math.abs(daysLeft)!==1?'s':''} vencido${Math.abs(daysLeft)!==1?'s':''}</span>`;
+    const d=leido.dias, s=Math.abs(d)!==1?'s':'';
+    if(d!==null) daysLeftStr=`<span style="font-size:11px;color:var(${d<0?'--rdt':'--t2'})">${d===0?'Vence hoy':d>0?`${d} día${s} restante${s}`:`${-d} día${s} vencido${s}`}</span>`;
   }
 
   // (El descuento por adherencia que se mostraba aquí se ELIMINÓ el 2026-07-06 —

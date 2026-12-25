@@ -1595,7 +1595,7 @@ async function backToCoachPanel(){
 // copia hasta 90 días (medido: 25 instantáneas, ventana de 83 días). Un respaldo no se puede
 // editar sin romperlo, así que la ley pide declarar la ventana, no fingir que no existe.
 // 🔒 Subir la versión NO re-pide consentimiento ni re-fecha el de nadie: `consentSame` compara
-//    lo declarado (menor/adulto/edad/acudiente), no `v`, y `consentKeep` conserva la evidencia
+//    lo declarado (menor/adulto/acudiente; la edad sola no, v841), no `v`, y `consentKeep` conserva la evidencia
 //    anterior. Cada quien queda apuntando al texto que de verdad aceptó.
 // 2026-10-02 (v698): a pedido del responsable salen de la política y de los términos su número de cédula
 // y su dirección física; queda el domicilio (Guaduas, Cundinamarca) con correo y WhatsApp. El Decreto 1377
@@ -4906,6 +4906,7 @@ async function sendCoachNote(){
   const raw=(document.getElementById('cnote-txt').value||'').trim();
   const cta=document.getElementById('cnote-cta').value||null;
   const ids=_cnoteTargets();
+  const grupo=(document.getElementById('cnote-to')||{}).value!=='uno';   // v841 · a un grupo: no cuenta como respuesta a nadie
   if(!raw){ toast('✏️ Escribe el mensaje'); return; }
   if(!ids.length){ toast('Nadie en este grupo por ahora'); return; }
   const btn=document.getElementById('cnote-send'); if(btn)btn.disabled=true;
@@ -4914,7 +4915,7 @@ async function sendCoachNote(){
     const c=(DB.clients||[]).find(x=>x.id===id); if(!c)return;
     const text=coachNoteText(raw,c); if(!text)return;
     if(!DB.msgs[id])DB.msgs[id]=[];
-    DB.msgs[id].push(coachNoteMsg(text,cta,now));
+    DB.msgs[id].push(coachNoteMsg(text,cta,now,grupo));
     salen.push({id,text});
   });
   try{ await svNow('ax_m',DB.msgs); }catch(e){ warn('AVI: mensaje en la app falló:',e&&e.message); }

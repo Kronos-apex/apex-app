@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-25 — v841: el permiso, el dolor sin responder, los días del plan y una frase
+- El PO: «autorizado bro, corrige las cuatro cosas sin publicar». Las cuatro salieron al construir lo mismo en la app nueva.
+- **La fecha del permiso de datos.** `consentSame` comparaba también la edad: cuando alguien cumplía años y el coach se la corregía en la ficha, su autorización quedaba con fecha de hoy, con el texto legal de hoy y a nombre del coach. La edad sola ya no cuenta; cuenta si hace pasar de adulto a menor o al revés, y el acudiente se sigue comparando.
+- **El dolor sin responder de Libre y PRO.** Esas cuentas no tienen chat y la nota «Todos los Libres y PRO» cae en el mismo hilo: después de una, quien había reportado un dolor salía de los pendientes sin que nadie le hubiera respondido. La nota de grupo se guarda ahora con `note.grupo` y no cuenta como respuesta. La nota a una sola persona sí cuenta, porque es la única forma de contestarle. Medido: hoy no hay ningún reporte de dolor guardado.
+- **El día de más en la ficha.** El pago se guarda a las 12 del día y la cuenta redondeaba horas hacia arriba: toda la mañana sobraba un día («vence el 24 · mañana» el mismo 24) y, ya vencido, faltaba uno. El Resumen y la pestaña Pagos leen ahora por calendario. 🔒 `MS.getStatus` no se tocó: la gracia y el acceso empiezan y terminan a la misma hora de siempre.
+- **La frase.** «¡Bien hecho! Cuerpo completo completo: 12 de 12 series» ya no repite la palabra.
+- QA: 6 pruebas nuevas que ejecutan las funciones reales (también la pestaña Pagos y el botón de enviar la nota) y dos pruebas de v565 corregidas, porque daban por buena la regla anterior.
+
 ## 🍃 2026-12-25 — v840: la semana de descarga tampoco agrega series
 - El PO: «autorizado bro, corrige la semana de descarga», y dejarlo listo **sin publicar**. Es el mismo error de «Cansado» (v839), en otra regla.
 - `deloadSets` baja las series al 60 % con un piso de dos, y ese piso se le ponía también a lo que era de **una** serie: un cardio de 10 minutos se hacía dos veces durante toda la semana suave. Ahora baja o deja igual, nunca sube. El botón del coach y la descarga programada usan la misma regla, así que quedan cubiertos los dos.

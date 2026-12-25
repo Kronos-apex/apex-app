@@ -4522,8 +4522,9 @@ test('consentKeep: editar la ficha NO re-fecha una autorizacion ya dada (v565)',
   assert.strictEqual(consentKeep(prev, aMenor), aMenor, 'de adulto a menor es una autorizacion distinta');
   const otroAcu = { general: true, salud: true, adulto: false, menor: true, edad: 17, acudiente: { nombre: 'Beatriz' }, v: 'x', at: '2026-09-03T20:00:00.000Z' };
   assert.strictEqual(consentKeep(aMenor, otroAcu), otroAcu, 'cambiar de acudiente es una autorizacion distinta');
+  // v841 · Cumplir años NO es otra autorización: la edad sola no cambia quién autoriza.
   const otraEdad = { general: true, salud: true, adulto: true, edad: 31, v: 'x', at: '2026-09-03T20:00:00.000Z' };
-  assert.strictEqual(consentKeep(prev, otraEdad), otraEdad, 'otra edad declarada es otra autorizacion');
+  assert.strictEqual(consentKeep(prev, otraEdad), prev, '🔴 v841: corregirle la edad le cambiaba la fecha a su autorizacion');
 
   // Sin previa manda la nueva; sin nueva se conserva la que habia (desmarcar no destruye la prueba).
   assert.strictEqual(consentKeep(null, igual), igual);
@@ -4535,7 +4536,8 @@ test('consentSame: compara el FONDO de lo declarado, no la fecha ni la version (
   const a = { adulto: true, edad: 30, v: 'v1', at: '2026-01-01T00:00:00.000Z' };
   const b = { adulto: true, edad: 30, v: 'v9', at: '2026-09-09T00:00:00.000Z' };
   assert.strictEqual(consentSame(a, b), true, 'la fecha y la version NO cuentan para la comparacion');
-  assert.strictEqual(consentSame(a, { adulto: true, edad: null }), false);
+  assert.strictEqual(consentSame(a, { adulto: true, edad: null }), true, 'v841: la edad sola no cambia quien autoriza');
+  assert.strictEqual(consentSame(a, { menor: true, edad: 17, acudiente: { nombre: 'Ana' } }), false, 'pasar a menor si');
   assert.strictEqual(consentSame({ menor: true, edad: 15, acudiente: { nombre: 'Ana', tel: '300' } },
                                  { menor: true, edad: 15, acudiente: { nombre: 'Ana', tel: '301' } }), false,
     'cambiar el telefono del acudiente cambia lo declarado');
@@ -26808,7 +26810,7 @@ test('🔒 v735 · la tarjeta sale en «Hoy» (también el día 1), primera en e
   const card = cuerpo(e4, 'function renderCoachNote(');
   assert.ok(/coachNoteToShow\(/.test(card) && /esc\(n\.text\)/.test(card) && /esc\(coach\)/.test(card), '🔴 la tarjeta no delega en la pura o pinta sin esc()');
   const env = cuerpo(e3, 'async function sendCoachNote(');
-  assert.ok(/coachNoteText\(raw,c\)/.test(env) && /coachNoteMsg\(text,cta,now\)/.test(env), 'el texto y el mensaje salen de las puras');
+  assert.ok(/coachNoteText\(raw,c\)/.test(env) && /coachNoteMsg\(text,cta,now,grupo\)/.test(env), 'el texto y el mensaje salen de las puras');
   assert.ok(env.indexOf("svNow('ax_m',DB.msgs)") > 0 && env.indexOf("svNow('ax_m',DB.msgs)") < env.indexOf('pushToClient('), '🔴 el aviso al celular salía antes de guardar el mensaje');
   const ab = cuerpo(e3, 'function openCoachNote(');
   assert.ok(/clientHasCoach\(c\)\)\{ openCoachChat\(c\.id\); return; \}/.test(ab), 'a quien tiene coach se le escribe por el chat');
@@ -33784,6 +33786,127 @@ test('v840 · en la semana de descarga nadie hace más series de las que tenía,
     r.routines[0].exercises[0] = Object.assign({}, r.routines[0].exercises[0], { sets: 2 });
     assert.strictEqual(series(core.endDeload(Object.assign({}, c, r)))[0], 1, '🔴 ' + por + ': se queda en dos para siempre');
   });
+});
+
+// ── v841 · Cuatro cosas que salieron revisando la app nueva: el permiso, el dolor sin responder, los días del plan y una frase ──
+test('v841 · corregirle la edad a alguien no le mueve la fecha a su autorización; pasar de menor a adulto, sí', () => {
+  const HOY = '2026-12-25T18:00:00.000Z', ANTES = '2026-09-20T15:00:00.000Z';
+  // Lo mismo que arma `saveClient`: la casilla vuelve marcada al editar y la edad sale de la ficha.
+  const ev = (edad, at, acu) => {
+    const menor = consentNeedsGuardian(edad), a = acu || {};
+    return core.consentEvidence({ general: true, salud: true, adulto: !menor, acudiente: menor }, at === HOY ? '2026-10-10' : '2026-09-05-borrador', at, { age: edad, acudienteNombre: a.nombre, acudienteTel: a.tel });
+  };
+  const guarda = (de, a, acuDe, acuA) => { const p = ev(de, ANTES, acuDe), q = consentKeep(p, ev(a, HOY, acuA || acuDe)); return q === p ? 'la de antes' : q.at === HOY ? 'una nueva' : 'otra cosa'; };
+  const ROSA = { nombre: 'Rosa Prueba', tel: '300' };
+  assert.strictEqual(guarda(30, 31), 'la de antes', '🔴 cumplió años y su autorización quedó con fecha de hoy');
+  assert.strictEqual(guarda(18, 45), 'la de antes');
+  assert.strictEqual(guarda(null, 40), 'la de antes', '🔴 ponerle la edad que faltaba borraba la prueba de cuando autorizó');
+  assert.strictEqual(guarda(15, 16, ROSA), 'la de antes', 'el menor que cumple años sigue autorizado por la misma persona');
+  // CONTROL: lo que sí cambia quién autoriza sigue siendo una autorización nueva.
+  assert.strictEqual(guarda(17, 18, ROSA), 'una nueva', '🔴 cumplió 18 y seguía valiendo la firma de su acudiente');
+  assert.strictEqual(guarda(18, 17, undefined, ROSA), 'una nueva');
+  // Un menor SIN acudiente anotado: ahí lo único que cambia es quién autoriza.
+  assert.strictEqual(consentSame({ menor: true, adulto: false, edad: 17 }, { menor: false, adulto: true, edad: 18 }), false, '🔴 cumplió 18 y seguía valiendo la de cuando era menor');
+  assert.strictEqual(guarda(15, 15, ROSA, { nombre: 'Rosa Prueba', tel: '301' }), 'una nueva');
+  assert.strictEqual(guarda(15, 16, ROSA, { nombre: 'Marta Prueba', tel: '300' }), 'una nueva');
+});
+
+const _V841_NOW = Date.parse('2026-12-25T17:00:00.000Z');
+const _v841h = h => new Date(_V841_NOW - h * 36e5);
+test('v841 · una nota para un grupo no apaga el aviso de quien reportó un dolor y sigue sin respuesta', () => {
+  const dolor = { from: 'client', text: '⚠️ Reporte de dolor (N3): rodilla (derecha) con Sentadilla.', date: _v841h(50).toISOString() };
+  const nota = (h, grupo) => core.coachNoteMsg('¿Arrancamos?', 'entrenar', _v841h(h), grupo);
+  ['libre', 'app'].forEach(tier => {
+    const espera = l => core.chatAwaiting([{ id: 'a', name: 'Karen', tier }], { a: l }, {}, new Date(_V841_NOW)).map(x => x.horas + ' h, ' + x.n).join();
+    assert.strictEqual(espera([dolor]), '50 h, 1', 'CONTROL: sin nota, sale');
+    assert.strictEqual(espera([dolor, nota(40, true)]), '50 h, 1', '🔴 ' + tier + ': tras una nota para todos, su dolor desaparece de los pendientes');
+    assert.strictEqual(espera([dolor, nota(40, true), nota(3, true)]), '50 h, 1');
+    // Si vuelve a escribir después de la nota, la espera se sigue contando desde el primero.
+    assert.strictEqual(espera([dolor, nota(40, true), { from: 'client', text: '¿Me ayudas?', date: _v841h(30).toISOString() }]), '50 h, 2', '🔴 la nota de grupo le reinicia la espera');
+    // CONTROL: la nota a esa sola persona es la única forma de contestarle, y sí cuenta. El chat de siempre también.
+    assert.strictEqual(espera([dolor, nota(40)]), '', '🔴 le contestó y sigue saliendo');
+    assert.strictEqual(espera([dolor, nota(40, true), nota(3)]), '');
+    assert.strictEqual(espera([dolor, { from: 'coach', text: 'Descansa hoy', date: _v841h(3).toISOString() }]), '');
+    // Una nota de grupo sin nada antes no pone a nadie a esperar.
+    assert.strictEqual(espera([nota(40, true)]), '');
+  });
+  // La marca es solo para contar: a la persona la nota le llega igual.
+  const g = nota(3, true);
+  assert.deepStrictEqual(g.note, { cta: 'entrenar', grupo: true });
+  assert.deepStrictEqual(core.coachNoteToShow([g], 0, _V841_NOW), core.coachNoteToShow([nota(3)], 0, _V841_NOW), '🔴 la nota de grupo se ve distinta en su app');
+  // Y en la tarjeta roja de quien entrena con él: pudo recibir la nota cuando todavía no tenía coach.
+  const urg = l => core.entrenosPorResponder([{ id: 'a', name: 'Karen', tier: 'premium', courtesy: true, painCare: [{ id: 'd1', area: 'rodilla', level: 4, triaje: 4, motivo: 'bandera_urgente', at: _v841h(20).toISOString() }] }],
+    {}, { a: l }, { now: _V841_NOW }).map(x => x.tipo).join();
+  assert.strictEqual(urg([]), 'urgente', 'CONTROL');
+  assert.strictEqual(urg([nota(10, true)]), 'urgente');
+  assert.strictEqual(urg([nota(10)]), '');
+});
+test('v841 · «Mensaje en su app» marca la nota cuando sale para un grupo, y no cuando es para una sola persona', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'app-3-coach.js'), 'utf8').replace(/\r/g, '');
+  const trozo = firma => { const i = src.indexOf('\n' + firma); assert.ok(i > 0, 'CONTROL: existe ' + firma); return src.slice(i, src.indexOf('\n}', i) + 2); };
+  const envia = (para, uno) => {
+    const DB = { clients: [{ id: 'a', name: 'Karen', tier: 'libre' }, { id: 'b', name: 'Laura', tier: 'app' }, { id: 'c', name: 'Pablo', tier: 'premium' }], history: {}, msgs: {} };
+    const el = { 'cnote-txt': { value: '{nombre}, ¿arrancamos?' }, 'cnote-cta': { value: '' }, 'cnote-to': { value: para }, 'p-detail': { classList: { contains: () => false } } };
+    const nada = () => {};
+    new Function('DB', 'document', 'coachNoteAudience', 'coachNoteText', 'coachNoteMsg', 'svNow', 'toast', 'warn', 'getCoachName', 'pushToClient', 'cm', 'CUR', '_cnoteOne',
+      trozo('function _cnoteTargets(') + '\nfunction _cnoteGroups(){ return coachNoteAudience(DB.clients,DB.history,new Date()); }\n' + trozo('async function sendCoachNote(') + '\nsendCoachNote();')(
+      DB, { getElementById: id => el[id] || null }, core.coachNoteAudience, core.coachNoteText, core.coachNoteMsg, () => Promise.resolve(), nada, nada, () => 'Coach', nada, nada, {}, uno);
+    return Object.keys(DB.msgs).map(k => k + ':' + DB.msgs[k].map(m => (m.note.grupo ? 'grupo' : 'solo') + ' ' + m.text).join('|')).join(' · ');
+  };
+  assert.strictEqual(envia('todos', null), 'a:grupo Karen, ¿arrancamos? · b:grupo Laura, ¿arrancamos?', '🔴 la nota para todos sale sin marca y cuenta como respuesta');
+  assert.strictEqual(envia('uno', 'b'), 'b:solo Laura, ¿arrancamos?', '🔴 la nota a una sola persona quedaría sin contar como respuesta');
+});
+
+const _v841Plan = due => ({ id: 'a', name: 'Karen', tier: 'premium', payments: [{ date: '2026-11-24T17:00:00.000Z', dueDate: due.toISOString(), amount: 150000 }] });
+test('v841 · la ficha cuenta los días de su plan por calendario, a cualquier hora, sin mover cuándo pierde el acceso', () => {
+  const vence = new Date(2026, 11, 24, 12), c = _v841Plan(vence), DIA = 86400000;
+  for (let d = 10; d <= 38; d++) for (const h of [0, 8, 11, 12, 13, 23]) {
+    const t = new Date(2026, 11, d, h, 30).getTime(), r = core.detailSummary(c, [], t, {}), n = 24 - d, cuando = d + '/12 a las ' + h + ':30';
+    const dias = -n + (n === -1 ? ' día' : ' días');
+    const espera = n === 0 ? 'vence el 24 de diciembre · hoy' : n === 1 ? 'vence el 24 de diciembre · mañana' : n > 1 ? 'vence el 24 de diciembre · en ' + n + ' días' : 'venció hace ' + dias;
+    const dice = r.plan.detalle.replace(' · está en AVI FREE', '');
+    assert.strictEqual(dice, espera, '🔴 ' + cuando + ' la ficha dice «' + r.plan.detalle + '»');
+    // La etiqueta y «Para revisar» no contradicen al detalle.
+    assert.strictEqual(/^(Por renovar|Vencido)$/.test(r.plan.etiqueta), n < 0, '🔴 ' + cuando + ': «' + r.plan.etiqueta + ' · ' + r.plan.detalle + '»');
+    const rev = r.revisar.map(x => x.texto).join();
+    if (rev) assert.ok(rev.startsWith('Su plan ' + (n < 0 ? 'venció hace ' + dias : 'vence ' + espera.split(' · ')[1])), '🔴 ' + cuando + ': ' + rev);
+    // 🔒 Quién entra y desde cuándo corre la gracia sigue igual: se cuenta en horas desde el mediodía en que vence.
+    const x = Math.ceil((vence.getTime() - t) / DIA);
+    assert.strictEqual(core.MS.getStatus(c, t), x < -7 ? 'overdue' : x < 0 ? 'grace' : x <= 7 ? 'expiring' : 'active', '🔴 ' + cuando + ' cambió el acceso');
+  }
+  assert.deepStrictEqual(core.planLeido('active', null, _V841_NOW), { dias: null, st: 'active' }, 'sin fecha no inventa días');
+  assert.deepStrictEqual(core.planLeido('active', 'no es fecha', _V841_NOW), { dias: null, st: 'active' });
+});
+test('v841 · la pestaña Pagos dice los mismos días que el Resumen', () => {
+  const hoy = new Date(), el = (dia, hora, min) => new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dia, hora, min);
+  const pinta = c => {
+    const con = { innerHTML: '' };
+    new Function('DB', 'document', 'clientPlan', 'MS', 'planLeido', 'esc', '_gmIco', _v706Fn('app-6-extra.js', 'renderDetailMembership') + "\nrenderDetailMembership('a');")(
+      { clients: [c] }, { getElementById: () => con }, core.clientPlan, core.MS, core.planLeido, x => String(x), () => '');
+    return con.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  };
+  const dice = due => (/(Vence hoy|\d+ días? (?:restantes?|vencidos?))/.exec(pinta(_v841Plan(due))) || [])[0];
+  // Vence hoy en la noche: con la cuenta de antes faltaba «1 día».
+  assert.strictEqual(dice(el(0, 23, 59)), 'Vence hoy', '🔴 el mismo día en que vence dice que falta un día');
+  assert.strictEqual(dice(el(0, 0, 1)), 'Vence hoy');
+  assert.strictEqual(dice(el(1, 0, 1)), '1 día restante');
+  assert.strictEqual(dice(el(1, 23, 59)), '1 día restante');
+  assert.strictEqual(dice(el(5, 23, 59)), '5 días restantes');
+  assert.strictEqual(dice(el(-1, 23, 59)), '1 día vencido', '🔴 al día siguiente decía «0 días restantes»');
+  assert.strictEqual(dice(el(-3, 23, 59)), '3 días vencidos');
+  assert.ok(/Por renovar/.test(pinta(_v841Plan(el(-1, 23, 59)))) && /Por vencer/.test(pinta(_v841Plan(el(0, 23, 59)))), 'la etiqueta va con los días');
+  // CONTROL: a un Libre con pagos viejos no se le cuentan días (v733).
+  assert.ok(!/restante|vencido|Vence hoy/.test(pinta(Object.assign(_v841Plan(el(-90, 12, 0)), { tier: 'libre' }))));
+});
+test('v841 · la felicitación no dice «Cuerpo completo completo»', () => {
+  const ses = (id, dia, nombre) => ({ sessionId: id, routineName: nombre, date: new Date(2026, 11, dia, 9).toISOString(), doneSets: 12, totalSets: 12, exercises: [] });
+  const dice = nombre => { const s = ses('s2', 24, nombre); return core.respuestasEntreno(s, { name: 'Karen Prueba' }, [s, ses('s1', 22, nombre)], { now: new Date(2026, 11, 25, 9).getTime() }).respuestas[0]; };
+  assert.strictEqual(dice('Cuerpo completo'), '¡Bien hecho, Karen! Cuerpo completo: 12 de 12 series 👏');
+  assert.strictEqual(dice('Pierna completa'), '¡Bien hecho, Karen! Pierna completa: 12 de 12 series 👏');
+  assert.strictEqual(dice('CUERPO COMPLETO A'), '¡Bien hecho, Karen! CUERPO COMPLETO A: 12 de 12 series 👏');
+  // CONTROL: los demás nombres la siguen llevando.
+  assert.strictEqual(dice('Torso'), '¡Bien hecho, Karen! Torso completo: 12 de 12 series 👏');
+  assert.strictEqual(dice('Complemento de brazo'), '¡Bien hecho, Karen! Complemento de brazo completo: 12 de 12 series 👏');
 });
 
 // ══════════════════════════════════════════════════════
