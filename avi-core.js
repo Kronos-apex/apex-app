@@ -9502,6 +9502,23 @@ function _periodoCambiarSaltos(exs, opts) {
   });
   return { cambiados, opcionales };
 }
+// v839 · LA SESIÓN MÁS CORTA de «Cansado» y de «En mi periodo · sin energía». Una sola regla para las dos: antes estaba
+// escrita dos veces y las dos traían el mismo error. El piso de dos series se le ponía también a lo que era de UNA sola,
+// así que un cardio de 10 minutos salía de dos series (20 minutos) justo el día en que la persona dijo que estaba cansada.
+// Ahora baja una serie solo donde hay tres o más, y nunca queda en más de las que tocaban. Devuelve cuántos ejercicios
+// bajaron de verdad: con todo en una o dos series no baja ninguno, y entonces la app no promete «una serie menos».
+function _sesionMasCorta(out, exs, base) {
+  const quitado = exs.length > 4 ? exs.pop() : null; // en una sesión larga, el último accesorio no va hoy
+  let bajaron = 0;
+  exs.forEach(e => {
+    const tocaban = Math.max(1, parseInt(e.sets) || 3);
+    e.sets = tocaban > 2 ? tocaban - 1 : tocaban;
+    if (e.sets < tocaban) bajaron++;
+    e.restSec = restForExercise(e, base) + 15;
+  });
+  out.restSec = (parseInt(base.restSec) || 60) + 15;
+  return { bajaron, quitado };
+}
 function _periodoAjustar(out, exs, base, adapt, opts) {
   const sint = periodoSintomas(opts.sint);
   const tiene = id => sint.indexOf(id) >= 0;
@@ -9514,12 +9531,7 @@ function _periodoAjustar(out, exs, base, adapt, opts) {
   let saltos = null;
   if (tiene('flujo')) saltos = _periodoCambiarSaltos(exs, opts);
   // 2) Sin energía: la misma regla que «Cansado».
-  let quitado = null;
-  if (tiene('energia')) {
-    exs.forEach(e => { e.sets = Math.max(2, (parseInt(e.sets) || 3) - 1); e.restSec = restForExercise(e, base) + 15; });
-    out.restSec = (parseInt(base.restSec) || 60) + 15;
-    if (exs.length > 4) quitado = exs.pop();
-  }
+  const corta = tiene('energia') ? _sesionMasCorta(out, exs, base) : null;
   // 3) Cólicos: movilidad en el calentamiento y el abdomen opcional (lo que quedó en la rutina).
   if (tiene('colicos')) {
     const mov = Array.isArray(opts.movilidad) ? opts.movilidad.filter(id => PERIODO_MOVILIDAD.indexOf(id) >= 0) : PERIODO_MOVILIDAD.slice();
@@ -9528,9 +9540,9 @@ function _periodoAjustar(out, exs, base, adapt, opts) {
     exs.forEach(e => { if (e.muscle === 'core' && !e.opcionalHoy) { e.opcionalHoy = true; e.hoyTag = 'Opcional hoy'; abd++; } });
     if (abd) cambios.push('abdominales opcionales');
   }
-  if (tiene('energia')) {
-    cambios.push('una serie menos y más descanso');
-    if (quitado) cambios.push('hoy sin ' + (quitado.name || 'el último ejercicio'));
+  if (corta) {
+    cambios.push(corta.bajaron ? 'una serie menos y más descanso' : 'más descanso');
+    if (corta.quitado) cambios.push('hoy sin ' + (corta.quitado.name || 'el último ejercicio'));
   }
   if (saltos && saltos.cambiados.length) cambios.push(saltos.cambiados.length === 1 ? 'la versión sin salto de ' + saltos.cambiados[0].de : 'la versión sin salto de ' + saltos.cambiados.length + ' ejercicios');
   if (saltos && saltos.opcionales.length) cambios.push((saltos.opcionales.length === 1 ? saltos.opcionales[0] : saltos.opcionales.length + ' ejercicios con salto') + ' opcional hoy');
@@ -9585,15 +9597,13 @@ function applyMood(routine, mood, opts) {
       break;
 
     case 'cansado': {
-      exs.forEach(e => { e.sets = Math.max(2, (parseInt(e.sets) || 3) - 1); e.restSec = restForExercise(e, base) + 15; });
-      out.restSec = rest + 15;
-      let dropped = null;
-      if (exs.length > 4) dropped = exs.pop(); // quita el último accesorio en sesiones largas
+      const { bajaron, quitado } = _sesionMasCorta(out, exs, base);
       adapt.title = 'Hoy entrenamos suave 😌';
-      adapt.why = 'Bajamos una serie por ejercicio y subimos el descanso. Mejor entrenar liviano que no entrenar — mañana vuelves con todo.';
+      adapt.why = (bajaron ? 'Bajamos una serie por ejercicio y subimos el descanso.' : 'Subimos el descanso.') + ' Mejor entrenar liviano que no entrenar — mañana vuelves con todo.';
       adapt.tone = 'b';
-      adapt.changes.push('−1 serie por ejercicio', '+15s de descanso');
-      if (dropped) adapt.changes.push('Quitamos: ' + (dropped.name || 'último accesorio'));
+      if (bajaron) adapt.changes.push('−1 serie por ejercicio');
+      adapt.changes.push('+15s de descanso');
+      if (quitado) adapt.changes.push('Quitamos: ' + (quitado.name || 'último accesorio'));
       adapt.care.push(
         'Duerme 7-8 horas esta noche: el descanso también entrena',
         'Súbele hoy a los carbohidratos, son tu gasolina',

@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 😴 2026-12-25 — v839: «Cansado» ya no agrega series
+- El PO: «tienes permiso» a corregirlo y dejarlo listo **sin publicar**. Salió revisando la regla para la app nueva.
+- Al marcar «Cansado», cada ejercicio baja una serie con un piso de dos. El piso se le ponía también a lo que era de **una** serie: un cardio de 10 minutos salía de dos (20 minutos) justo el día en que la persona dijo que estaba cansada. En la base: 55 ejercicios de una serie, todos de cardio, en las rutinas de 35 personas; a 2 ya les había pasado.
+- La regla estaba escrita dos veces, en «Cansado» y en «En mi periodo · sin energía», y las dos traían el error. Ahora es una sola (`_sesionMasCorta`, avi-core): baja una donde hay tres o más y nunca deja más de las que tocaban.
+- Si todo va de una o dos series no baja ninguna, y entonces la línea dice «+15s de descanso» y no «−1 serie por ejercicio». Lo mismo si el único que podía bajar es el accesorio que ese día se quita.
+- «Dolor» no se tocó: también pone dos series a lo que lleva peso, pero hoy ninguna rutina tiene un ejercicio con peso de una sola.
+- QA: 2 pruebas que ejecutan la regla (de 1 a 12 series, en los dos estados) y 7 sabotajes, los 7 en rojo, con el control en verde.
+
 ## 📬 2026-12-24 — v838: un entreno nuevo sale en «Responder entrenos» sin cerrar la app
 - Hallazgo S3 4.4 de la auditoría del 23-dic. `_pollAuthCoach` pide la columna `history` cada 15 s, pero solo la usaba para personas nuevas: con el panel abierto, un entreno recién hecho no salía hasta cerrar y volver a abrir.
 - `historialDelRefresco` (avi-core, pura): une lo del panel con lo de la nube sin perder ninguno de los dos lados; `null` si no hay nada nuevo; `pinta` solo si alguien empezó o terminó. Marcar otra serie actualiza el dato sin repintar, para no quitarle al coach el botón bajo el dedo.

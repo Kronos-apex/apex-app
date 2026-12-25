@@ -33732,6 +33732,34 @@ test('v838 · con mala señal se puede responder al siguiente sin esperar al ant
   assert.strictEqual(enviando.size, 0, '🔴 el candado queda puesto');
 });
 
+// ── v839 · «Cansado» y «En mi periodo · sin energía»: la sesión se acorta, nunca crece ──
+const _CORTA839 = [['cansado', { sex: 'M' }], ['periodo', { sex: 'F', sint: ['energia'] }]];
+const _R839 = series => ({ id: 'r', name: 'x', day: 'Lunes', restSec: 60, exercises: series.map((sets, i) => i
+  ? { name: 'Curl con Barra', muscle: 'biceps', type: 'Aislamiento', sets, reps: 12 }
+  : { name: 'Caminadora', muscle: 'cardio', type: 'Cardio', sets, reps: 10 }) });
+test('v839 · quien llega cansado nunca recibe más series de las que tenía: el cardio de una sola se queda en una', () => {
+  _CORTA839.forEach(([m, o]) => {
+    assert.deepStrictEqual(core.applyMood(_R839([1, 4, 3, 2]), m, o).exercises.map(e => e.sets), [1, 3, 2, 2], '🔴 ' + m + ': 10 minutos de cardio se vuelven 20');
+    for (let n = 1; n <= 12; n++) {
+      const q = core.applyMood(_R839([n]), m, o).exercises[0].sets;
+      assert.strictEqual(q, n > 2 ? n - 1 : n, '🔴 ' + m + ': de ' + n + ' series pasó a ' + q);
+    }
+    // Sin series anotadas vale lo de siempre (3), así que queda en 2.
+    assert.strictEqual(core.applyMood(_R839([undefined]), m, o).exercises[0].sets, 2);
+  });
+});
+test('v839 · solo se promete «una serie menos» si alguna bajó de verdad', () => {
+  const dice = (series, [m, o]) => core.animoLinea(core.applyMood(_R839(series), m, o).adapt, 'x').resumen;
+  assert.strictEqual(dice([1, 2, 2], _CORTA839[0]), '+15s de descanso', '🔴 promete una serie menos y todas quedaron iguales');
+  assert.strictEqual(dice([1, 2, 2], _CORTA839[1]), 'más descanso', '🔴 promete una serie menos y todas quedaron iguales');
+  assert.ok(!/serie/.test(core.applyMood(_R839([1, 2, 2]), 'cansado', {}).adapt.why));
+  // El único que podía bajar es el que hoy no va: tampoco bajó ninguno de los que quedan.
+  assert.strictEqual(dice([1, 2, 2, 2, 4], _CORTA839[0]), '+15s de descanso · Quitamos: Curl con Barra');
+  // CONTROL: con una rutina normal se sigue diciendo.
+  assert.strictEqual(dice([1, 4, 3], _CORTA839[0]), '−1 serie por ejercicio · +15s de descanso');
+  assert.strictEqual(dice([1, 4, 3], _CORTA839[1]), 'una serie menos y más descanso');
+});
+
 // ══════════════════════════════════════════════════════
 // RESUMEN
 // ══════════════════════════════════════════════════════
