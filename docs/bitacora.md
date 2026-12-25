@@ -4,6 +4,12 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🍃 2026-12-25 — v840: la semana de descarga tampoco agrega series
+- El PO: «autorizado bro, corrige la semana de descarga», y dejarlo listo **sin publicar**. Es el mismo error de «Cansado» (v839), en otra regla.
+- `deloadSets` baja las series al 60 % con un piso de dos, y ese piso se le ponía también a lo que era de **una** serie: un cardio de 10 minutos se hacía dos veces durante toda la semana suave. Ahora baja o deja igual, nunca sube. El botón del coach y la descarga programada usan la misma regla, así que quedan cubiertos los dos.
+- Al terminar no hay nada que reparar: `endDeload` devuelve las series por la foto que guardó al empezar, y quien viniera a mitad de semana con el cardio en dos vuelve a una. Medido el 25-dic: nadie está en descarga ni tiene una programada; 35 personas tienen algo de una sola serie.
+- QA: 1 prueba nueva que ejecuta los dos caminos (de 1 a 12 series, ida y vuelta) y 6 sabotajes, los 6 en rojo, con el control en verde.
+
 ## 😴 2026-12-25 — v839: «Cansado» ya no agrega series
 - El PO: «tienes permiso» a corregirlo y dejarlo listo **sin publicar**. Salió revisando la regla para la app nueva.
 - Al marcar «Cansado», cada ejercicio baja una serie con un piso de dos. El piso se le ponía también a lo que era de **una** serie: un cardio de 10 minutos salía de dos (20 minutos) justo el día en que la persona dijo que estaba cansada. En la base: 55 ejercicios de una serie, todos de cardio, en las rutinas de 35 personas; a 2 ya les había pasado.

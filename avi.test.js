@@ -12113,6 +12113,7 @@ test('deloadSets: ×0,6 con piso de 2 — y lo que no es un número de series no
   assert.strictEqual(deloadSets(4), 2);
   assert.strictEqual(deloadSets(3), 2);
   assert.strictEqual(deloadSets(2), 2, 'quien ya está en 2 no baja más');
+  assert.strictEqual(deloadSets(1), 1, '🔴 v840: lo de una sola serie no pasa a dos');
   assert.strictEqual(deloadSets(undefined), undefined, 'un isométrico/cardio sin series pasa igual');
   assert.strictEqual(deloadSets(0), 0);
 });
@@ -33758,6 +33759,31 @@ test('v839 · solo se promete «una serie menos» si alguna bajó de verdad', ()
   // CONTROL: con una rutina normal se sigue diciendo.
   assert.strictEqual(dice([1, 4, 3], _CORTA839[0]), '−1 serie por ejercicio · +15s de descanso');
   assert.strictEqual(dice([1, 4, 3], _CORTA839[1]), 'una serie menos y más descanso');
+});
+
+// ── v840 · La semana de descarga baja o deja igual, nunca agrega ──
+test('v840 · en la semana de descarga nadie hace más series de las que tenía, y al terminar vuelven las suyas', () => {
+  const hoy = Date.parse('2026-12-28T10:00:00'), series = r => r.routines[0].exercises.map(e => e.sets);
+  const quien = l => ({ id: 'c1', name: 'Karen', level: 'Intermedio', routines: [{ id: 'r1', name: 'x', day: 'Lunes', restSec: 60, exercises: l.map((sets, i) => i
+    ? { id: 'e' + i, name: 'Curl con Barra', muscle: 'biceps', type: 'Aislamiento', sets, reps: 12 }
+    : { id: 'e0', name: 'Caminadora', muscle: 'cardio', type: 'Cardio', sets, reps: 10 }) }] });
+  // Los dos caminos: el botón del coach y la programada, que se aplica sola al abrir la app.
+  const caminos = {
+    'con el botón': c => core.startDeload(c, hoy),
+    'programada': c => core.applyDueDeload(Object.assign({}, c, { deloadPlan: core.scheduleDeload(hoy - 86400000, 7, hoy) }), hoy),
+  };
+  Object.entries(caminos).forEach(([por, activar]) => {
+    const c = quien([1, 4, 3, 2, 5]), r = activar(c);
+    assert.deepStrictEqual(series(r), [1, 2, 2, 2, 3], '🔴 ' + por + ': 10 minutos de cardio se vuelven 20');
+    assert.deepStrictEqual(series(core.endDeload(Object.assign({}, c, r))), [1, 4, 3, 2, 5], '🔴 ' + por + ': al terminar no vuelve lo de antes');
+    for (let n = 1; n <= 12; n++) {
+      const q = series(activar(quien([n])))[0];
+      assert.ok(n < 3 ? q === n : q >= 2 && q < n, '🔴 ' + por + ': de ' + n + ' series pasó a ' + q);
+    }
+    // Quien ya venía en descarga con la regla de antes (el cardio en dos) también vuelve a una sola.
+    r.routines[0].exercises[0] = Object.assign({}, r.routines[0].exercises[0], { sets: 2 });
+    assert.strictEqual(series(core.endDeload(Object.assign({}, c, r)))[0], 1, '🔴 ' + por + ': se queda en dos para siempre');
+  });
 });
 
 // ══════════════════════════════════════════════════════

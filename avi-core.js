@@ -14497,10 +14497,12 @@ const DELOAD_WARN_SESSIONS = 12;
 
 // deloadSets: las series de un ejercicio durante la descarga. Puro. Lo que no es un número de
 // series se devuelve tal cual (cardio/HIIT traen su propia configuración).
+// v840 · Baja o deja igual, NUNCA sube. El piso de dos se le ponía también a lo que era de UNA sola serie, así que un
+// cardio de 10 minutos se hacía dos veces (20 minutos) justo en la semana suave: el mismo error que tenía «Cansado» (v839).
 function deloadSets(sets) {
   const n = parseInt(sets);
   if (!(n > 0)) return sets;
-  return Math.max(DELOAD_SETS_MIN, Math.round(n * DELOAD_SETS_FACTOR));
+  return Math.min(n, Math.max(DELOAD_SETS_MIN, Math.round(n * DELOAD_SETS_FACTOR)));
 }
 
 // startDeload(client, now) → { routines, deload } NUEVOS. PURA: no muta al cliente.
