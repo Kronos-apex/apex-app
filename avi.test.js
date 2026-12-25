@@ -34010,6 +34010,31 @@ test('v844 · la aproximación y el dropset cuentan la barra que la persona elig
   const gr = sinComentarios(a6); assert.strictEqual((gr.match(/_warmupKg\(ex,gmBarOk\?gmBar:null\), '12', gmBarOk\?gmBar:null\)/g) || []).length, 1);
   assert.strictEqual((gr.match(/_dropKg\(GM\.routine,ex,ei,si,gmBarOk\?gmBar:null\), 'fallo', gmBarOk\?gmBar:null\)/g) || []).length, 1, '🔴 el dropset cuenta una barra que nadie eligió, o ninguna');
 });
+test('🔒 v845 · en pantallas angostas el peso no se corta: el círculo baja y la casilla gana ese ancho', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r/g, '');
+  const css = rd('styles.css').replace(/\/\*[\s\S]*?\*\//g, ''), app = sinComentarios(rd('app-6-extra.js'));
+  // Las reglas que mandan en un ancho y un tamaño de letra, en orden (gana la última de igual o mayor peso).
+  const bloques = [...css.matchAll(/@media \(max-width:(\d+)px\)\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map(m => [Number(m[1]), m[2]]).filter(b => /\.gm-peso/.test(b[1]));
+  assert.ok(bloques.length >= 3, 'CONTROL · no encontré los bloques');
+  const manda = (ancho, letra, sel, prop) => {
+    let v = null; for (const [max, txt] of bloques) if (ancho <= max) for (const [, s, d] of txt.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const q = s.trim(), pide = (/^html\[data-fs="(\w+)"\] /.exec(q) || [])[1];
+      if (q.replace(/^html\[data-fs="\w+"\] /, '') !== sel || (pide && pide !== letra)) continue;
+      const x = (new RegExp('(?:^|;|\\s)' + prop + ':([^;]+)').exec(d) || [])[1]; if (x) v = x.trim(); }
+    return v; };
+  const angostas = [[320, ''], [320, 'lg'], [320, 'xl'], [360, 'lg'], [375, 'lg'], [360, 'xl'], [375, 'xl'], [390, 'xl']], comodas = [[360, ''], [375, ''], [390, ''], [390, 'lg'], [412, ''], [412, 'lg'], [412, 'xl'], [430, 'xl']];
+  for (const [w, l] of angostas) {
+    assert.strictEqual(manda(w, l, '.gm-set-row.gm-peso', 'grid-template-columns'), 'minmax(0,1fr) minmax(0,1fr) auto', `🔴 a ${w} px con letra «${l || 'normal'}» el círculo le sigue quitando ancho al peso`);
+    assert.deepStrictEqual(['>.gm-set-num', '>div:nth-of-type(2)', '>div:nth-of-type(3)', '>.gm-check'].map(h => manda(w, l, '.gm-set-row.gm-peso' + h, 'grid-area')), ['2/3', '1/1/3/2', '1/2/3/3', '1/3'], `cada pieza en su sitio a ${w} px con «${l}»`);
+    assert.strictEqual(manda(w, l, '.gm-peso.set-done>.gm-set-num:not(.warm):not(.drop)', 'visibility'), 'hidden', 'la serie hecha no muestra dos chulos, uno encima del otro');
+  }
+  for (const [w, l] of comodas) assert.strictEqual(manda(w, l, '.gm-set-row.gm-peso', 'grid-template-columns'), null, `CONTROL · a ${w} px con «${l || 'normal'}» ya cabía: no se toca`);
+  // La letra nunca baja de 17 px en pantalla (el tamaño por el zoom de cada modo).
+  [['lg', 1.18], ['xl', 1.4]].forEach(([l, z]) => { const t = parseFloat(manda(320, l, '.gm-peso .gm-sinput', 'font-size')); assert.ok(t * z >= 17, `🔴 letra muy chica en 320 con «${l}»: ${t * z}`); });
+  // Y la marca la llevan las dos clases de fila: la de la serie (si trae kilos) y la de aproximación y dropset.
+  assert.ok(/if\(row\.querySelector\('\[data-field="kg"\]'\)\) row\.classList\.add\('gm-peso'\);/.test(app) && /<div class="gm-set-row gm-peso gm-\$\{kind\}/.test(app), '🔴 hay filas de peso sin la marca');
+});
 
 // ══════════════════════════════════════════════════════
 // RESUMEN

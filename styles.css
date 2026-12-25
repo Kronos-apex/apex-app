@@ -2042,6 +2042,40 @@ html[data-fs="xl"] .gm-set-row .gm-check{ width:34px; height:34px; }
 /* v818 · con el zoom (1,18 y 1,40) estos tamaños ya dan ≈48 px en pantalla sin quitarle ancho al número */
 html[data-fs="lg"] .gm-set-row .gm-check{ width:40px; height:40px; }
 html[data-fs="lg"] .gm-sinput, html[data-fs="xl"] .gm-sinput{ min-height:40px; }
+/* v845 · EL NÚMERO CORTADO. En pantallas angostas a la casilla del peso le quedaban de 20 a 51 px y «102.5», «~37.5» o «barra»
+   salían mochos (en la serie, la aproximación y el dropset). El círculo del número baja debajo del chulo, donde sobraba alto,
+   y las dos casillas se reparten ese ancho; la letra solo baja en 320 px (y en pantalla sigue dando 17-18 px por el zoom).
+   Medido en 320, 360, 375, 390, 412 y 430 px con los tres tamaños de letra: cabe todo. */
+@media (max-width:350px){
+  .gm-set-row.gm-peso{ grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; grid-template-rows:auto 1fr; padding-left:8px; padding-right:8px; }
+  .gm-set-row.gm-peso>.gm-set-num{ grid-area:2/3; justify-self:center; align-self:start; width:20px; height:20px; font-size:11px; }
+  .gm-set-row.gm-peso>div:nth-of-type(2){ grid-area:1/1/3/2; }
+  .gm-set-row.gm-peso>div:nth-of-type(3){ grid-area:1/2/3/3; }
+  .gm-set-row.gm-peso>.gm-check{ grid-area:1/3; }
+  .gm-peso.set-done>.gm-set-num:not(.warm):not(.drop){ visibility:hidden; } /* hecha: ya lo dice el chulo de encima */
+  html[data-fs="lg"] .gm-peso .gm-sinput{ font-size:15px; }
+  html[data-fs="xl"] .gm-peso .gm-sinput{ font-size:13px; padding-left:0; padding-right:0; }
+}
+@media (max-width:380px){
+  html[data-fs="lg"] .gm-set-row.gm-peso{ grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; grid-template-rows:auto 1fr; }
+  html[data-fs="lg"] .gm-set-row.gm-peso>.gm-set-num{ grid-area:2/3; justify-self:center; align-self:start; width:20px; height:20px; font-size:11px; }
+  html[data-fs="lg"] .gm-set-row.gm-peso>div:nth-of-type(2){ grid-area:1/1/3/2; }
+  html[data-fs="lg"] .gm-set-row.gm-peso>div:nth-of-type(3){ grid-area:1/2/3/3; }
+  html[data-fs="lg"] .gm-set-row.gm-peso>.gm-check{ grid-area:1/3; }
+  html[data-fs="lg"] .gm-peso.set-done>.gm-set-num:not(.warm):not(.drop){ visibility:hidden; }
+}
+@media (max-width:400px){
+  html[data-fs="xl"] .gm-set-row.gm-peso{ grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; grid-template-rows:auto 1fr; }
+  html[data-fs="xl"] .gm-set-row.gm-peso>.gm-set-num{ grid-area:2/3; justify-self:center; align-self:start; width:20px; height:20px; font-size:11px; }
+  html[data-fs="xl"] .gm-set-row.gm-peso>div:nth-of-type(2){ grid-area:1/1/3/2; }
+  html[data-fs="xl"] .gm-set-row.gm-peso>div:nth-of-type(3){ grid-area:1/2/3/3; }
+  html[data-fs="xl"] .gm-set-row.gm-peso>.gm-check{ grid-area:1/3; }
+  html[data-fs="xl"] .gm-peso.set-done>.gm-set-num:not(.warm):not(.drop){ visibility:hidden; }
+}
+@media (max-width:350px){
+  html[data-fs="xl"] .gm-set-row.gm-peso{ padding-left:4px; padding-right:4px; column-gap:4px; }
+  html[data-fs="xl"] .gm-ex-card{ padding-left:8px; padding-right:8px; }
+}
 /* v790 · con letra XL «▶ Empezar» no cabe al lado de los segundos: baja a su renglón, a todo el ancho */
 html[data-fs="xl"] .gm-set-tiempo{ grid-template-columns:28px 1fr; row-gap:8px; }
 html[data-fs="xl"] .gm-set-tiempo .gm-timer-go{ grid-column:1/-1; }

@@ -27,6 +27,9 @@ ws.on('message', d => { const m = JSON.parse(d); if (m.id && pend.has(m.id)) { p
 const send = (m, p = {}) => new Promise(res => { const i = id++; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
 const ev = async e => { const r = await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); return r.result?.value; };
 await new Promise(r => ws.on('open', r)); await send('Page.enable'); await send('Runtime.enable');
+// v845 · un día fijo (miércoles 18-nov-2026): en un festivo «Hoy» no abre el entreno y esto medía CERO casillas.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const D=Date,q=new D(2026,10,18,10).getTime()-D.now();class F extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+q)}static now(){return D.now()+q}}window.Date=F})()` });
+await send('Page.reload'); await sleep(1500);
 const pantalla = w => send('Emulation.setDeviceMetricsOverride', { width: w, height: 800, deviceScaleFactor: 2, mobile: true });
 await pantalla(360);
 await send('Emulation.setScrollbarsHidden', { hidden: true });
@@ -93,7 +96,7 @@ const MEDIR = `(()=>{
     cortan:casillas.filter(c=>c.tw>c.util+0.5).map(c=>c.txt+' '+c.tw+'/'+c.util) };
 })()`;
 const TAMANO = fs => `(()=>{ ${fs ? `document.documentElement.setAttribute('data-fs','${fs}')` : `document.documentElement.removeAttribute('data-fs')`}; return 1; })()`;
-const REPINTAR = `(()=>{ gmRender(); return 1; })()`;
+const REPINTAR = `(()=>{ GM.abiertos=[0,1,2]; gmRender(); return 1; })()`; // v786 pliega los que no van: aquí se miden los tres
 
 for (const tema of ['claro', 'oscuro']) {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema === 'oscuro' ? 'dark' : 'light' }] });
@@ -104,7 +107,7 @@ for (const tema of ['claro', 'oscuro']) {
   await sleep(1400);
   await ev(`(()=>{ const b=[...document.querySelectorAll('.mood-btn')][0]; if(b)b.click(); return 1; })()`); await sleep(1400);
   await ev(`(()=>{ const st=document.createElement('style'); st.textContent='#install-banner,#install-pill,.install-pill,#ios-install,.toast{display:none!important}'; document.head.appendChild(st); return 1; })()`);
-  for (const w of [360, 390]) for (const fs of ['', 'lg', 'xl']) {
+  for (const w of [320, 360, 375, 390]) for (const fs of ['', 'lg', 'xl']) { // v845 · también 320 y 375
     // El tamaño se pone, se repinta y se mide en OTRO paso: medir en el acto mide la talla anterior (gotcha de v680).
     await pantalla(w); await ev(TAMANO(fs)); await sleep(250); await ev(REPINTAR); await sleep(250);
     const n = await ev(LLENAR); await sleep(250);

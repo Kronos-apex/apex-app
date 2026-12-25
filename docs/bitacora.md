@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-25 — v845: el número cortado
+- El PO: «autorizado bro, publica la v844 y arregla el número cortado».
+- **Qué pasaba.** Se le había dicho que se cortaba el sugerido de la aproximación y el dropset. Al medir salió más grande: también el peso de la SERIE. A 360 px con «Muy grande», «102.5» necesitaba 41 px y tenía 34; a 320 px con letra normal, 49 contra 44.
+- **Qué cambia.** En esas pantallas el círculo del número (1, 2, 3, la llama o el triángulo) baja debajo del chulo, donde sobraba alto, y las casillas ganan ese ancho. La letra solo baja en 320 px: en pantalla sigue dando 17-18 px. Donde ya cabía no cambia nada.
+- Medido en Chrome con 320, 360, 375, 390, 412 y 430 px y los tres tamaños de letra: caben «102.5», «~102.5», «barra» y «fallo» en las 18 combinaciones. Antes fallaban 8.
+- 📦 La v844 se publicó el 25-dic con su sí. La v845 queda lista y sin publicar.
+- QA: 1 candado nuevo que calcula qué regla manda en cada ancho y letra, con control donde no debe cambiar.
+
 ## 🧾 2026-12-25 — v844: la aproximación y el dropset cuentan la barra
 - El PO: «dale bro, cuenta la barra también en la app actual». Es la misma regla que ya pidió para la app nueva.
 - **Qué pasaba.** La mitad y el 70 % salían solo de los discos. Con 10 kg en discos y barra de 20, el dropset bajaba a 7,5: de 30 a 27,5 en total, casi nada.

@@ -4,6 +4,7 @@
 > «adelgaza el claude md sin perder información»). **El texto de abajo es el original, sin cambios.**
 > La entrada más nueva va ARRIBA. Cada versión desplegada deja aquí qué cambió, qué cazó el QA y con qué se verificó; en CLAUDE.md queda solo la línea de la versión actual.
 
+- **v845 (2026-12-25)** — **el peso ya no se corta en celulares angostos o con letra grande**: el círculo del número baja debajo del chulo y la casilla gana ese ancho, en la serie, la aproximación y el dropset. Lista sin publicar.
 - **v844 (2026-12-25)** — **la aproximación y el dropset cuentan la barra**: la mitad y el 70 % salen de discos + barra y se dicen en discos, con el total debajo; con poquito peso, la barra sola. Solo si la persona eligió cuánto pesa la suya (`parteConBarra`). Lista sin publicar.
 - **v843 (2026-12-25)** — **el dropset de una máquina asistida pone más ayuda, no menos**: sugería el 70 % de la ayuda y la serie salía más dura; ahora sugiere la que deja a la persona en el 70 % de lo que cargaba, con su peso (`dropKgDe`). Lista sin publicar.
 - **v842 (2026-12-25)** — **sin aproximación en las máquinas asistidas**: en dominadas y fondos asistidos el número es la ayuda, y la mitad salía más dura que la serie de trabajo; ya no se ofrece, y la línea del calentamiento nombra el ejercicio donde sí está (`llevaAproximacion`). Lista sin publicar.

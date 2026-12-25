@@ -971,6 +971,7 @@ function gmRender(){
         ${gmSetCellsHTML(gmTrack, ex, ei, si, done, gmSug, gmLastre, gmBarOk?gmBar:null)}
         ${gmTrack==='tiempo'?'':`<button class="gm-check${done?' checked':''}" id="gm-chk-${ei}-${si}" aria-label="Marcar serie ${si+1} como hecha"
           onclick="gmToggleSet(${ei},${si},${stepIdx})">${done?'✓':'○'}</button>`}`;
+      if(row.querySelector('[data-field="kg"]')) row.classList.add('gm-peso'); // v845 · en pantallas angostas esta fila le da más ancho al peso
       if(gmTrack==='tiempo'){
         const go=row.querySelector('.gm-timer-go');
         // v790 · hecha, el mismo botón la desmarca; si no, cuenta y la marca sola al llegar a 0.
@@ -1301,7 +1302,7 @@ function gmAuxRowHTML(ei,ex,tok,kind,num,sug,repsPh,bar){
   const g=f=>getLog(GM.routine.id,ei,tok,f);
   const ro=done?'readonly':'';
   const rid=`gm-aux-${ei}-${tok}`, cid=`gm-auxchk-${ei}-${tok}`;
-  return `<div class="gm-set-row gm-${kind}${done?' set-done':''}" id="${rid}">
+  return `<div class="gm-set-row gm-peso gm-${kind}${done?' set-done':''}" id="${rid}">
     <div class="gm-set-num ${kind}">${num}</div>
     <div><input class="gm-sinput" data-field="kg" inputmode="decimal" type="number" step="0.5" min="0" placeholder="${sug?('~'+sug):sug===0?'barra':'kg'}" value="${g('kg')}" ${ro}${bar?` data-bar="${bar}" data-bsug="${sug??''}"`:''} oninput="setLog('${GM.routine.id}',${ei},'${tok}','kg',this.value)${bar?';gmBarTotal(this)':''}"><div class="gm-sinput-label">${kind==='warm'?'KG · CALENT.':_esAsistida(ex)?'AYUDA · DROP':'KG · DROP'}</div>${bar?`<div class="gm-bar-total">${esc(barTotalLabel(g('kg')||sug,bar))}</div>`:''}</div>
     <div><input class="gm-sinput" data-field="reps" inputmode="numeric" type="number" min="1" placeholder="${repsPh}" value="${g('reps')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','reps',this.value)"><div class="gm-sinput-label">${(typeof repsRotulo==='function'?repsRotulo(ex):'reps').toUpperCase()}</div></div>
