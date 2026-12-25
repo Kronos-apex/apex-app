@@ -33941,6 +33941,37 @@ test('v842 · en una máquina asistida no se propone aproximación, y nada manda
   assert.strictEqual(dice(asis, plancha), '', 'si solo hay asistidas, no se dice');
   assert.strictEqual(dice(plancha), '', 'y sin nada con peso, tampoco');
 });
+test('v843 · el dropset de una máquina asistida pone MÁS ayuda, nunca menos', () => {
+  const fs = require('fs'), path = require('path'), { dropKgDe, dropLoad, esAsistida } = core;
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r/g, '');
+  const dom = { id: 'e231', name: 'Dominadas Asistidas en Máquina', type: 'Compuesto' }, fondos = { id: 'e225', name: 'Fondos en Máquina Asistida', type: 'Compuesto' };
+  // Para TODO peso y TODA ayuda: más ayuda que en la serie, menos que su peso, y carga alrededor del 70 % de lo que cargaba.
+  let vistos = 0;
+  [dom, fondos].forEach(ex => { const paso = core.exerciseStepKg(ex) || 2.5;
+    for (let peso = 40; peso <= 130; peso += 3) for (let ayuda = 5; ayuda < peso; ayuda += 2.5) {
+      const d = dropKgDe(ex, ayuda, peso), va = `${ex.id} · pesa ${peso}, ayuda ${ayuda} -> ${d}`;
+      if (d == null) { assert.ok(peso - ayuda <= 2 * paso, '🔴 se quedó sin sugerencia: ' + va); continue; }
+      vistos++;
+      assert.ok(d > ayuda && d < peso, '🔴 el dropset salió más duro o sin nada que cargar: ' + va);
+      if (peso - ayuda >= 20) assert.ok(Math.abs((peso - d) - 0.7 * (peso - ayuda)) <= paso / 2 + 1e-9, '🔴 no es el 70 % de lo que cargaba: ' + va);
+    } });
+  assert.ok(vistos > 1500, 'CONTROL · casi no se probó nada: ' + vistos);
+  [undefined, null, '', 0, 'abc'].forEach(p => assert.strictEqual(dropKgDe(dom, 30, p), null, 'sin su peso no se inventa un número'));
+  assert.strictEqual(dropKgDe(dom, 0, 70), null);
+  const press = { id: 'e1', name: 'Press de Banca', type: 'Compuesto' };
+  [20, 50, 87.5, 100].forEach(k => assert.strictEqual(dropKgDe(press, k, 70), dropLoad(k), 'CONTROL · los demás siguen igual'));
+  // La puerta real, ejecutada: toma lo que anotó en SU serie (o lo sugerido) y el último peso que registró, no el de la ficha.
+  const a4 = rd('app-4-entreno.js'), saca = n => { const i = a4.indexOf(`\nfunction ${n}(`); assert.ok(i > 0, 'CONTROL · no está ' + n); return a4.slice(i, a4.indexOf('\n', a4.indexOf('}', i))); };
+  const cuerpo = a4.slice(a4.indexOf('\nfunction _dropKg('), a4.indexOf('\n}', a4.indexOf('\nfunction _dropKg(')) + 2);
+  const arma = (anotado, pesajes, ficha) => new Function('dropKgDe', 'nutWeightFor', 'getLog', '_suggestKg', 'DB', 'CUR', saca('_entrenoPesoDe') + cuerpo + '\nreturn _dropKg;')(
+    dropKgDe, core.nutWeightFor, () => anotado, () => 25, { clients: [{ id: 'c', weight: ficha }], bodyweight: { c: pesajes } }, { clientId: 'c' })({ id: 'r' }, dom, 0, 0);
+  assert.strictEqual(arma('30', [{ kg: 70, date: '2026-12-01' }], 95), dropKgDe(dom, 30, 70));
+  assert.strictEqual(arma('', [], '70'), dropKgDe(dom, 25, 70), 'sin anotar, parte de lo sugerido; sin pesajes, de la ficha');
+  assert.strictEqual(arma('30', undefined, undefined), null);
+  // Y la casilla dice que ese número es ayuda.
+  assert.ok(esAsistida(dom) && !esAsistida(press));
+  assert.ok(/kind==='warm'\?'KG · CALENT\.':_esAsistida\(ex\)\?'AYUDA · DROP':'KG · DROP'/.test(sinComentarios(rd('app-6-extra.js'))), '🔴 la casilla volvió a llamar «kg» a la ayuda');
+});
 
 // ══════════════════════════════════════════════════════
 // RESUMEN

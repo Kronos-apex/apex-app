@@ -3650,6 +3650,15 @@ function dropLoad(baseKg, opts) {
 // v842 · ¿este ejercicio lleva series de aproximación? Los de peso, menos las máquinas ASISTIDAS: ahí el número es la
 // ayuda y «la mitad» salía más dura que la serie de trabajo.
 function llevaAproximacion(ex) { return !!ex && exTrack(ex) === 'peso_reps' && !_esAsistida(ex); }
+// v843 · el peso del dropset de ESTE ejercicio. En una máquina asistida bajar es poner MÁS ayuda: la que deja a la persona
+// cargando el 70 % de lo que cargaba (su peso menos la ayuda). Sin su peso no hay cuenta, y no se sugiere nada.
+function dropKgDe(ex, kg, pesoKg) {
+  if (!_esAsistida(ex)) return dropLoad(kg);
+  const ayuda = parseFloat(kg), peso = parseFloat(pesoKg), paso = exerciseStepKg(ex) || 2.5;
+  if (!(ayuda > 0) || !(peso > ayuda)) return null;
+  const mas = Math.max(_techoGrilla(ayuda + paso, paso), Math.round((peso - 0.7 * (peso - ayuda)) / paso) * paso);
+  return mas < peso ? mas : null;
+}
 
 // ── Perfil de carga corporal: ¿conviene priorizar máquina/asistido y bajo impacto? ──
 // Señales: IMC (peso/estatura²) y relación cintura-talla (RCT = cintura/estatura, el
@@ -17441,6 +17450,8 @@ if (typeof module !== 'undefined' && module.exports) {
     warmupLoad,
     dropLoad,
     llevaAproximacion,
+    dropKgDe,
+    esAsistida: _esAsistida,
     trainingStartTs,
     bmiFrom,
     bodyLoadProfile,

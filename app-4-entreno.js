@@ -2717,9 +2717,11 @@ function _rehomeOrphanDropsets(routine){
 // (`clearWarmDropDone` RETIRADA el 2026-09-20: desmarcaba a mano el calentamiento y los dropsets
 //  recorriendo los ejercicios, y su único llamador es hoy `_wipeSessionFlags`, que los cubre con el
 //  barrido por prefijo `done_<rid>_` sin que se le escape ningún índice viejo. Una sola puerta.)
-// Peso de dropset ≈ 70% del peso registrado en SU serie (o del sugerido).
+// Peso de dropset ≈ 70% del peso registrado en SU serie (o del sugerido). v843 · en una máquina asistida, la ayuda que
+// deja ese 70 % según el peso de la persona (`dropKgDe`).
 function _dropKg(routine,ex,ei,si){
-  return dropLoad(parseFloat(getLog(routine.id,ei,si,'kg'))||_suggestKg(ex)||parseFloat(ex.defaultKg)||0);
+  const kg=parseFloat(getLog(routine.id,ei,si,'kg'))||_suggestKg(ex)||parseFloat(ex.defaultKg)||0;
+  return dropKgDe(ex,kg,_entrenoPesoDe(DB.clients.find(x=>x.id===CUR.clientId)));
 }
 // (buildDropRow — la fila de dropset de la tarjeta clásica — RETIRADA en F5b 2026-07-06;
 // el guiado pinta la suya vía gmAuxRowHTML con las MISMAS claves d<si>.)

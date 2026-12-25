@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-25 — v843: el dropset de una máquina asistida pone más ayuda
+- El PO: «autorizado bro, publica la v842 y arregla el dropset».
+- **Qué pasaba.** El dropset sugería el 70 % del número anotado. En dominadas y fondos asistidos ese número es la ayuda: con 30 kg de ayuda proponía 20, o sea bajar el peso haciéndolo más duro.
+- **Qué cambia.** La persona carga su peso menos la ayuda; el dropset sugiere la ayuda que la deja en el 70 % de esa carga. Con 70 kg de peso y 30 de ayuda: carga 40, el 70 % son 28 y, como la máquina salta de 5 en 5, propone 40 de ayuda. Usa el último peso registrado y, si no hay, el de la ficha; sin ninguno no sugiere número. La casilla dice «AYUDA · DROP».
+- En los demás ejercicios el dropset sale igual que antes.
+- 📦 La v842 se publicó el 25-dic con su sí. La v843 queda lista y sin publicar.
+- QA: 1 prueba nueva que recorre pesos de 40 a 130 kg con todas las ayudas y ejecuta la puerta real.
+
 ## 🧾 2026-12-25 — v842: sin aproximación en las máquinas asistidas
 - El PO: «autorizado bro, […] quita la aproximación en asistidas». Salió al construir la misma regla en la app nueva.
 - **Qué pasaba.** En dominadas y fondos asistidos el número es la AYUDA. «Mostrar» en los sets de calentamiento sugería la mitad: con 30 kg de ayuda proponía 15, o sea una serie liviana más dura que la de trabajo.
