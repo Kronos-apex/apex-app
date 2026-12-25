@@ -946,7 +946,8 @@ function gmRender(){
     // (paridad con la clásica buildWarmupSection) + la fila cuando está visible. Antes el guiado
     // solo pintaba la fila si YA estaba activada, sin el botón para activarla → el usuario no
     // encontraba las series de aproximación ni el botón "mostrar" (reporte Camilo 2026-07-04).
-    if(gmTrack==='peso_reps'){
+    // v842 · en las máquinas asistidas no se ofrece (`llevaAproximacion`).
+    if(llevaAproximacion(ex)){
       const _wShown=exWarmShown(GM.routine,ei);
       const wh=document.createElement('div');
       wh.className='gm-warm-toggle';
@@ -3049,8 +3050,10 @@ function renderWarmup(exercises){
   // La "Aproximación" (series con % del peso) vive en los Sets de calentamiento POR ejercicio (en
   // cada tarjeta) — aquí no se duplica. v721 · pero es el paso 4 de la receta y llega oculto tras
   // un «Mostrar»: una línea al final dice dónde está, solo si la sesión trae algo con peso.
-  const _wuAprox=(exercises||[]).some(e=>exTrack(e)==='peso_reps')
-    ?`<div class="wu-aprox-nota"><span class="wu-ic">${_gmIco('flame',14,'')}</span> Después, en tu primer ejercicio con peso, toca «Mostrar» en «Sets de calentamiento»: son tus series livianas antes de las de verdad.</div>`:'';
+  // v842 · si el primero con peso es una máquina asistida, ahí no hay «Mostrar»: se nombra el ejercicio donde sí está.
+  const _wuDonde=(exercises||[]).find(llevaAproximacion), _wuPrimero=(exercises||[]).find(e=>exTrack(e)==='peso_reps');
+  const _wuAprox=_wuDonde
+    ?`<div class="wu-aprox-nota"><span class="wu-ic">${_gmIco('flame',14,'')}</span> Después, en ${_wuDonde===_wuPrimero?'tu primer ejercicio con peso':'«'+esc(_wuDonde.name)+'»'}, toca «Mostrar» en «Sets de calentamiento»: son tus series livianas antes de las de verdad.</div>`:'';
   // v721 · EL CARDIO SUAVE, paso 1 de toda receta. «Ya vengo caliente» lo da por hecho a quien llegó
   // caminando o en bici: salta SOLO este bloque, nunca la movilidad ni la aproximación (Laura §4).
   // Es la misma marca que su ✓ (`wuToggle`), así que no hay un segundo estado que se pueda separar.

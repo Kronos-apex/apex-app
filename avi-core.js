@@ -3647,6 +3647,9 @@ function warmupLoad(workKg, opts) {
 function dropLoad(baseKg, opts) {
   return warmupLoad(baseKg, Object.assign({ frac: 0.7 }, opts || {}));
 }
+// v842 · ¿este ejercicio lleva series de aproximación? Los de peso, menos las máquinas ASISTIDAS: ahí el número es la
+// ayuda y «la mitad» salía más dura que la serie de trabajo.
+function llevaAproximacion(ex) { return !!ex && exTrack(ex) === 'peso_reps' && !_esAsistida(ex); }
 
 // ── Perfil de carga corporal: ¿conviene priorizar máquina/asistido y bajo impacto? ──
 // Señales: IMC (peso/estatura²) y relación cintura-talla (RCT = cintura/estatura, el
@@ -17437,6 +17440,7 @@ if (typeof module !== 'undefined' && module.exports) {
     PROG_RAISE_OVER_REPS,
     warmupLoad,
     dropLoad,
+    llevaAproximacion,
     trainingStartTs,
     bmiFrom,
     bodyLoadProfile,

@@ -25420,7 +25420,8 @@ test('🔴 v721 · «Ya vengo caliente», la línea de la aproximación y lo ret
   assert.ok(/\.wu-caliente\[hidden\]\{display:none\}/.test(css), '🔴 el botón ya hecho no se va: su display le gana a [hidden]');
   assert.ok(/\.wu-caliente\{[^}]*min-height:36px/.test(css), 'el botón tiene que medir 36 px de alto para el dedo');
   // La aproximación solo se nombra si la sesión trae algo con peso.
-  assert.ok(/_wuAprox=\(exercises\|\|\[\]\)\.some\(e=>exTrack\(e\)==='peso_reps'\)/.test(cuerpo), 'la línea de la aproximación sale aunque no haya nada con peso');
+  // v842 · y no en una máquina asistida: la pregunta es `llevaAproximacion`, y la línea la ejecuta el candado de v842.
+  assert.ok(/_wuDonde=\(exercises\|\|\[\]\)\.find\(llevaAproximacion\)/.test(cuerpo) && /_wuAprox=_wuDonde\s*\?/.test(cuerpo), 'la línea de la aproximación sale aunque no haya nada con peso');
   assert.ok(/\$\{_wuAprox\}/.test(cuerpo), 'la línea de la aproximación no se pinta');
   // 🔴 SIN EMOJIS (el PO eligió la opción C, 24-oct) y, desde v761, SIN el número suelto de cada fila: el orden lo dicen los
   //    rótulos de los tres grupos («1 · CARDIO SUAVE», «2 · EN LA COLCHONETA · todo seguido», «3 · DE PIE · ya para entrenar»,
@@ -33907,6 +33908,38 @@ test('v841 · la felicitación no dice «Cuerpo completo completo»', () => {
   // CONTROL: los demás nombres la siguen llevando.
   assert.strictEqual(dice('Torso'), '¡Bien hecho, Karen! Torso completo: 12 de 12 series 👏');
   assert.strictEqual(dice('Complemento de brazo'), '¡Bien hecho, Karen! Complemento de brazo completo: 12 de 12 series 👏');
+});
+test('v842 · en una máquina asistida no se propone aproximación, y nada manda a buscarla ahí', () => {
+  const fs = require('fs'), path = require('path');
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r/g, '');
+  const src1 = rd('app-1-infra.js'), { llevaAproximacion, exTrack } = core;
+  // `_leerCatalogo` no trae el tipo ni la medida, y sin ellos todo parece de peso: se leen de la misma línea del catálogo.
+  const cat = _leerCatalogo(src1).map(e => {
+    const i = src1.search(new RegExp("\\{\\s*id:\\s*'" + e.id + "'")), w = src1.slice(i, src1.indexOf('\n', i)), dato = c => (new RegExp('\\b' + c + ":\\s*'([^']+)'").exec(w) || [])[1];
+    return { ...e, type: dato('type'), track: dato('track') };
+  });
+  assert.ok(cat.length >= 300 && cat.every(e => e.type), 'CONTROL · hay ejercicios sin tipo');
+  const sin = cat.filter(e => exTrack(e) === 'peso_reps' && !llevaAproximacion(e)).map(e => e.name).sort();
+  assert.deepStrictEqual(sin, ['Dominadas Asistidas en Máquina', 'Fondos en Máquina Asistida'], 'solo salen las dos asistidas del catálogo');
+  assert.ok(llevaAproximacion({ id: 'p1', name: 'Press de Banca con Barra', type: 'Compuesto' }), 'CONTROL · los demás de peso la siguen llevando');
+  assert.ok(!llevaAproximacion({ id: 'p2', name: 'Dominada ASISTIDA con contrapeso', type: 'Compuesto' }), 'también la que creó el coach con su nombre');
+  assert.ok(!llevaAproximacion({ id: 'e17', name: 'Plancha', type: 'Isométrico' }) && !llevaAproximacion(null));
+  // El guiado: el encabezado con «Mostrar» y su fila nacen SOLO detrás de esa pregunta.
+  const app = sinComentarios(rd('app-6-extra.js')), gr = app.slice(app.indexOf('function gmRender(){'), app.indexOf('function gmPickMood('));
+  const abre = gr.indexOf('if(llevaAproximacion(ex)){'); let k = gr.indexOf('{', abre), hondo = 0;
+  do { hondo += gr[k] === '{' ? 1 : gr[k] === '}' ? -1 : 0; k++; } while (hondo > 0 && k < gr.length);
+  const dentro = abre < 0 ? '' : gr.slice(abre, k), quita = gr.replace(dentro, '');
+  assert.ok(/wh\.className='gm-warm-toggle'/.test(dentro) && /_warmupKg\(ex\)/.test(dentro) && !/gm-warm-toggle|_warmupKg\(/.test(quita), '🔴 el guiado volvió a ofrecer la aproximación en todo lo de peso');
+  assert.strictEqual((app.match(/'gm-warm-toggle'/g) || []).length, 1, '🔴 hay otra puerta que la ofrece');
+  // La línea del calentamiento, ejecutada: nunca manda a tocar un botón que no está.
+  const ini = app.indexOf('const _wuDonde='), fin = app.indexOf('const _cardio=', ini); assert.ok(ini > 0 && fin > ini, 'CONTROL · no encontré la línea');
+  const nota = new Function('exercises', 'llevaAproximacion', 'exTrack', 'esc', '_gmIco', app.slice(ini, fin) + '\nreturn _wuAprox;');
+  const dice = (...l) => nota(l, llevaAproximacion, exTrack, core.esc || (x => String(x)), () => '').replace(/<[^>]+>/g, '').trim();
+  const asis = { id: 'e231', name: 'Dominadas Asistidas en Máquina', type: 'Compuesto' }, remo = { id: 'r', name: 'Remo con Barra', type: 'Compuesto' }, plancha = { id: 'e17', name: 'Plancha', type: 'Isométrico' };
+  assert.ok(/^Después, en tu primer ejercicio con peso, toca «Mostrar»/.test(dice(plancha, remo, asis)));
+  assert.ok(/^Después, en «Remo con Barra», toca «Mostrar»/.test(dice(asis, remo)));
+  assert.strictEqual(dice(asis, plancha), '', 'si solo hay asistidas, no se dice');
+  assert.strictEqual(dice(plancha), '', 'y sin nada con peso, tampoco');
 });
 
 // ══════════════════════════════════════════════════════

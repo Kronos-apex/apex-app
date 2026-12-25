@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-25 — v842: sin aproximación en las máquinas asistidas
+- El PO: «autorizado bro, […] quita la aproximación en asistidas». Salió al construir la misma regla en la app nueva.
+- **Qué pasaba.** En dominadas y fondos asistidos el número es la AYUDA. «Mostrar» en los sets de calentamiento sugería la mitad: con 30 kg de ayuda proponía 15, o sea una serie liviana más dura que la de trabajo.
+- **Qué cambia.** Ese encabezado ya no sale en ellas. La línea del calentamiento que manda a tocar «Mostrar» nombra el ejercicio donde sí está, y no sale si la sesión solo trae asistidas.
+- Queda igual: el dropset en una asistida sugiere el 70 % de la ayuda, que también la vuelve más dura. Se le avisó al PO; sin su sí no se toca.
+- 📦 v837, v838, v839, v840 y v841 se publicaron juntas el 25-dic («autorizado bro, publica las cinco versiones»), con la llave nueva de los avisos ya puesta en Supabase. La v842 queda lista y sin publicar.
+- QA: 1 prueba nueva que recorre el catálogo real y ejecuta la línea del calentamiento.
+
 ## 🧾 2026-12-25 — v841: el permiso, el dolor sin responder, los días del plan y una frase
 - El PO: «autorizado bro, corrige las cuatro cosas sin publicar». Las cuatro salieron al construir lo mismo en la app nueva.
 - **La fecha del permiso de datos.** `consentSame` comparaba también la edad: cuando alguien cumplía años y el coach se la corregía en la ficha, su autorización quedaba con fecha de hoy, con el texto legal de hoy y a nombre del coach. La edad sola ya no cuenta; cuenta si hace pasar de adulto a menor o al revés, y el acudiente se sigue comparando.
