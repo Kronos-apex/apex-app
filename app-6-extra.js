@@ -957,7 +957,7 @@ function gmRender(){
       wh.querySelector('button').onclick=()=>gmToggleExWarm(ei);
       setsEl.appendChild(wh);
       if(_wShown){
-        setsEl.insertAdjacentHTML('beforeend', gmAuxRowHTML(ei,ex,WARM_SI,'warm',_gmIco('flame',13,'🔥'), _warmupKg(ex), '12'));
+        setsEl.insertAdjacentHTML('beforeend', gmAuxRowHTML(ei,ex,WARM_SI,'warm',_gmIco('flame',13,'🔥'), _warmupKg(ex,gmBarOk?gmBar:null), '12', gmBarOk?gmBar:null));
       }
     }
     steps.forEach(({si, stepIdx}) => {
@@ -993,7 +993,7 @@ function gmRender(){
       }
       // 🔻 Dropset de ESTA serie (si se activó deslizando) — bajo su serie
       if(gmTrack==='peso_reps' && dropSetOn(GM.routine,ei,si)){
-        setsEl.insertAdjacentHTML('beforeend', gmAuxRowHTML(ei,ex,dropTok(si),'drop',_gmIco('tridown',12,'🔻'), _dropKg(GM.routine,ex,ei,si), 'fallo'));
+        setsEl.insertAdjacentHTML('beforeend', gmAuxRowHTML(ei,ex,dropTok(si),'drop',_gmIco('tridown',12,'🔻'), _dropKg(GM.routine,ex,ei,si,gmBarOk?gmBar:null), 'fallo', gmBarOk?gmBar:null));
       }
       // v689 · el aviso de salto, bajo la serie donde se anotó (sin responder: si lo ignora, no pasa nada)
       if(gmTrack==='peso_reps' && typeof sessionJump==='function'){ const _sj=sessionJump(GM.routine,ei,ex);
@@ -1229,7 +1229,7 @@ function gmBarLine(ei,ex,bkIn,okIn){
 // v714 · el total con barra se reescribe al teclear, sin repintar el guiado (repintar le quitaría el foco).
 function gmBarTotal(inp){
   const sub=inp&&inp.parentElement&&inp.parentElement.querySelector('.gm-bar-total');
-  if(sub&&typeof barTotalLabel==='function') sub.textContent=barTotalLabel(inp.value,inp.dataset.bar);
+  if(sub&&typeof barTotalLabel==='function') sub.textContent=barTotalLabel(inp.value||inp.dataset.bsug,inp.dataset.bar); // v844 · `bsug`: el sugerido de la aproximación o el dropset
   // v783 · si es la serie de la tarjeta «En cada lado», la tarjeta sigue al número (vacía = vuelve al gris).
   const row=inp&&inp.closest&&inp.closest('.gm-set-row');
   const m=row&&/^gm-set-(\d+)-(\d+)$/.exec(row.id);
@@ -1295,14 +1295,15 @@ function gmToggleExWarm(ei){
 
 // Fila auxiliar del guiado (calentamiento/dropset): NO entra en GM.steps ni dispara
 // descanso. El usuario la marca manualmente; no toca volumen/récords (token w0/d0).
-function gmAuxRowHTML(ei,ex,tok,kind,num,sug,repsPh){
+// v844 · `bar` (la barra que ELIGIÓ): debajo del peso va el total con la barra, y si toca con la barra sola la casilla dice «barra».
+function gmAuxRowHTML(ei,ex,tok,kind,num,sug,repsPh,bar){
   const done=isDone(GM.routine.id,ei,tok);
   const g=f=>getLog(GM.routine.id,ei,tok,f);
   const ro=done?'readonly':'';
   const rid=`gm-aux-${ei}-${tok}`, cid=`gm-auxchk-${ei}-${tok}`;
   return `<div class="gm-set-row gm-${kind}${done?' set-done':''}" id="${rid}">
     <div class="gm-set-num ${kind}">${num}</div>
-    <div><input class="gm-sinput" data-field="kg" inputmode="decimal" type="number" step="0.5" min="0" placeholder="${sug?('~'+sug):'kg'}" value="${g('kg')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','kg',this.value)"><div class="gm-sinput-label">${kind==='warm'?'KG · CALENT.':_esAsistida(ex)?'AYUDA · DROP':'KG · DROP'}</div></div>
+    <div><input class="gm-sinput" data-field="kg" inputmode="decimal" type="number" step="0.5" min="0" placeholder="${sug?('~'+sug):sug===0?'barra':'kg'}" value="${g('kg')}" ${ro}${bar?` data-bar="${bar}" data-bsug="${sug??''}"`:''} oninput="setLog('${GM.routine.id}',${ei},'${tok}','kg',this.value)${bar?';gmBarTotal(this)':''}"><div class="gm-sinput-label">${kind==='warm'?'KG · CALENT.':_esAsistida(ex)?'AYUDA · DROP':'KG · DROP'}</div>${bar?`<div class="gm-bar-total">${esc(barTotalLabel(g('kg')||sug,bar))}</div>`:''}</div>
     <div><input class="gm-sinput" data-field="reps" inputmode="numeric" type="number" min="1" placeholder="${repsPh}" value="${g('reps')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','reps',this.value)"><div class="gm-sinput-label">${(typeof repsRotulo==='function'?repsRotulo(ex):'reps').toUpperCase()}</div></div>
     <button class="gm-check ${kind}${done?' checked':''}" id="${cid}" aria-label="Marcar ${kind==='warm'?'calentamiento':'dropset'} como hecho" onclick="gmToggleAux(${ei},'${tok}','${rid}','${cid}')">${done?'✓':'○'}</button>
   </div>`;

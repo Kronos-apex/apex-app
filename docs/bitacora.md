@@ -4,6 +4,15 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-25 — v844: la aproximación y el dropset cuentan la barra
+- El PO: «dale bro, cuenta la barra también en la app actual». Es la misma regla que ya pidió para la app nueva.
+- **Qué pasaba.** La mitad y el 70 % salían solo de los discos. Con 10 kg en discos y barra de 20, el dropset bajaba a 7,5: de 30 a 27,5 en total, casi nada.
+- **Qué cambia.** Salen de discos + barra y se dicen en discos: 62,5 con barra de 20 da 22,5 de aproximación (42,5 en total) y 37,5 de dropset (57,5). Con poquito peso toca la barra sola: la casilla dice «barra» y debajo «20 kg con barra». El total con la barra sale debajo de las dos, igual que en las series.
+- **Solo con la barra ELEGIDA** (`sessionBarConfirmed`). Si la persona no ha dicho cuánto pesa la suya, no se sabe si sus kilos ya la traen dentro: queda como antes. La línea de la barra ya se lo pregunta.
+- No toca el volumen, los récords ni el peso sugerido.
+- 📦 La v843 se publicó el 25-dic con su sí. La v844 queda lista y sin publicar.
+- QA: 1 prueba nueva que recorre pesos de 2,5 a 200 con cuatro barras y ejecuta las dos puertas, la fila y el total al teclear.
+
 ## 🧾 2026-12-25 — v843: el dropset de una máquina asistida pone más ayuda
 - El PO: «autorizado bro, publica la v842 y arregla el dropset».
 - **Qué pasaba.** El dropset sugería el 70 % del número anotado. En dominadas y fondos asistidos ese número es la ayuda: con 30 kg de ayuda proponía 20, o sea bajar el peso haciéndolo más duro.

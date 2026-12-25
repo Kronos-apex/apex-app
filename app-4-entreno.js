@@ -2654,9 +2654,10 @@ function _suggestKg(ex){
   return i?i.sug:null;
 }
 // Peso ligero sugerido para el calentamiento ≈ 50% del peso de trabajo, redondeado a
-// 2.5 kg (sin bajar de 2.5). Devuelve null si no hay referencia de carga.
-function _warmupKg(ex){
-  return warmupLoad(_suggestKg(ex)||parseFloat(ex.defaultKg)||0);
+// 2.5 kg (sin bajar de 2.5). Devuelve null si no hay referencia de carga. v844 · `bar` = la barra que ELIGIÓ (o null):
+// la mitad es de discos + barra, y 0 quiere decir la barra sola.
+function _warmupKg(ex,bar){
+  return parteConBarra(_suggestKg(ex)||parseFloat(ex.defaultKg)||0,bar,0.5);
 }
 // Estado de "mostrar/ocultar calentamiento" por ejercicio (default: OCULTO). El toggle
 // del guiado es gmToggleExWarm (app-6); comparte esta clave wshow_. (toggleExWarm y
@@ -2718,10 +2719,10 @@ function _rehomeOrphanDropsets(routine){
 //  recorriendo los ejercicios, y su único llamador es hoy `_wipeSessionFlags`, que los cubre con el
 //  barrido por prefijo `done_<rid>_` sin que se le escape ningún índice viejo. Una sola puerta.)
 // Peso de dropset ≈ 70% del peso registrado en SU serie (o del sugerido). v843 · en una máquina asistida, la ayuda que
-// deja ese 70 % según el peso de la persona (`dropKgDe`).
-function _dropKg(routine,ex,ei,si){
+// deja ese 70 % según el peso de la persona (`dropKgDe`). v844 · `bar` = la barra que ELIGIÓ, y 0 = la barra sola.
+function _dropKg(routine,ex,ei,si,bar){
   const kg=parseFloat(getLog(routine.id,ei,si,'kg'))||_suggestKg(ex)||parseFloat(ex.defaultKg)||0;
-  return dropKgDe(ex,kg,_entrenoPesoDe(DB.clients.find(x=>x.id===CUR.clientId)));
+  return dropKgDe(ex,kg,_entrenoPesoDe(DB.clients.find(x=>x.id===CUR.clientId)),bar);
 }
 // (buildDropRow — la fila de dropset de la tarjeta clásica — RETIRADA en F5b 2026-07-06;
 // el guiado pinta la suya vía gmAuxRowHTML con las MISMAS claves d<si>.)

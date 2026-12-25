@@ -24891,7 +24891,7 @@ test('🔒 v714 · en el guiado: KG siempre, total solo con la barra ELEGIDA, y 
   // La línea dice qué se anota (Sofía, 28-sep: TODOS los discos, no los de un lado).
   assert.ok(e6.includes('`Barra de ${bk} kg · anota todos los discos`'), '🔴 la línea de la barra ya no dice qué se anota');
   const tot = e6.slice(e6.indexOf('function gmBarTotal('), e6.indexOf('\nfunction ', e6.indexOf('function gmBarTotal(') + 10));
-  assert.ok(/sub\.textContent=barTotalLabel\(inp\.value,inp\.dataset\.bar\)/.test(tot), '🔴 gmBarTotal no reescribe con lo tecleado');
+  assert.ok(/sub\.textContent=barTotalLabel\(inp\.value\|\|inp\.dataset\.bsug,inp\.dataset\.bar\)/.test(tot), '🔴 gmBarTotal no reescribe con lo tecleado');
   // Ejecutar las celdas de verdad: con barra elegida (15) y 60 anotados → KG + «75 kg con barra»; sin barra → KG solo.
   const fnSrc = (e6.match(/function gmSetCellsHTML\([\s\S]*?\n\}/) || [])[0];
   assert.ok(fnSrc, 'CONTROL: encontré gmSetCellsHTML');
@@ -33929,7 +33929,7 @@ test('v842 · en una máquina asistida no se propone aproximación, y nada manda
   const abre = gr.indexOf('if(llevaAproximacion(ex)){'); let k = gr.indexOf('{', abre), hondo = 0;
   do { hondo += gr[k] === '{' ? 1 : gr[k] === '}' ? -1 : 0; k++; } while (hondo > 0 && k < gr.length);
   const dentro = abre < 0 ? '' : gr.slice(abre, k), quita = gr.replace(dentro, '');
-  assert.ok(/wh\.className='gm-warm-toggle'/.test(dentro) && /_warmupKg\(ex\)/.test(dentro) && !/gm-warm-toggle|_warmupKg\(/.test(quita), '🔴 el guiado volvió a ofrecer la aproximación en todo lo de peso');
+  assert.ok(/wh\.className='gm-warm-toggle'/.test(dentro) && /_warmupKg\(ex,gmBarOk\?gmBar:null\)/.test(dentro) && !/gm-warm-toggle|_warmupKg\(/.test(quita), '🔴 el guiado volvió a ofrecer la aproximación en todo lo de peso');
   assert.strictEqual((app.match(/'gm-warm-toggle'/g) || []).length, 1, '🔴 hay otra puerta que la ofrece');
   // La línea del calentamiento, ejecutada: nunca manda a tocar un botón que no está.
   const ini = app.indexOf('const _wuDonde='), fin = app.indexOf('const _cardio=', ini); assert.ok(ini > 0 && fin > ini, 'CONTROL · no encontré la línea');
@@ -33971,6 +33971,44 @@ test('v843 · el dropset de una máquina asistida pone MÁS ayuda, nunca menos',
   // Y la casilla dice que ese número es ayuda.
   assert.ok(esAsistida(dom) && !esAsistida(press));
   assert.ok(/kind==='warm'\?'KG · CALENT\.':_esAsistida\(ex\)\?'AYUDA · DROP':'KG · DROP'/.test(sinComentarios(rd('app-6-extra.js'))), '🔴 la casilla volvió a llamar «kg» a la ayuda');
+});
+test('v844 · la aproximación y el dropset cuentan la barra que la persona eligió, y solo esa', () => {
+  const fs = require('fs'), path = require('path'), { parteConBarra, dropKgDe, warmupLoad, dropLoad } = core;
+  const rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r/g, '');
+  const hip = { id: 'e42', name: 'Hip Thrust con Barra', type: 'Compuesto' };
+  assert.deepStrictEqual([[62.5, 20, 0.5], [62.5, 20, 0.7], [10, 20, 0.5], [10, 20, 0.7], [62.5, 10, 0.7]].map(a => parteConBarra(...a)), [22.5, 37.5, 0, 0, 40]);
+  // Con CUALQUIER peso y barra: más liviano que la serie, nunca discos negativos, y el total es esa parte de todo lo que levanta.
+  let vistos = 0;
+  for (const bar of [10, 15, 20, 25]) for (const frac of [0.5, 0.7]) for (let kg = 2.5; kg <= 200; kg += 2.5) {
+    const d = parteConBarra(kg, bar, frac), va = `${kg} con barra de ${bar} al ${frac * 100} % -> ${d}`;
+    assert.ok(d >= 0 && d < kg && d % 2.5 === 0, '🔴 no sirve: ' + va);
+    if (d > 0) { vistos++; assert.ok(Math.abs(d + bar - frac * (kg + bar)) <= 1.25 + 1e-9, '🔴 no es esa parte del total: ' + va); }
+    else assert.ok(frac * (kg + bar) <= bar + 1.25, '🔴 mandó a la barra sola pudiendo poner discos: ' + va);
+  }
+  assert.ok(vistos > 400, 'CONTROL · casi no se probó nada: ' + vistos);
+  // Sin barra elegida (o «sin barra»), exactamente lo de antes; y sin peso, nada.
+  [null, undefined, '', 0, 'abc'].forEach(b => [5, 10, 62.5, 100].forEach(k => {
+    assert.strictEqual(parteConBarra(k, b, 0.5), warmupLoad(k)); assert.strictEqual(dropKgDe(hip, k, 70, b), dropLoad(k)); }));
+  [0, null, '', undefined].forEach(k => assert.strictEqual(parteConBarra(k, 20, 0.5), null, 'sin peso no se inventa'));
+  assert.strictEqual(dropKgDe({ id: 'e231', name: 'Dominadas Asistidas en Máquina', type: 'Compuesto' }, 30, 70, 20), 40, 'en una asistida manda la ayuda');
+  // Las dos puertas y la fila, ejecutadas.
+  const a4 = rd('app-4-entreno.js'), a6 = rd('app-6-extra.js'), saca = (s, n) => { const i = s.indexOf(`\nfunction ${n}(`); assert.ok(i > 0, 'CONTROL · no está ' + n); return s.slice(i, s.indexOf('\n}', i) + 2); };
+  const puertas = new Function('parteConBarra', 'dropKgDe', '_suggestKg', 'getLog', '_entrenoPesoDe', 'DB', 'CUR', saca(a4, '_warmupKg') + saca(a4, '_dropKg') + '\nreturn {_warmupKg,_dropKg};')(
+    parteConBarra, dropKgDe, () => 62.5, () => '60', () => 70, { clients: [] }, {});
+  assert.deepStrictEqual([puertas._warmupKg(hip, 20), puertas._warmupKg(hip, null), puertas._dropKg({ id: 'r' }, hip, 0, 0, 20), puertas._dropKg({ id: 'r' }, hip, 0, 0, null)], [22.5, 32.5, 35, 42.5]);
+  const fila = (sug, bar, escrito, kind) => new Function('GM', 'isDone', 'getLog', '_esAsistida', 'esc', 'barTotalLabel', 'repsRotulo', saca(a6, 'gmAuxRowHTML') + '\nreturn gmAuxRowHTML;')(
+    { routine: { id: 'r' } }, () => false, (r, e, t, f) => (f === 'kg' ? escrito : ''), core.esAsistida, x => String(x), core.barTotalLabel, () => 'reps')(0, hip, 'd0', kind || 'drop', '', sug, 'fallo', bar);
+  const total = h => (/<div class="gm-bar-total">([^<]*)<\/div>/.exec(h) || [])[1], gris = h => /data-field="kg"[^>]*placeholder="([^"]*)"/.exec(h)[1];
+  assert.deepStrictEqual([gris(fila(37.5, 20, '')), total(fila(37.5, 20, ''))], ['~37.5', '57,5 kg con barra']);
+  assert.deepStrictEqual([gris(fila(0, 20, '', 'warm')), total(fila(0, 20, '', 'warm'))], ['barra', '20 kg con barra'], '🔴 con la barra sola no puede decir «kg» ni «~0»');
+  assert.strictEqual(total(fila(37.5, 20, '40')), '60 kg con barra', 'si escribió, manda lo suyo');
+  assert.ok(gris(fila(null, null, '')) === 'kg' && !/gm-bar-total|data-bar/.test(fila(42.5, null, '')), 'CONTROL · sin barra elegida la fila queda como antes');
+  // El total se reescribe al teclear, y vacía vuelve al sugerido.
+  const pinta = (value, dataset) => { const sub = { textContent: '' }; new Function('barTotalLabel', 'document', saca(a6, 'gmBarTotal') + '\nreturn gmBarTotal;')(core.barTotalLabel, { getElementById: () => null })({ value, dataset, parentElement: { querySelector: () => sub } }); return sub.textContent; };
+  assert.deepStrictEqual([pinta('40', { bar: '20', bsug: '37.5' }), pinta('', { bar: '20', bsug: '37.5' }), pinta('', { bar: '20', bsug: '0' }), pinta('', { bar: '20' })], ['60 kg con barra', '57,5 kg con barra', '20 kg con barra', '']);
+  // Y el guiado solo la pasa si la persona la ELIGIÓ.
+  const gr = sinComentarios(a6); assert.strictEqual((gr.match(/_warmupKg\(ex,gmBarOk\?gmBar:null\), '12', gmBarOk\?gmBar:null\)/g) || []).length, 1);
+  assert.strictEqual((gr.match(/_dropKg\(GM\.routine,ex,ei,si,gmBarOk\?gmBar:null\), 'fallo', gmBarOk\?gmBar:null\)/g) || []).length, 1, '🔴 el dropset cuenta una barra que nadie eligió, o ninguna');
 });
 
 // ══════════════════════════════════════════════════════
