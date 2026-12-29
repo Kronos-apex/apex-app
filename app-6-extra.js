@@ -1304,7 +1304,7 @@ function gmAuxRowHTML(ei,ex,tok,kind,num,sug,repsPh,bar){
   const rid=`gm-aux-${ei}-${tok}`, cid=`gm-auxchk-${ei}-${tok}`;
   return `<div class="gm-set-row gm-peso gm-${kind}${done?' set-done':''}" id="${rid}">
     <div class="gm-set-num ${kind}">${num}</div>
-    <div><input class="gm-sinput" data-field="kg" inputmode="decimal" type="number" step="0.5" min="0" placeholder="${sug?('~'+sug):sug===0?'barra':'kg'}" value="${g('kg')}" ${ro}${bar?` data-bar="${bar}" data-bsug="${sug??''}"`:''} oninput="setLog('${GM.routine.id}',${ei},'${tok}','kg',this.value)${bar?';gmBarTotal(this)':''}"><div class="gm-sinput-label">${kind==='warm'?'KG · CALENT.':_esAsistida(ex)?'AYUDA · DROP':'KG · DROP'}</div>${bar?`<div class="gm-bar-total">${esc(barTotalLabel(g('kg')||sug,bar))}</div>`:''}</div>
+    <div><input class="gm-sinput" data-field="kg" inputmode="decimal" type="text" step="0.5" min="0" placeholder="${sug?('~'+sug):sug===0?'barra':'kg'}" value="${g('kg')}" ${ro}${bar?` data-bar="${bar}" data-bsug="${sug??''}"`:''} oninput="setLog('${GM.routine.id}',${ei},'${tok}','kg',this.value)${bar?';gmBarTotal(this)':''}"><div class="gm-sinput-label">${kind==='warm'?'KG · CALENT.':_esAsistida(ex)?'AYUDA · DROP':'KG · DROP'}</div>${bar?`<div class="gm-bar-total">${esc(barTotalLabel(g('kg')||sug,bar))}</div>`:''}</div>
     <div><input class="gm-sinput" data-field="reps" inputmode="numeric" type="number" min="1" placeholder="${repsPh}" value="${g('reps')}" ${ro} oninput="setLog('${GM.routine.id}',${ei},'${tok}','reps',this.value)"><div class="gm-sinput-label">${(typeof repsRotulo==='function'?repsRotulo(ex):'reps').toUpperCase()}</div></div>
     <button class="gm-check ${kind}${done?' checked':''}" id="${cid}" aria-label="Marcar ${kind==='warm'?'calentamiento':'dropset'} como hecho" onclick="gmToggleAux(${ei},'${tok}','${rid}','${cid}')">${done?'✓':'○'}</button>
   </div>`;
@@ -1457,11 +1457,11 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
     <div class="gm-sinput-label">${label}</div>${B&&B.bar!=null?`<div class="gm-bar-total">${esc(barTotalLabel(val,B.bar))}</div>`:''}</div>`;
   // Peso corporal con lastre activo: celda KG (peso añadido) + REPS, igual que la clásica
   // (mismo campo 'kg' → entra al volumen). Sin lastre: solo REPS a lo ancho.
-  if(track==='reps'&&lastre) return cell('kg','type="number" step="0.5" min="0"','lastre',g('kg'),'LASTRE',false)+cell('reps','type="number" min="1"','',g('reps'),RL,false);
+  if(track==='reps'&&lastre) return cell('kg','type="text" autocomplete="off"','lastre',g('kg'),'LASTRE',false)+cell('reps','type="number" min="1"','',g('reps'),RL,false);
   if(track==='reps') return cell('reps','type="number" min="1"','',g('reps'),RL,true);
   if(track==='tiempo') return cell('secs','type="number" min="0"',holdSecsOf(ex),g('secs')||holdSecsOf(ex),'SEG',false)
     +gmTiempoBotonHTML(ei,si,done); // v790 · un solo botón: cuenta y marca
-  if(track==='cardio') return cell('min','type="number" min="0"','min',g('min')||ex.reps,'MIN',false)+cell('dist','type="number" min="0" step="0.1"','km',g('dist'),'KM',false);
+  if(track==='cardio') return cell('min','type="number" min="0"','min',g('min')||ex.reps,'MIN',false)+cell('dist','type="text" autocomplete="off"','km',g('dist'),'KM',false);
   // v681: con barra se escriben los DISCOS. v714 (el PO, 19-oct: el rótulo «DISCOS» confundía; eligió la
   // opción C): la casilla dice KG como en todo lo demás y debajo va el total con la barra — «60» con barra
   // de 15 → «75 kg con barra». Si se le coló la barra al número, el total le sale raro y se da cuenta.
@@ -1469,7 +1469,7 @@ function gmSetCellsHTML(track, ex, ei, si, done, gmSug, lastre, barSum){
   const B=(barSum!=null&&typeof barTotalLabel==='function')?{bar:barSum}:null;
   // v772 · el número gris viaja en `data-sug` (crudo, sin separador de miles): `gmLogRow` lo guarda si la persona no escribe kilos.
   const _gris=(typeof kgSugeridoGris==='function')?kgSugeridoGris(ex.defaultKg,gmSug):null;
-  return cell('kg','type="number" step="0.5" min="0"'+(_gris!=null?' data-sug="'+_gris+'"':''),ex.defaultKg||(gmSug?fmtMiles(gmSug):'kg'),g('kg'),'KG',false,B)+cell('reps','type="number" min="1"','',g('reps'),RL,false,B&&{});
+  return cell('kg','type="text" autocomplete="off"'+(_gris!=null?' data-sug="'+_gris+'"':''),ex.defaultKg||(gmSug?fmtMiles(gmSug):'kg'),g('kg'),'KG',false,B)+cell('reps','type="number" min="1"','',g('reps'),RL,false,B&&{});
 }
 
 // v814 · ¿falta escribir las reps de esta serie? Si falta: enfoca la casilla, la marca en rojo, lo dice y devuelve
@@ -1700,7 +1700,7 @@ function gmRenderCardio(setsEl, ei, ex, sets){
   card.innerHTML=`
     <div style="display:flex;gap:10px;justify-content:center;margin-bottom:12px">
       <div style="flex:1;max-width:110px"><input id="gm-cardio-min-${ei}" class="gm-sinput" type="number" min="1" inputmode="numeric" placeholder="min" value="${g('min')||ex.reps||20}" ${done>=sets?'readonly':''} oninput="setLog('${rid}',${ei},0,'min',this.value)"><div class="gm-sinput-label">MINUTOS</div></div>
-      <div style="flex:1;max-width:110px"><input id="gm-cardio-km-${ei}" class="gm-sinput" type="number" min="0" step="0.1" inputmode="decimal" placeholder="km" value="${g('dist')||''}" oninput="setLog('${rid}',${ei},0,'dist',this.value)"><div class="gm-sinput-label">KM (OPCIONAL)</div></div>
+      <div style="flex:1;max-width:110px"><input id="gm-cardio-km-${ei}" class="gm-sinput" type="text" min="0" step="0.1" inputmode="decimal" placeholder="km" value="${g('dist')||''}" oninput="setLog('${rid}',${ei},0,'dist',this.value)"><div class="gm-sinput-label">KM (OPCIONAL)</div></div>
     </div>
     <button class="btn bp" id="gm-cardio-btn-${ei}" style="width:100%">${done>=sets?'✓ Completado':'▶ Empezar'}</button>
     ${done>=sets?'':'<div style="font-size:11px;color:var(--t3);margin-top:8px">Te avisamos al terminar — puedes ocultar la pantalla y seguir usando la app</div>'}`;
@@ -2515,7 +2515,7 @@ function _dobRenderStep(step){
         <div class="dob-sub">Será tu peso de inicio. Lo puedes cambiar cuando quieras desde tu perfil.</div>
         <div class="dob-stepper">
           <button class="dob-pm" type="button" onclick="_dobStepBW(-0.5)" aria-label="Bajar">−</button>
-          <input id="dob-bw" class="dob-bwin" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="75.5" value="${_dobC.weight||''}"><span class="dob-bwu">kg</span>
+          <input id="dob-bw" class="dob-bwin" type="text" inputmode="decimal" step="0.1" min="20" max="300" placeholder="75.5" value="${_dobC.weight||''}"><span class="dob-bwu">kg</span>
           <button class="dob-pm" type="button" onclick="_dobStepBW(0.5)" aria-label="Subir">+</button>
         </div>
       </div>
@@ -2531,12 +2531,12 @@ function _dobRenderStep(step){
         <div class="dob-title">Tus medidas</div>
         <div class="dob-sub">Todas son opcionales. Completa las que tengas a mano ahora.</div>
         <div class="dob-grid">
-          <div class="fg"><label class="ilbl">Cintura (cm)</label><input class="inp" id="dob-cintura" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 80"></div>
-          <div class="fg"><label class="ilbl">Cadera (cm)</label><input class="inp" id="dob-cadera" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 95"></div>
-          <div class="fg"><label class="ilbl">Pecho (cm)</label><input class="inp" id="dob-pecho" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 95"></div>
-          <div class="fg"><label class="ilbl">Bíceps der. (cm)</label><input class="inp" id="dob-brazo" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 35"></div>
-          <div class="fg"><label class="ilbl">Muslo der. (cm)</label><input class="inp" id="dob-muslo" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 55"></div>
-          <div class="fg"><label class="ilbl">Pantorrilla der. (cm)</label><input class="inp" id="dob-pantorrilla" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 38"></div>
+          <div class="fg"><label class="ilbl">Cintura (cm)</label><input class="inp" id="dob-cintura" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 80"></div>
+          <div class="fg"><label class="ilbl">Cadera (cm)</label><input class="inp" id="dob-cadera" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 95"></div>
+          <div class="fg"><label class="ilbl">Pecho (cm)</label><input class="inp" id="dob-pecho" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 95"></div>
+          <div class="fg"><label class="ilbl">Bíceps der. (cm)</label><input class="inp" id="dob-brazo" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 35"></div>
+          <div class="fg"><label class="ilbl">Muslo der. (cm)</label><input class="inp" id="dob-muslo" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 55"></div>
+          <div class="fg"><label class="ilbl">Pantorrilla der. (cm)</label><input class="inp" id="dob-pantorrilla" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 38"></div>
         </div>
       </div>
       <div class="dob-foot">

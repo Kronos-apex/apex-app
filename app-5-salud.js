@@ -2623,7 +2623,7 @@ function _flNuevoHtml(){
   const err=k=>e[k]?`<div style="font-size:11.5px;color:var(--ort);margin-top:4px">${esc(e[k])}</div>`:'';
   const num=(id,k,ph,lbl)=>`<div style="flex:1;min-width:96px">
       <label class="ilbl" for="${id}">${lbl}</label>
-      <input class="inp" id="${id}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="${ph}" value="${v(k)}">
+      <input class="inp" id="${id}" type="text" inputmode="decimal" step="0.1" min="0" placeholder="${ph}" value="${v(k)}">
       ${err(k)}</div>`;
   const tab=(base,txt)=>`<button type="button" class="btn ${_flView.base===base?'bp':'bg'} bsm" style="flex:1" onclick="flBase('${base}')" aria-pressed="${_flView.base===base}">${txt}</button>`;
   return _flVolverBuscarHtml()+`
@@ -2643,7 +2643,7 @@ function _flNuevoHtml(){
     <div style="display:flex;gap:6px;margin-bottom:${porcion?'10px':'14px'}">${tab('porcion','Por porción')}${tab('g100','Por 100 g')}</div>
     ${porcion?`<div style="margin-bottom:14px">
       <label class="ilbl" for="bc-porcion">¿De cuántos gramos es esa porción?</label>
-      <input class="inp" id="bc-porcion" type="number" inputmode="decimal" step="0.1" min="1" placeholder="Ej: 30" value="${v('porcionG')}">
+      <input class="inp" id="bc-porcion" type="text" inputmode="decimal" step="0.1" min="1" placeholder="Ej: 30" value="${v('porcionG')}">
       ${err('porcionG')}</div>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       ${num('bc-kcal','kcal','Ej: 120','Calorías')}
@@ -2659,7 +2659,7 @@ function _flNuevoHtml(){
       <div style="flex:2;min-width:140px"><label class="ilbl" for="bc-unlabel">Medida casera <span style="font-weight:600;color:var(--t3)">(opcional)</span></label>
         <input class="inp" id="bc-unlabel" type="text" placeholder="Ej: tarrina" value="${v('un_label')}">${err('un_label')}</div>
       <div style="flex:1;min-width:96px"><label class="ilbl" for="bc-ung">¿Cuánto pesa?</label>
-        <input class="inp" id="bc-ung" type="number" inputmode="decimal" step="0.1" min="1" placeholder="g" value="${v('un_g')}">${err('un_g')}</div>
+        <input class="inp" id="bc-ung" type="text" inputmode="decimal" step="0.1" min="1" placeholder="g" value="${v('un_g')}">${err('un_g')}</div>
     </div>`}
     <button class="btn bp" id="bc-save" style="width:100%;margin-top:16px" onclick="flGuardarProducto()">Guardar y agregar</button>
     <div style="font-size:11.5px;color:var(--t3);text-align:center;margin-top:8px">Tu coach lo revisa después. Mientras tanto ya lo puedes usar.</div>`;

@@ -2630,6 +2630,19 @@ function repsFaltan(escrito) {
   const n = Number(t.replace(',', '.'));
   return !isFinite(n) || n < 1;
 }
+// v847 · LA COMA DEL iPHONE. Las casillas con decimales eran `type="number"`: el iPhone ofrece en su teclado la coma o el
+// punto según la región del celular, y si el navegador no entiende el que salió, la casilla se entrega VACÍA. Ahora son
+// de texto con teclado de números y la app entiende los dos: se escribe con lo que haya y queda guardado con punto.
+// `decTeclea` limpia mientras escribe (deja «12.» a medias); `decCierra`, al salir de la casilla.
+function decTeclea(t) {
+  const s = String(t == null ? '' : t).replace(/,/g, '.').replace(/[^\d.]/g, '');
+  const i = s.indexOf('.');
+  return i < 0 ? s : s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '');
+}
+function decCierra(t) {
+  const s = decTeclea(t).replace(/\.$/, '');
+  return s.startsWith('.') ? '0' + s : s;
+}
 function barTotalLabel(kg, bar) {
   const b = _barNum(bar);
   if (b == null || b <= 0) return '';
@@ -5377,6 +5390,7 @@ function planDays(client) {
 const LOG_MAX = { kg: 1000, lastre: 1000, reps: 999, min: 600, dist: 999, rir: 3 };   // v682: rir 0..3 (3 = «3 o más»)
 function clampLogValue(field, val) {
   const max = LOG_MAX[field];
+  if (typeof val === 'string' && (field === 'kg' || field === 'lastre' || field === 'dist')) val = val.trim().replace(',', '.').replace(/\.$/, '');   // v847 · «12,5» y «12.»
   if (max == null) return val;                    // campo sin tope definido → intacto
   if (val === '' || val == null) return val;      // borrar el campo sigue siendo válido
   const n = parseFloat(val);
@@ -17812,6 +17826,8 @@ if (typeof module !== 'undefined' && module.exports) {
     kgSugeridoGris,
     kgAGuardar,
     repsFaltan,
+    decTeclea,
+    decCierra,
     cambioRutinaHoy,
     cambioRutinaTexto,
     terminarHojaModelo,

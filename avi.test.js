@@ -24883,7 +24883,7 @@ test('🔒 v714 · en el guiado: KG siempre, total solo con la barra ELEGIDA, y 
   const cells = e6.slice(e6.indexOf('function gmSetCellsHTML('), e6.indexOf('\nfunction ', e6.indexOf('function gmSetCellsHTML(') + 10));
   assert.ok(cells.length > 500, 'CONTROL: se recortó gmSetCellsHTML');
   assert.ok(!/DISCOS/.test(e6), '🔴 la casilla vuelve a decir DISCOS');
-  assert.ok(/cell\('kg','type="number" step="0\.5" min="0"'(?:\+\(_gris!=null\?' data-sug="'\+_gris\+'"':''\))?,[^\n]*,g\('kg'\),'KG',false,B\)/.test(cells), '🔴 la casilla del peso con barra no dice KG o no lleva el total');
+  assert.ok(/cell\('kg','type="text" autocomplete="off"'(?:\+\(_gris!=null\?' data-sug="'\+_gris\+'"':''\))?,[^\n]*,g\('kg'\),'KG',false,B\)/.test(cells), '🔴 la casilla del peso con barra no dice KG o no lleva el total');
   assert.ok(/<div class="gm-bar-total">\$\{esc\(barTotalLabel\(val,B\.bar\)\)\}<\/div>/.test(cells), '🔴 el total no se pinta debajo de la casilla (o sin esc)');
   assert.ok(/;gmBarTotal\(this\)/.test(cells), '🔴 el total no se reescribe al teclear');
   // El total solo con la barra ELEGIDA: sin elegir, la línea de arriba se la está preguntando.
@@ -34119,6 +34119,46 @@ test('v846 · quien ya pasó no sale en pendientes, avisos ni listas para escrib
   });
   assert.ok(/if\(notif\.target==='all'\)\{\s*enEstaApp\(DB\.clients\)\.forEach/.test(a5), '🔴 el aviso «a todos» le llegaría');
   assert.ok(/enAppNueva\(\(DB\.clients\|\|\[\]\)\.find\(x=>x\.id===id\)\)/.test(cuerpo(a3, 'sendCoachChatMsg')), '🔴 un mensaje del coach se guardaría donde nadie lo lee');
+});
+
+// ══════════════════════════════════════════════════════
+// v847 · LA COMA DEL iPHONE
+// ══════════════════════════════════════════════════════
+test('🔴 v847 · «12,5» y «12.5» son el mismo peso, a medias y al cerrar', () => {
+  [['12,5', '12.5'], ['12.5', '12.5'], ['12,', '12.'], ['12,5,', '12.5'], ['12,5 kg', '12.5'], [',5', '.5'], ['60', '60'], ['', ''], [null, ''], ['-5', '5'], ['abc', '']]
+    .forEach(([a, b]) => assert.strictEqual(core.decTeclea(a), b, 'al teclear ' + JSON.stringify(a)));
+  [['12,', '12'], [',5', '0.5'], [',', ''], ['102,5', '102.5'], ['60', '60'], ['', '']]
+    .forEach(([a, b]) => assert.strictEqual(core.decCierra(a), b, 'al salir ' + JSON.stringify(a)));
+  // Lo que se guarda de la serie, venga de donde venga (también de un celular con la página vieja).
+  [['kg', '12,5', '12.5'], ['kg', '12.', '12'], ['dist', '3,25', '3.25'], ['kg', '1200,5', '1000'], ['kg', '-2,5', '0'], ['kg', '', ''], ['kg', '60', '60'], ['reps', '12', '12']]
+    .forEach(([f, a, b]) => assert.strictEqual(core.clampLogValue(f, a), b, f + ' ' + JSON.stringify(a)));
+});
+
+test('🔴 v847 · ninguna casilla con decimales vuelve a ser type="number"', () => {
+  const lee = f => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8');
+  let n = 0;
+  ['index.html', 'app-1-infra.js', 'app-2-login.js', 'app-3-coach.js', 'app-4-entreno.js', 'app-5-salud.js', 'app-6-extra.js'].forEach(f => {
+    (lee(f).match(/<input\b[^\n]*?>/g) || []).filter(t => /inputmode="decimal"/.test(t)).forEach(t => { n++; assert.ok(/type="text"/.test(t), `🔴 ${f}: en iPhone la coma dejaría vacía ${t.slice(0, 90)}`); });
+  });
+  assert.ok(n >= 30, 'CONTROL: se miraron las casillas (' + n + ')');
+  const e6 = lee('app-6-extra.js');
+  assert.ok(!/cell\('(?:kg|dist)','type="number"/.test(e6), '🔴 el peso de la serie volvió a type="number"');
+  assert.strictEqual((e6.match(/cell\('(?:kg|dist)','type="text"/g) || []).length, 3, 'CONTROL: peso, lastre y kilómetros');
+});
+
+test('🔴 v847 · la coma se vuelve punto ANTES de que la casilla guarde, sin mover el cursor', () => {
+  const a1 = require('fs').readFileSync(require('path').join(__dirname, 'app-1-infra.js'), 'utf8');
+  const i = a1.indexOf('function _decimalLimpia('), fn = a1.slice(i, a1.indexOf('document.addEventListener', i));
+  assert.ok(i > 0 && fn.length > 200, 'CONTROL: se recortó _decimalLimpia');
+  ['input', 'change'].forEach(t => assert.ok(a1.includes(`document.addEventListener('${t}',_decimalLimpia,true);`), `🔴 «${t}» sin captura: correría después de guardar`));
+  const limpia = new Function('decTeclea', 'decCierra', fn + '\nreturn _decimalLimpia;')(core.decTeclea, core.decCierra);
+  const casilla = (value, p, x) => Object.assign({ tagName: 'INPUT', type: 'text', value, selectionStart: p, cursor: null, modo: 'decimal', getAttribute() { return this.modo; }, setSelectionRange(a) { this.cursor = a; } }, x);
+  const va = (tipo, c) => { limpia({ type: tipo, target: c }); return c; };
+  let c = va('input', casilla('12,5', 3)); assert.deepStrictEqual([c.value, c.cursor], ['12.5', 3], 'coma en la mitad: el cursor queda donde iba');
+  c = va('input', casilla('12.5', 4)); assert.deepStrictEqual([c.value, c.cursor], ['12.5', null], 'si ya está bien no se toca');
+  assert.strictEqual(va('change', casilla('12,', 3)).value, '12');
+  assert.strictEqual(va('input', casilla('hola, qué más', 5, { modo: null })).value, 'hola, qué más', '🔴 le borra el texto a otra casilla');
+  assert.strictEqual(va('input', casilla('arroz, 1', 5, { tagName: 'TEXTAREA' })).value, 'arroz, 1');
 });
 
 // ══════════════════════════════════════════════════════

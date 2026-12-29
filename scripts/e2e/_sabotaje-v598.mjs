@@ -27,7 +27,7 @@ const origHtml = readFileSync(HTML, 'utf8');
 const eolDe = s => (s.includes('\r\n') ? '\r\n' : '\n');
 let muerden = 0, total = 0, inertes = 0;
 
-const INPUT_HOMBROS = '      <div class="fg"><label class="ilbl" for="med-hombros">Hombros (cm)</label><input class="inp" id="med-hombros" type="number" inputmode="decimal" step="0.1" placeholder="Ej: 118"><div class="medhint">Rodeando los dos hombros por la parte más ancha, con los brazos relajados a los lados. Es la más difícil de tomarte solo: pide ayuda o sáltala.</div></div>\n';
+const INPUT_HOMBROS = '      <div class="fg"><label class="ilbl" for="med-hombros">Hombros (cm)</label><input class="inp" id="med-hombros" type="text" inputmode="decimal" step="0.1" placeholder="Ej: 118"><div class="medhint">Rodeando los dos hombros por la parte más ancha, con los brazos relajados a los lados. Es la más difícil de tomarte solo: pide ayuda o sáltala.</div></div>\n';
 
 const matriz = [
   ['1· el campo existe y su CASILLA no (nadie podría llenarlo nunca)',

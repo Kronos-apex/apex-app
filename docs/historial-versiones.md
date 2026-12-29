@@ -4,6 +4,7 @@
 > «adelgaza el claude md sin perder información»). **El texto de abajo es el original, sin cambios.**
 > La entrada más nueva va ARRIBA. Cada versión desplegada deja aquí qué cambió, qué cazó el QA y con qué se verificó; en CLAUDE.md queda solo la línea de la versión actual.
 
+- **v847 (2026-12-29)** — **la coma del iPhone**: las 33 casillas con decimales aceptan coma o punto y guardan punto (`decTeclea`/`decCierra` en avi-core, `_decimalLimpia` en app-1). Antes eran `type="number"` y el iPhone podía entregarlas vacías. Lista sin publicar.
 - **v846 (2026-12-28)** — **«Ya estás en la app nueva»**: a quien pasa a AVI 2 esta app solo le muestra dónde quedó lo suyo y no le deja anotar; el coach la ve al final de la lista, sin alertas (`enAppNueva`/`enEstaApp`/`quedoSinPasar` en avi-core, `app2Mostrar`/`app2Llego` + `#s-app2` en app-2, candado en la migración `20261228_ya_en_avi2`). Nadie ve cambios mientras no se mude a nadie. Publicada el 28-dic, con la migración aplicada antes.
 - **v845 (2026-12-25)** — **el peso ya no se corta en celulares angostos o con letra grande**: el círculo del número baja debajo del chulo y la casilla gana ese ancho, en la serie, la aproximación y el dropset. Publicada.
 - **v844 (2026-12-25)** — **la aproximación y el dropset cuentan la barra**: la mitad y el 70 % salen de discos + barra y se dicen en discos, con el total debajo; con poquito peso, la barra sola. Solo si la persona eligió cuánto pesa la suya (`parteConBarra`). Lista sin publicar.

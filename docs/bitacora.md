@@ -4,6 +4,15 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-29 — v847: la coma del iPhone
+- El PO: una usuaria de iPhone no encuentra el punto en el teclado y no puede apuntar pesos como 12.5. Le pasó igual en dos iPhone distintos.
+- **Qué pasaba.** El teclado de números del iPhone trae coma o punto según la región del celular. La casilla era `type="number"`, y ahí el navegador puede entregarla vacía si no entiende el que salió. Con la casilla vacía se guarda el número gris de sugerencia, o sea un peso que la persona no hizo.
+- **Qué cambia.** Se escribe con coma o con punto, y vale igual: 12,5 queda guardado como 12.5. En las 33 casillas con decimales: el peso de la serie, la aproximación, el dropset, el lastre, los kilómetros, el peso corporal, las medidas y los alimentos propios.
+- El teclado que sale es el mismo de números.
+- ⚠️ Probado en Chrome tecla por tecla, no en un iPhone de verdad: falta que ella lo confirme.
+- QA: 3 pruebas nuevas y el recorrido `scripts/e2e/_verify-coma-decimal.mjs`.
+- 📦 Lista, sin publicar.
+
 ## 🧾 2026-12-28 — v846: «Ya estás en la app nueva»
 - El PO: «dale bro, prepara el cambio en AVI 1 y me lo muestras».
 - **Para qué.** Cuando alguien pase a la app nueva (AVI 2) no puede seguir anotando en esta: se le partiría el historial en dos.

@@ -5,6 +5,21 @@ window.AVI_DEBUG = location.hostname === 'localhost' || location.hostname === '1
 const log  = (...a) => window.AVI_DEBUG && console.log(...a);
 const warn = (...a) => window.AVI_DEBUG && console.warn(...a);
 
+// ══════════ v847 · LA COMA VALE IGUAL QUE EL PUNTO ══════════
+// Todas las casillas con decimales (`type="text" inputmode="decimal"`). Escucha en captura, así que cuando corre lo propio de
+// cada casilla (`setLog`, el total con barra…) el valor ya viene con punto. Regla en `decTeclea`/`decCierra` (avi-core).
+function _decimalLimpia(e){
+  const el=e&&e.target;
+  if(!el||el.tagName!=='INPUT'||el.type!=='text'||el.getAttribute('inputmode')!=='decimal'||typeof decTeclea!=='function') return;
+  const antes=el.value, v=e.type==='change'?decCierra(antes):decTeclea(antes);
+  if(v===antes) return;
+  const p=el.selectionStart;
+  el.value=v;
+  if(e.type==='input'&&p!=null){ const q=decTeclea(antes.slice(0,p)).length; el.setSelectionRange(q,q); }   // corregir en la mitad no manda el cursor al final
+}
+document.addEventListener('input',_decimalLimpia,true);
+document.addEventListener('change',_decimalLimpia,true);
+
 // ══════════ v658 · LA MUDANZA A app.avientrena.com ══════════
 // El PO compró avientrena.com (22-sep-2026) y decidió mudar la app ENTERA ahora, con pocos asesorados,
 // llevando la sesión (aprobado por él: «nadie vuelve a escribir su contraseña»).

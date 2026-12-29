@@ -5397,7 +5397,7 @@ function fbEdit(i){
   if(host.innerHTML){ host.innerHTML=''; return; }      // segundo toque = cerrar
   const v=x=>esc(x==null?'':String(x));
   const campo=(id,lbl,val,tipo)=>'<div style="flex:1;min-width:78px"><label class="ilbl" style="font-size:10.5px">'+lbl+'</label>'+
-    '<input class="inp" id="'+id+'" value="'+v(val)+'"'+(tipo==='num'?' type="number" inputmode="decimal" step="0.1"':'')+' style="padding:7px 9px;font-size:13px"></div>';
+    '<input class="inp" id="'+id+'" value="'+v(val)+'"'+(tipo==='num'?' type="text" inputmode="decimal" step="0.1"':'')+' style="padding:7px 9px;font-size:13px"></div>';
   host.innerHTML='<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--br)">' +
     '<div style="display:flex;gap:7px;margin-bottom:7px">'+campo('fbe-name','Nombre',r.name)+'</div>' +
     '<div style="display:flex;gap:7px;margin-bottom:7px">'+campo('fbe-brand','Marca',r.brand)+'</div>' +
