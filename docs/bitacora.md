@@ -13,14 +13,14 @@
 - **El candado va en la base** (`20261228_ya_en_avi2.sql`), porque un celular con una versión vieja no sabe nada de esto. La seña la pone y la quita solo el programa de la mudanza, que también guarda sus avisos y los devuelve si vuelve.
 - Mientras no se mude a nadie, nadie ve ningún cambio.
 - QA: 9 pruebas nuevas, con 14 daños a propósito y todos cazados; la base, en `avi-2/pruebas/ya-en-avi2.test.ts`; y las dos apps corriendo en Chrome con la mudanza de verdad y gente inventada, en `avi-2/pruebas/ya-en-avi2-navegador.ts`.
-- 🔒 Lista y sin publicar. Orden: primero la migración, después la app, y la primera mudanza de última.
+- 📦 Publicada el 28-dic con su sí («autorizado bro»): primero la migración, después la app. En la base real se probó con las dos cuentas de prueba, en una operación que se deshizo: la persona marcada recibe `en_avi2`, el coach marcado sigue guardando lo del panel y nadie se puede poner la seña. Nadie está marcado todavía.
 
 ## 🧾 2026-12-25 — v845: el número cortado
 - El PO: «autorizado bro, publica la v844 y arregla el número cortado».
 - **Qué pasaba.** Se le había dicho que se cortaba el sugerido de la aproximación y el dropset. Al medir salió más grande: también el peso de la SERIE. A 360 px con «Muy grande», «102.5» necesitaba 41 px y tenía 34; a 320 px con letra normal, 49 contra 44.
 - **Qué cambia.** En esas pantallas el círculo del número (1, 2, 3, la llama o el triángulo) baja debajo del chulo, donde sobraba alto, y las casillas ganan ese ancho. La letra solo baja en 320 px: en pantalla sigue dando 17-18 px. Donde ya cabía no cambia nada.
 - Medido en Chrome con 320, 360, 375, 390, 412 y 430 px y los tres tamaños de letra: caben «102.5», «~102.5», «barra» y «fallo» en las 18 combinaciones. Antes fallaban 8.
-- 📦 La v844 se publicó el 25-dic con su sí. La v845 queda lista y sin publicar.
+- 📦 La v844 se publicó el 25-dic con su sí. La v845 también está publicada (medido el 28-dic).
 - QA: 1 candado nuevo que calcula qué regla manda en cada ancho y letra, con control donde no debe cambiar.
 
 ## 🧾 2026-12-25 — v844: la aproximación y el dropset cuentan la barra
