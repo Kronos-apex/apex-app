@@ -11,7 +11,7 @@
 - El teclado que sale es el mismo de números.
 - ⚠️ Probado en Chrome tecla por tecla, no en un iPhone de verdad: falta que ella lo confirme.
 - QA: 3 pruebas nuevas y el recorrido `scripts/e2e/_verify-coma-decimal.mjs`.
-- 📦 Lista, sin publicar.
+- 📦 Publicada el 29-dic con su sí («dale bro, publica la v847 y avísame»). `_prodcheck` limpio.
 
 ## 🧾 2026-12-28 — v846: «Ya estás en la app nueva»
 - El PO: «dale bro, prepara el cambio en AVI 1 y me lo muestras».
