@@ -289,7 +289,8 @@ Backend: Supabase (apex_data, push_subscriptions, coach_productos, coach_ventas,
    (diaria 8:00 pm, corre al prender si estaba apagada) → exporta user_data, apex_data,
    push_subscriptions, coach_productos, coach_ventas (v748: ventas de suplementos del coach) y tienda_pedidos (v756)
    y cuentas auth (uid↔email) a Desktop\AVI\backups\ (45 días).
-   Requiere service role key en %USERPROFILE%\.avi\service-role.key (JAMÁS en el repo).
+   Requiere la llave secreta NUEVA (API keys → Secret keys → default; cambiada el 28-dic-2026) en %USERPROFILE%\.avi\service-role.key (JAMÁS en el repo).
+   Las 6 Edge Functions ya la reciben: la variable se sigue llamando SUPABASE_SERVICE_ROLE_KEY, pero por dentro trae la nueva (medido en edge_logs).
 Restaurar: corrupción de datos → snapshot de apex_data_backups; pérdida del proyecto → JSON local.
 ```
 

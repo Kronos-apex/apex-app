@@ -11,8 +11,8 @@
 // Programado: Tarea de Windows "AVI backup Supabase" (diaria 8:00 pm,
 //             corre al encender si la PC estaba apagada a esa hora).
 //
-// Requiere la SERVICE ROLE KEY en:  %USERPROFILE%\.avi\service-role.key
-// (Supabase Dashboard → Project Settings → API keys → service_role).
+// Requiere la LLAVE SECRETA en:  %USERPROFILE%\.avi\service-role.key
+// (Supabase Dashboard → Project Settings → API keys → Secret keys → default). La `service_role` vieja la retiran a comienzos de 2027.
 // Esa clave NUNCA va en el repo ni en el frontend — solo en ese archivo.
 // ═══════════════════════════════════════════════════════════════════════
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, statSync } from 'node:fs';
@@ -28,8 +28,8 @@ function die(msg) { console.error('❌ ' + msg); process.exit(1); }
 
 let key;
 try { key = readFileSync(KEY_FILE, 'utf8').trim(); }
-catch { die(`No existe ${KEY_FILE}\n   Pega ahí la service role key (Supabase Dashboard → Project Settings → API keys → service_role) y vuelve a correr.`); }
-if (!key || key.length < 30) die(`${KEY_FILE} está vacío o no parece una service role key.`);
+catch { die(`No existe ${KEY_FILE}\n   Pega ahí la llave secreta (Supabase Dashboard → Project Settings → API keys → Secret keys → default) y vuelve a correr.`); }
+if (!key || key.length < 30) die(`${KEY_FILE} está vacío o no parece una llave secreta.`);
 
 const HDRS = { apikey: key, Authorization: 'Bearer ' + key };
 
