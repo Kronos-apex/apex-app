@@ -4,6 +4,17 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-28 — v846: «Ya estás en la app nueva»
+- El PO: «dale bro, prepara el cambio en AVI 1 y me lo muestras».
+- **Para qué.** Cuando alguien pase a la app nueva (AVI 2) no puede seguir anotando en esta: se le partiría el historial en dos.
+- **Qué ve la persona.** Una sola pantalla: que ya está allá y desde qué día, cuántas rutinas, entrenos, fotos y mensajes pasaron, y el botón para abrirla. Sale también sin señal. Si la devuelven, la pantalla se da cuenta sola y la deja entrar.
+- **A mitad de un entreno** no la saca: espera a que termine. Lo que haya hecho queda en el celular y la pantalla se lo dice.
+- **El coach** la ve al final de la lista con «En la app nueva», sin alertas, pendientes ni avisos. Su ficha y su chat se leen; no se escriben. Si es él quien pasó, «Mi entrenamiento» lo manda a la app nueva y el panel sigue igual.
+- **El candado va en la base** (`20261228_ya_en_avi2.sql`), porque un celular con una versión vieja no sabe nada de esto. La seña la pone y la quita solo el programa de la mudanza, que también guarda sus avisos y los devuelve si vuelve.
+- Mientras no se mude a nadie, nadie ve ningún cambio.
+- QA: 9 pruebas nuevas, con 14 daños a propósito y todos cazados; la base, en `avi-2/pruebas/ya-en-avi2.test.ts`; y las dos apps corriendo en Chrome con la mudanza de verdad y gente inventada, en `avi-2/pruebas/ya-en-avi2-navegador.ts`.
+- 🔒 Lista y sin publicar. Orden: primero la migración, después la app, y la primera mudanza de última.
+
 ## 🧾 2026-12-25 — v845: el número cortado
 - El PO: «autorizado bro, publica la v844 y arregla el número cortado».
 - **Qué pasaba.** Se le había dicho que se cortaba el sugerido de la aproximación y el dropset. Al medir salió más grande: también el peso de la SERIE. A 360 px con «Muy grande», «102.5» necesitaba 41 px y tenía 34; a 320 px con letra normal, 49 contra 44.

@@ -17554,7 +17554,8 @@ test('🔒 CABLEADO v583: la nota se pinta y las CIFRAS no se tocan', () => {
   const i = src.indexOf('function renderHome(');
   const cuerpo = src.slice(i, src.indexOf('\nfunction ', i + 10))
     .split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
-  assert.ok(/coachPendingRenewals\(DB\.clients,\s*now\.getTime\(\)\)/.test(cuerpo),
+  assert.ok(/coachPendingRenewals\(enEstaApp\(DB\.clients\),\s*now\.getTime\(\)\)/.test(cuerpo),   // v846 · quien ya pasó a la app nueva renueva allá
+   
     'la nota dejó de calcularse: las dos cifras vuelven a leerse como un derrumbe el día 6');
   assert.ok(/h-ingr-nota/.test(cuerpo) && /h-actv-nota/.test(cuerpo), 'falta pintar alguna de las dos notas');
   // 🔴 EL CONTROL QUE IMPORTA: la caja del mes sigue siendo la plata que ENTRÓ y «Activos» sigue
@@ -21489,7 +21490,8 @@ test('🔒 CABLEADO v647+v756 · «esperan tu respuesta» entra a los Pendientes
   const a3 = sinComentarios(_srcApp3());
   const cuerpo = (src, fn) => { const i = src.indexOf(fn); assert.ok(i > 0, 'desapareció ' + fn); return src.slice(i, src.indexOf('\n}', i)); };
   assert.strictEqual(core.COACH_NOTICE_PRIORITY[0], 'await', 'los chats que esperan van PRIMERO en los Pendientes');
-  assert.ok(/chatAwaiting\(DB\.clients,DB\.msgs,_coachClears\(\)/.test(cuerpo(a2, 'function _pendDatos(')), '🔴 el aviso ignora lo que el coach eliminó');
+  const pend = cuerpo(a2, 'function _pendDatos(');
+  assert.ok(/aqui=enEstaApp\(DB\.clients\);/.test(pend) && /chatAwaiting\(aqui,DB\.msgs,_coachClears\(\)/.test(pend), '🔴 el aviso ignora lo que el coach eliminó');   // v846 · `aqui` = los que siguen en esta app
   const usar = cuerpo(a3, 'function coachQrUse(');
   assert.ok(!/sendCoachChatMsg|svNow\('ax_m'|DB\.msgs/.test(usar) && /ta\.value\s*=\s*t/.test(usar), '🔴 la frase guardada tiene que ir a la caja, no salir sola');
   assert.ok(/renderCoachQr\(\)/.test(cuerpo(a3, 'function openCoachChat(')), 'el chat no pinta las respuestas guardadas');
@@ -24517,7 +24519,8 @@ test('🔒 v707 · cada bloque de la ficha vive en SU pestaña, y la barra tiene
   // Fuera de las pestañas solo queda la cabecera: quién es y lo que se hace con su ficha.
   const fuera = ficha.replace(/<section class="dt-sec"[\s\S]*?<\/section>/g, '');
   const idsFuera = [...fuera.matchAll(/id="([^"]+)"/g)].map(m => m[1]).sort();
-  assert.deepStrictEqual(idsFuera, ['d-av', 'd-name', 'd-tabs', 'd-tags', 'p-detail'], 'un bloque quedó fuera de las pestañas');
+  // v846 · `d-app2`: «está en la app nueva» va en la cabecera porque vale para todas las pestañas; `d-acc` son los botones que ya estaban ahí.
+  assert.deepStrictEqual(idsFuera, ['d-acc', 'd-app2', 'd-app2-p', 'd-app2-t', 'd-av', 'd-name', 'd-tabs', 'd-tags', 'p-detail'], 'un bloque quedó fuera de las pestañas');
   const css = require('fs').readFileSync(require('path').join(__dirname, 'styles.css'), 'utf8');
   for (const t of core.DETAIL_TABS)
     assert.ok(css.includes('#p-detail[data-dtab="' + t + '"] .dt-sec[data-dt="' + t + '"]'), '🔴 la pestaña ' + t + ' no se puede ver');
@@ -26672,7 +26675,7 @@ test('🔒 v733 · las superficies de COBRO preguntan clientIsChargeable (o el n
   const home = cuerpo(e2, 'function renderHome(');
   const core2 = fs.readFileSync(path.join(__dirname, 'avi-core.js'), 'utf8');
   assert.ok(/function coachVencimientos\([\s\S]{0,200}filter\(c => c && clientIsChargeable\(c\)\)/.test(core2), '🔴 los vencimientos de Pendientes le cobran a Libres');
-  assert.ok(/coachVencimientos\(DB\.clients,now\)/.test(e2), '🔴 los Pendientes no usan coachVencimientos');
+  assert.ok(/coachVencimientos\(aqui,now\)/.test(cuerpo(e2, 'function _pendDatos(')), '🔴 los Pendientes no usan coachVencimientos');
   assert.ok(/if\(!clientIsChargeable\(c\)\)return false; const s=MS\.getStatus\(c\); return s==='active'/.test(home), '🔴 «Activos» cuenta Libres');
   assert.ok(/const _hStatus=c=>\(clientPlan\(c\)==='libre'\)\?'free':MS\.getStatus\(c\)/.test(home) && /order\[_hStatus\(a\)\]/.test(home), '🔴 los prioritarios suben a un Libre «Vencido»');
   assert.ok(/clientIsChargeable\(client\)\|\|MS\.getStatus\(client\)!=='overdue'/.test(cuerpo(e4, 'function renderLapsedBand(')), '🔴 a un Libre le dice «tu plan venció»');
@@ -29772,7 +29775,7 @@ test('🔴 v770 · Pendientes: la fila del fin del mes va después de los cobros
   const a2 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-2-login.js'), 'utf8'));
   assert.ok(a2.includes(`onclick="whatsappTrialEnd('\${escJs(it.waPrueba)}')">WhatsApp</button>`), '🔴 la fila no pinta su botón de WhatsApp');
   assert.ok(a2.includes(`else if(a.t==='prueba'&&typeof trialEndOpen==='function')trialEndOpen(a.id);`), '🔴 tocar la fila no hace nada');
-  assert.ok(a2.includes('proTrialCoachList(DB.clients,DB.history,_trialSeen(),now)'), '🔴 los Pendientes no piden la lista');
+  assert.ok(a2.includes('proTrialCoachList(aqui,DB.history,_trialSeen(),now)'), '🔴 los Pendientes no piden la lista');
   const a3 = sinComentarios(fs.readFileSync(path.join(__dirname, 'app-3-coach.js'), 'utf8'));
   const op = a3.slice(a3.indexOf('function trialEndOpen('), a3.indexOf('\nfunction ', a3.indexOf('function trialEndOpen(') + 10));
   assert.ok(/trialEndMarkSeen\(id\)/.test(op) && /openDetail\(id\)/.test(op) && /renderPendientes\(\)/.test(op), '🔴 abrirla no la saca de Pendientes o no abre su ficha');
@@ -34034,6 +34037,88 @@ test('🔒 v845 · en pantallas angostas el peso no se corta: el círculo baja y
   [['lg', 1.18], ['xl', 1.4]].forEach(([l, z]) => { const t = parseFloat(manda(320, l, '.gm-peso .gm-sinput', 'font-size')); assert.ok(t * z >= 17, `🔴 letra muy chica en 320 con «${l}»: ${t * z}`); });
   // Y la marca la llevan las dos clases de fila: la de la serie (si trae kilos) y la de aproximación y dropset.
   assert.ok(/if\(row\.querySelector\('\[data-field="kg"\]'\)\) row\.classList\.add\('gm-peso'\);/.test(app) && /<div class="gm-set-row gm-peso gm-\$\{kind\}/.test(app), '🔴 hay filas de peso sin la marca');
+});
+
+// ══════════════════════════════════════════════════════
+// v846 · YA ESTÁ EN LA APP NUEVA (AVI 2)
+// La base la prueba `avi-2/pruebas/ya-en-avi2.test.ts`; la app corriendo, `avi-2/pruebas/ya-en-avi2-navegador.ts`.
+// ══════════════════════════════════════════════════════
+const _a2 = require('./avi-core.js');
+const _a2Lee = f => sinComentarios(require('fs').readFileSync(require('path').join(__dirname, f), 'utf8').replace(/\r/g, ''));
+
+test('v846 · quién está en la app nueva: la seña sola, y sin seña nadie', () => {
+  [null, undefined, {}, { profile: {} }, { profile: null }, { enAvi2: '' }, { enAvi2: null }, { name: 'enAvi2' }].forEach(c => assert.strictEqual(_a2.enAppNueva(c), false, JSON.stringify(c)));
+  assert.strictEqual(_a2.enAppNueva({ enAvi2: '2026-12-28T15:00:00Z' }), true, 'como la trae el panel');
+  assert.strictEqual(_a2.enAppNueva({ profile: { enAvi2: '2026-12-28T15:00:00Z' } }), true, 'como viene en la fila');
+  assert.strictEqual(_a2.enAppNueva({ enAvi2: true }), true, '🔴 una seña rara también cierra: la base ya no le recibe nada');
+  assert.strictEqual(_a2.enAppNuevaDesde({ enAvi2: '2026-12-28T15:00:00Z' }), '28 de diciembre');
+  [{}, null, { enAvi2: 'x' }].forEach(c => assert.strictEqual(_a2.enAppNuevaDesde(c), '', '🔴 «Invalid Date» o 1970 en pantalla'));
+  const l = [{ id: 'a' }, null, { id: 'b', enAvi2: '2026-12-28' }]; assert.deepStrictEqual(_a2.enEstaApp(l).map(c => c.id), ['a']); assert.strictEqual(l.length, 3, 'no toca la lista'); assert.deepStrictEqual(_a2.enEstaApp(null), []);
+  assert.ok(!/ 2$/.test(_a2.APP2_NOMBRE), '🔴 «AVI» y «2» quedan en renglones distintos');
+});
+
+test('v846 · dice lo que pasó, con sus números, sin lo borrado ni lo que no tiene', () => {
+  assert.deepStrictEqual(_a2.app2Paso({ routines: [{}, {}], history: Array(1240).fill({}), photos: [{}, { del: true }], msgs: [] }), ['2 rutinas', '1.240 entrenos', '1 foto de progreso']);
+  assert.deepStrictEqual(_a2.app2Paso(null), []); assert.deepStrictEqual(_a2.app2Paso({ history: 'x' }), []);
+});
+
+test('v846 · lo que quedó solo en el celular se dice; lo que ya estaba en la nube, no', () => {
+  const at = '2026-12-28T10:00:00.000Z', s = (id, n) => ({ id, date: at, routineId: 'r' + id, doneSets: n, totalSets: 9 });
+  const nube = { history: [s('1', 9)], msgs: [{ from: 'client', date: at, text: 'a' }], bodyweight: [{ date: '2026-12-01', kg: 70 }], medidas: [], photos: [], prs: {}, profile: {} };
+  assert.strictEqual(_a2.quedoSinPasar(nube, nube).total, 0); assert.strictEqual(_a2.quedoSinPasar(null, nube).total, 0); assert.strictEqual(_a2.quedoSinPasar(nube, null).total, 0, 'sin la nube no se inventa');
+  assert.strictEqual(_a2.quedoSinPasarTexto(_a2.quedoSinPasar({}, nube)), '', 'a un celular vacío no le falta nada');
+  const cel = Object.assign({}, nube, { history: [s('2', 7), s('1', 9)], msgs: nube.msgs.concat({ from: 'client', date: at, text: 'b' }), bodyweight: nube.bodyweight.concat({ date: '2026-12-28', kg: 69 }) });
+  const q = _a2.quedoSinPasar(cel, nube); assert.deepStrictEqual(q, { entrenos: 1, medidas: 1, fotos: 0, mensajes: 1, total: 3 });
+  assert.strictEqual(_a2.quedoSinPasarTexto(q), '1 entreno, 1 medida y 1 mensaje quedaron solo en este celular, sin pasar a la app nueva.');
+  assert.strictEqual(_a2.quedoSinPasarTexto({ entrenos: 1, total: 1 }), '1 entreno quedó solo en este celular, sin pasar a la app nueva.');
+  assert.strictEqual(cel.history.length, 2, 'la copia del celular no se toca');
+});
+
+test('v846 · en el panel va al fondo y sin alarma, aunque deba, le duela algo o haya escrito', () => {
+  const ya = new Date('2026-12-28T15:00:00Z'), pago = [{ date: '2026-01-01', dueDate: '2026-02-01', amount: 1 }];
+  const mal = { id: 'm', name: 'M', enAvi2: '2026-12-28', payments: pago, painCare: [{ area: 'codo', level: 3, at: ya.toISOString() }], wantsCoach: true }, susp = { id: 's', name: 'S', suspended: true }, bien = { id: 'b', name: 'B', payments: pago };
+  const op = { msgs: [{ from: 'client', text: 'x', date: ya.toISOString() }], lastReadTs: null };
+  assert.strictEqual(_a2.clientAttentionRank(mal, [], ya, op).label, '');
+  assert.notStrictEqual(_a2.clientAttentionRank(Object.assign({}, mal, { enAvi2: undefined }), [], ya, op).label, '', 'CONTROL · sin la seña sí es una alarma');
+  assert.deepStrictEqual(_a2.sortClientsByAttention([mal, susp, bien], {}, ya, { m: op }).map(x => x.c.id), ['b', 's', 'm']);
+  const alta = new Date(ya - 3 * 864e5).toISOString(), libre = { id: 'l', name: 'L', selfReg: true, tier: 'libre', createdAt: alta };
+  assert.deepStrictEqual(_a2.coachNoteAudience([libre], {}, ya).todos, ['l'], 'CONTROL'); assert.deepStrictEqual(_a2.coachNoteAudience([Object.assign({}, libre, { enAvi2: 'x' })], {}, ya).todos, [], '🔴 le escribiría a una app que ya no abre');
+});
+
+test('v846 · la seña del coach llega a su ficha del panel y no se inventa', () => {
+  const f = p => _a2.selfClientFromRow({ user_id: 'u', profile: p, routines: [] });
+  assert.strictEqual(f({ name: 'Y', enAvi2: '2026-12-28' }).enAvi2, '2026-12-28'); assert.ok(!('enAvi2' in f({ name: 'Y' })));
+});
+
+test('v846 · al entrar se mira la seña ANTES de abrirle la app, y la copia del celular no se toca', () => {
+  const a3 = _a2Lee('app-3-coach.js'), i = a3.indexOf('async function _enterAuthSession('), f = a3.slice(i, a3.indexOf('\n}\n', i));
+  const sale = f.indexOf('app2Mostrar({row:online?row:null,sena:_sena}); return;'); assert.ok(sale > 0, '🔴 ya no se frena la entrada');
+  assert.ok(sale > f.indexOf("row.role==='coach'"), '🔴 al coach se le cerraría el panel'); ['_cacheAuthRow(', '_applyAuthClientDB(', 'mergeAuthRow(', 'MS.canLogin('].forEach(x => assert.ok(f.indexOf(x) > sale, `🔴 ${x} corre antes de mirar la seña`));
+  assert.ok(/if\(online\)app2Anotar\(_authUid,_sena\);/.test(f), '🔴 sin red se olvidaría, o quien volvió seguiría afuera');
+});
+
+test('v846 · con la app abierta: el refresco pide el perfil, y una negativa de la base no se calla', () => {
+  const a1 = _a2Lee('app-1-infra.js'), p = a1.slice(a1.indexOf('async function _pollAuthClient('), a1.indexOf('async function _pollAuthCoach('));
+  assert.ok(p.indexOf('app2Llego(row.profile.enAvi2); return;') > 0 && p.indexOf('app2Llego') < p.indexOf('mergeMsgs('), '🔴 el refresco no la ve, o pinta antes');
+  const u = a1.slice(a1.indexOf('async upsertOwn('), a1.indexOf('async createFromClient(')); assert.ok(u.indexOf('app2Llego()') < u.indexOf('throw error') && u.indexOf('app2Llego()') > 0, '🔴 guarda y no pasa nada');
+  const re = new Function(a1.match(/function esEnAvi2\(e\)\{[^\n]*\}/)[0] + ';return esEnAvi2')(); assert.ok(re({ message: 'en_avi2' }) && !re({ message: 'x' }) && !re(null) && !re({}));
+});
+
+test('v846 · el candado de la base: lo suyo no se escribe, la seña no se toca y el panel sigue', () => {
+  const sql = require('fs').readFileSync(require('path').join(__dirname, 'supabase/migrations/20261228_ya_en_avi2.sql'), 'utf8').replace(/--[^\n]*/g, '');
+  assert.strictEqual((sql.match(/raise exception 'en_avi2'/g) || []).length, 2, 'la app lo reconoce por ese nombre');
+  ['profile', 'routines', 'history', 'prs', 'bodyweight', 'medidas', 'nutrition', 'photos', 'msgs'].forEach(c => assert.ok(sql.includes('new.' + c) && sql.includes('old.' + c), `🔴 ${c} queda abierta`));
+  ['coach_settings', 'templates'].forEach(c => assert.ok(!sql.includes('new.' + c), `🔴 le cierra el panel al coach: ${c}`));
+  assert.ok(/security definer set search_path = ''/.test(sql) && /new\.client_id <> '_coach'/.test(sql) && /revoke all on function/.test(sql));
+});
+
+test('v846 · quien ya pasó no sale en pendientes, avisos ni listas para escribirle', () => {
+  const a2 = _a2Lee('app-2-login.js'), a3 = _a2Lee('app-3-coach.js'), a5 = _a2Lee('app-5-salud.js'), cuerpo = (t, n) => { const i = t.indexOf('function ' + n + '('); assert.ok(i >= 0, n); return t.slice(i, t.indexOf('\n}\n', i)); };
+  [[a2, '_pendDatos'], [a2, '_respCalcular'], [a2, '_semanaCoach'], [a2, 'openTemplateClientSelector'], [a3, '_sinConversar'], [a3, '_curarNivelDeLosPlanes'], [a3, '_arrancarDescargasProgramadas'], [a5, 'openNotifModal']].forEach(([t, n]) => {
+    const c = cuerpo(t, n); assert.ok(c.includes('enEstaApp(DB.clients)'), `🔴 ${n} vuelve a contar a todos`); assert.ok(!c.replace(/enEstaApp\(DB\.clients\)|sv\('ax_c',DB\.clients\)/g, '').includes('DB.clients'), `🔴 ${n} mezcla las dos listas`);
+  });
+  assert.ok(/if\(notif\.target==='all'\)\{\s*enEstaApp\(DB\.clients\)\.forEach/.test(a5), '🔴 el aviso «a todos» le llegaría');
+  assert.ok(/enAppNueva\(\(DB\.clients\|\|\[\]\)\.find\(x=>x\.id===id\)\)/.test(cuerpo(a3, 'sendCoachChatMsg')), '🔴 un mensaje del coach se guardaría donde nadie lo lee');
 });
 
 // ══════════════════════════════════════════════════════

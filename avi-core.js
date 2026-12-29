@@ -8799,7 +8799,7 @@ function coachNoteAudience(clients, history, now) {
   const t = (now instanceof Date) ? now.getTime() : Number(now == null ? Date.now() : now);
   const out = { nuevos: [], dormidos: [], todos: [] };
   (clients || []).forEach(c => {
-    if (!c || !c.id || isSelfClient(c) || clientHasCoach(c)) return;
+    if (!c || !c.id || isSelfClient(c) || clientHasCoach(c) || enAppNueva(c)) return;   // v846 · lo que se le escriba aquí ya no lo ve
     out.todos.push(c.id);
     const ses = ((history && history[c.id]) || []).filter(s => s && (s.doneSets || 0) > 0);
     const ult = ses.reduce((m, s) => Math.max(m, Date.parse(s.date) || 0), 0);
@@ -9232,6 +9232,8 @@ function selfClientFromRow(row, opts) {
     // 🔒 v771 · y con él las rutinas cuya lista la persona guardó a propósito (`warmupOwnHecho`): sin esto la vista del coach
     //    lo perdería al guardar y su lista se volvería a tomar por un roce y se borraría.
     ...(p.warmupOwnHecho ? { warmupOwnHecho: p.warmupOwnHecho } : {}),
+    // 🔒 v846 · y la seña de que su entrenamiento ya está en la app nueva: sin ella el panel lo seguiría tratando como de aquí.
+    ...(p.enAvi2 ? { enAvi2: p.enAvi2 } : {}),
     routines: Array.isArray(row.routines) ? row.routines : [],
     // NADA de negocio: sin payments, sin tier, sin suspended, sin wantsCoach.
   };
@@ -9385,6 +9387,59 @@ function rowToClient(row) {
     id: row.user_id || profile.id || null,
     routines: Array.isArray(row.routines) ? row.routines : [],
   });
+}
+
+// ── v846 · QUIEN YA PASÓ A LA APP NUEVA (AVI 2) ─────────────────────────────────────────────
+// La mudanza deja `enAvi2` en el perfil de esa persona: la fecha en que pasó. La pone y la quita SOLO el programa de la
+// mudanza; la base no deja que nadie más la toque (`supabase/migrations/20261228_ya_en_avi2.sql`). Con ella puesta, esta
+// app solo muestra «Ya estás en la app nueva», y el panel deja de contarla entre los que hay que atender. PURAS.
+const APP2_NOMBRE = 'AVI\u00a02';   // como dice debajo del ícono en el celular: si allá cambia, cambia aquí. El espacio no deja partirlo en dos renglones
+function enAppNueva(c) {
+  const v = c && (c.enAvi2 || (c.profile && c.profile.enAvi2));
+  return !!v;
+}
+// Desde cuándo: «28 de diciembre», o '' si la seña no trae una fecha que se pueda leer.
+function enAppNuevaDesde(c) {
+  const d = new Date((c && (c.enAvi2 || (c.profile && c.profile.enAvi2))) || NaN);
+  return isNaN(d) ? '' : d.getDate() + ' de ' + SHARE_MESES[d.getMonth()];
+}
+// Los que siguen en ESTA app: con esta lista trabajan los pendientes, los avisos y las cifras del panel.
+function enEstaApp(clients) { return (clients || []).filter(c => c && !enAppNueva(c)); }
+
+const _vivos = v => (Array.isArray(v) ? v : []).filter(x => x && !x.del);
+// Lo que pasó con ella, contado de SU ficha: verlo dicho con sus números es lo que da tranquilidad.
+function app2Paso(row) {
+  row = row || {};
+  const uno = (n, a, b) => n === 1 ? '1 ' + a : fmtMiles(n) + ' ' + b;
+  return [
+    [_vivos(row.routines).length, 'rutina', 'rutinas'],
+    [_vivos(row.history).length, 'entreno', 'entrenos'],
+    [_vivos(row.photos).length, 'foto de progreso', 'fotos de progreso'],
+    [_vivos(row.msgs).length, 'mensaje', 'mensajes'],
+  ].filter(x => x[0] > 0).map(x => uno(x[0], x[1], x[2]));
+}
+// ¿Quedó algo SOLO en este celular? (entrenó sin señal y la pasaron antes de que subiera). `local` = la copia del
+// celular, `nube` = su ficha. No se borra nada: se le dice, para que el coach lo sepa antes de que quite esta app.
+function quedoSinPasar(local, nube) {
+  const nada = { entrenos: 0, medidas: 0, fotos: 0, mensajes: 0, total: 0 };
+  if (!local || !nube) return nada;
+  const m = mergeAuthRow(local, nube);
+  const de = (col, k) => { const ya = new Set(_vivos(nube[col]).map(k)); return _vivos(m[col]).filter(x => !ya.has(k(x))).length; };
+  const q = {
+    entrenos: de('history', s => _histKey(s) + '|' + (s.doneSets || 0)),   // el mismo entreno con más series también cuenta
+    medidas: de('bodyweight', e => bwEntryId(e) + '|' + e.kg) + de('medidas', medEntryId),
+    fotos: de('photos', photoEntryId),
+    mensajes: de('msgs', _msgKey),
+  };
+  q.total = q.entrenos + q.medidas + q.fotos + q.mensajes;
+  return q;
+}
+function quedoSinPasarTexto(q) {
+  if (!q || !q.total) return '';
+  const p = [[q.entrenos, 'entreno', 'entrenos'], [q.medidas, 'medida', 'medidas'], [q.fotos, 'foto', 'fotos'], [q.mensajes, 'mensaje', 'mensajes']]
+    .filter(x => x[0] > 0).map(x => x[0] + ' ' + (x[0] === 1 ? x[1] : x[2]));
+  const lista = p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0];
+  return lista + (q.total === 1 ? ' quedó' : ' quedaron') + ' solo en este celular, sin pasar a la app nueva.';
 }
 
 // ── CHECK-IN DIARIO "¿cómo te sientes hoy?" — adapta la rutina al ánimo ──
@@ -10097,6 +10152,8 @@ function clientAttentionRank(c, history, now, opts) {
   // los sanos al día), SIN chip de atención. (Sin este corte un suspendido "no entrena" →
   // caería en inactivo y rankearía por encima de los sanos; con dolor hasta saltaría al tope.
   // Aviso Lucas v317. Un suspendido con mensaje sin leer TAMPOCO sube: el corte va primero.)
+  // v846 · Quien ya está en la app nueva se atiende allá: al fondo, después de los suspendidos, y sin chip.
+  if (enAppNueva(c)) return { tier: 7, sev: -1, reason: 'app2', label: '' };
   if (c.suspended) return { tier: 7, sev: 0, reason: 'ok', label: '' };
   // 0) Dolor vigente: lo más urgente (nivel 3 = "no puedo" pesa más que leve).
   const pains = painCareActive(c.painCare, nowTs);
@@ -17900,5 +17957,12 @@ if (typeof module !== 'undefined' && module.exports) {
     tiendaFechaTxt,
     tiendaAvisoPocas,
     tiendaRecientes,
+    APP2_NOMBRE,
+    enAppNueva,
+    enAppNuevaDesde,
+    enEstaApp,
+    app2Paso,
+    quedoSinPasar,
+    quedoSinPasarTexto,
   };
 }

@@ -16,11 +16,11 @@ const SABOTAJES = {
   // el reporte de mensualidades pierde la nota «ya no aparecen los suplementos»
   'ingresos-sin-nota': { 'app-2-login.js': [["    html+=`<div class=\"sroom-cmp flat\" style=\"margin:12px 0\"><span>Aquí ya no aparecen los suplementos. Esos se ven en Tienda → Ventas.</span></div>`;\n", ""]] },
   // el coach («Yo») vuelve a salir en Prioritarios
-  'prioritarios-con-yo': { 'app-2-login.js': [["const _hClientes=DB.clients.filter(c=>!(typeof isSelfClient==='function'&&isSelfClient(c)));", "const _hClientes=DB.clients.slice();"]] },
+  'prioritarios-con-yo': { 'app-2-login.js': [["const _hClientes=enEstaApp(DB.clients).filter(c=>!(typeof isSelfClient==='function'&&isSelfClient(c)));", "const _hClientes=DB.clients.slice();"]] },
   // sin asesorados, el Inicio sale antes de pintar Pendientes y Tienda
   'pendientes-tras-return': { 'app-2-login.js': [["Añade el primero con el botón de arriba</div></div>';\n  }else{", "Añade el primero con el botón de arriba</div></div>';return;\n  }else{"]] },
   // un Pendiente se pierde: las descargas terminadas ya no entran a la lista
-  'pendiente-perdido': { 'app-2-login.js': [["    descarga:(typeof deloadOverdue==='function')?deloadOverdue(DB.clients,now.getTime()):[],\n", ""]] },
+  'pendiente-perdido': { 'app-2-login.js': [["    descarga:(typeof deloadOverdue==='function')?deloadOverdue(aqui,now.getTime()):[],\n", ""]] },
   // «Ver N más» no abre el resto
   'pendientes-sin-ver-mas': { 'app-2-login.js': [["function pendMasToggle(){ _pendAbierto=!_pendAbierto; renderPendientes(); }", "function pendMasToggle(){ renderPendientes(); }"]] },
   // «Sesiones semana» ya no dice quién entrenó hoy
@@ -51,9 +51,9 @@ const SABOTAJES = {
   // v758 · la fila llama openDetail directo: en el reporte de Sesiones la ficha se abre DEBAJO del reporte (dos atrás para volver)
   'retencion-fila-directa': { 'app-2-login.js': [["onclick=\"_crepGoDetail('${escJs(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%", "onclick=\"openDetail('${escJs(String(p.id))}')\" style=\"display:flex;align-items:center;gap:8px;width:100%"]] },
   // v758 · la barra cuenta a quien ya no está en DB.clients (se deja de pasar la lista de personas)
-  'retencion-sin-filtro': { 'app-2-login.js': [["return semanaEntreno(DB.history,now,DB.clients.map(c=>c.id));", "return semanaEntreno(DB.history,now);"]] },
+  'retencion-sin-filtro': { 'app-2-login.js': [["return semanaEntreno(DB.history,now,enEstaApp(DB.clients).map(c=>c.id));", "return semanaEntreno(DB.history,now);"]] },
   // v759 · el % vuelve a ser la ventana móvil de 7×24 h (otra ventana que las barras)
-  'semana-pct-movil': { 'app-2-login.js': [["const pct=Math.round(sem.personas.length/DB.clients.length*100);", "const pct=Math.round(DB.clients.filter(c=>((DB.history||{})[c.id]||[]).some(s=>new Date(s.date)>=Date.now()-7*864e5)).length/DB.clients.length*100);"]] },
+  'semana-pct-movil': { 'app-2-login.js': [["const pct=Math.round(sem.personas.length/_aqui*100);", "const pct=Math.round(DB.clients.filter(c=>((DB.history||{})[c.id]||[]).some(s=>new Date(s.date)>=Date.now()-7*864e5)).length/DB.clients.length*100);"]] },
   // v759 · «Sesiones semana» vuelve a recorrer TODO DB.history en 7×24 h (incluye a quien ya no está en DB.clients)
   'semana-sesiones-todo-historial': { 'app-2-login.js': [["elSess.textContent=_semanaCoach(now).total;", "{let n=0;Object.values(DB.history||{}).forEach(a=>(a||[]).forEach(s=>{if(new Date(s.date)>=Date.now()-7*864e5)n++;}));elSess.textContent=n;}"]] },
   // v759 · el reporte de Sesiones usa otra ventana (7×24 h por cliente) y no la semana del Inicio

@@ -780,6 +780,88 @@ function ajustesSalir(btn){
   logout();
 }
 
+// ══════════ v846 · «YA ESTÁS EN LA APP NUEVA» ══════════
+// Lo que ve en esta app quien ya pasó a AVI 2 (`enAppNueva`, avi-core), en vez de su rutina: aquí ya no se puede anotar.
+// La seña se guarda también en el celular para que sin señal salga lo mismo. Si la persona vuelve a esta app, la pantalla se
+// da cuenta sola y la deja entrar.
+let _app2Reloj=null;
+function _app2Clave(uid){ return 'ax_app2_'+uid; }
+function app2Guardada(uid){ try{ return localStorage.getItem(_app2Clave(uid))||''; }catch(e){ return ''; } }
+function app2Anotar(uid,sena){ try{ if(sena)localStorage.setItem(_app2Clave(uid),String(sena)); else localStorage.removeItem(_app2Clave(uid)); }catch(e){} }
+// ¿Está a mitad de un entreno? Entre serie y serie no hay reloj: lo dicen las series marcadas de hoy. No se usa `_aviUpdateBusy`:
+// esa espera también por cualquier ventana abierta, y aquí lo que se escriba en ella ya no se puede guardar.
+function _app2Entrenando(){
+  const cierre=document.getElementById('workout-finish');
+  if((typeof _gmLiveTimer==='function'&&_gmLiveTimer())||(cierre&&cierre.classList.contains('on')))return true;
+  const yo=(DB.clients||[]).find(c=>c.id===CUR.clientId), hoy=new Date().toDateString();
+  if(!yo||typeof _entrenoDeHoyEmpezado!=='function'||!_entrenoDeHoyEmpezado(yo))return false;
+  return !((DB.history&&DB.history[yo.id])||[]).some(s=>s&&s.finishedAt&&new Date(s.date).toDateString()===hoy);
+}
+// La pasaron con esta app abierta: lo dice el refresco de 15 s, o la base al no recibirle algo. A mitad de un entreno se
+// espera a que termine (el refresco vuelve a preguntar): lo que haga queda en el celular y la pantalla se lo dice.
+function app2Llego(sena){
+  sena=sena||new Date().toISOString();
+  if(AUTH_ROLE==='coach'){
+    if(COACH_OWN_ROW)COACH_OWN_ROW.profile=Object.assign({},COACH_OWN_ROW.profile,{enAvi2:sena});
+    const yo=(DB.clients||[]).find(c=>isSelfClient(c)); if(yo)yo.enAvi2=sena;
+    if(COACH_SELF)app2Mostrar({coach:true,row:COACH_OWN_ROW});
+    return;
+  }
+  if(!_authUid)return;
+  app2Anotar(_authUid,sena);
+  if(_app2Entrenando())return;
+  if(typeof _refreshAuthCache==='function')_refreshAuthCache();
+  location.reload();
+}
+// o = {coach:true} cuando es el coach entrando a «Mi entrenamiento» · row = su ficha en la nube (sin ella no hay cifras).
+function app2Mostrar(o){
+  o=o||{};
+  const $=id=>document.getElementById(id), row=o.row||null, sena=(row&&row.profile&&row.profile.enAvi2)||o.sena||'';
+  const desde=enAppNuevaDesde({enAvi2:sena}), paso=row?app2Paso(row):[];
+  $('a2-t').textContent=o.coach?'Tu entreno ya está en la app nueva':'Ya estás en la app nueva';
+  $('a2-p').textContent=(desde?'Desde el '+desde+' entrenas en ':'Ahora entrenas en ')+APP2_NOMBRE+(paso.length?'. Esto ya está allá:':'. Todo lo tuyo ya está allá.');
+  $('a2-paso').innerHTML=paso.map(t=>'<li>'+aviIcon('check',20)+'<span>'+esc(t)+'</span></li>').join('');
+  $('a2-paso').hidden=!paso.length;
+  const conCoach=!!(row&&typeof clientHasCoach==='function'&&clientHasCoach(rowToClient(row)));
+  const falta=(!o.coach&&row&&_readAuthDirty(_authUid))?quedoSinPasarTexto(quedoSinPasar(_readAuthRow(_authUid),row)):'';
+  $('a2-falta').hidden=!falta;
+  if(falta)$('a2-falta').textContent=falta+' No se ha borrado: '+(conCoach?'díselo a tu coach':'escríbenos')+' antes de quitar esta app.';
+  // Abrirla de un toque solo se puede en Android. Si no está instalada, Android vuelve aquí con `?app2=falta`.
+  const android=/Android/i.test(navigator.userAgent||''), volver=location.origin+location.pathname+'?app2=falta';
+  const abrir=$('a2-abrir'); abrir.hidden=!android; abrir.textContent='Abrir '+APP2_NOMBRE;
+  if(android)abrir.href='intent://#Intent;scheme=avi2;S.browser_fallback_url='+encodeURIComponent(volver)+';end';
+  const noEsta=/[?&]app2=falta\b/.test(location.search);
+  if(noEsta){ try{ history.replaceState(history.state,'',location.pathname); }catch(e){} }
+  $('a2-busca').textContent=noEsta?'No la encontramos en este celular. '+(o.coach?'Instálala y vuelve a tocar el botón.':'Escribe y te ayudamos a instalarla.')
+    :(android?'En tu celular tiene':'Búscala en tu celular: tiene')+' este mismo ícono y debajo dice «'+APP2_NOMBRE+'».';
+  $('a2-busca').classList.toggle('a2-ojo',noEsta); $('a2-busca').classList.toggle('a2-solo',!android);
+  $('a2-ayuda').hidden=!!o.coach; $('a2-ayuda').textContent=(conCoach||!row)?'Escribirle a tu coach':'Pedir ayuda por Instagram';
+  $('a2-ayuda').onclick=()=>{ window.open((conCoach||!row)?'https://wa.me/?text='+encodeURIComponent('Hola, AVI me dice que ya estoy en la app nueva y necesito ayuda.'):'https://www.instagram.com/avientrena/','_blank','noopener'); };
+  $('a2-salir').textContent=o.coach?'Volver al panel':'Cerrar sesión';
+  $('a2-salir').onclick=o.coach?app2VolverAlPanel:logout;
+  showScreen('s-app2');
+  const w=$('s-app2').querySelector('.a2-wrap'); if(w)w.scrollTop=0;
+  try{ $('a2-t').focus({preventScroll:true}); }catch(e){}
+  if(!o.coach)_app2Vigilar();
+}
+function app2VolverAlPanel(){ COACH_SELF=false; CUR.loggedAs='coach'; CUR.clientId=null; showScreen('s-coach'); }
+// ¿Volvió a esta app? Se pregunta al regresar a la pantalla, al volver la señal y cada minuto, mientras esta pantalla esté puesta.
+function _app2Vigilar(){
+  if(_app2Reloj)return;
+  const uid=_authUid, sigue=()=>_authUid===uid&&document.getElementById('s-app2').classList.contains('on');
+  let preguntando=false;
+  const mira=async()=>{
+    if(!sigue()){ clearInterval(_app2Reloj); _app2Reloj=null; document.removeEventListener('visibilitychange',alVolver); window.removeEventListener('online',mira); return; }
+    if(preguntando||document.visibilityState==='hidden')return;
+    preguntando=true;
+    try{ const r=await UD.loadOwn('user_id,role,profile->enAvi2'); if(r&&!r.enAvi2&&sigue()){ app2Anotar(uid,''); location.reload(); } }
+    finally{ preguntando=false; }
+  };
+  const alVolver=()=>{ if(document.visibilityState==='visible')mira(); };
+  document.addEventListener('visibilitychange',alVolver); window.addEventListener('online',mira);
+  _app2Reloj=setInterval(mira,60000);
+}
+
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
 // v722 · Aquí vivía `aviLoginVideo()`: cargaba el montaje de 1,4 MB del fondo del login. El PO pidió
 // quitar esa foto y ese video (el mismo hombre generado en las dos), así que la función se fue con ellos.
@@ -1097,7 +1179,7 @@ function openTemplateClientSelector(tplId){
   const tpl=DB.templates.find(t=>t.id===tplId);if(!tpl)return;
   const list=document.getElementById('tpl-picker-list');
   list.innerHTML=`<div style="font-size:13px;color:var(--t2);margin-bottom:10px">¿A qué asesorado quieres aplicar <strong>"${esc(tpl.name)}"</strong>?</div>`;
-  DB.clients.forEach(c=>{
+  enEstaApp(DB.clients).forEach(c=>{
     const div=document.createElement('div');
     div.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rsm);cursor:pointer;border:1.5px solid var(--br);background:var(--w);transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out)';
     div.innerHTML=`<div class="cav" style="width:36px;height:36px;font-size:13px;${avcStyle(c.name)}">${esc(ini(c.name))}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${esc(c.name)}</div><div style="font-size:11px;color:var(--t2)">${(c.routines||[]).length} rutina${(c.routines||[]).length!==1?'s':''}</div></div><span style="color:var(--gt);font-size:13px;font-weight:700">Aplicar →</span>`;
@@ -1760,6 +1842,8 @@ function _aviHandleBack(){
   if(AVINAV.layers>0){ _aviCloseTopOverlay(); AVINAV.layers--; return; }
   // 1) Overlays/modales legacy (no empujan capa propia) → cerrar y reponer la entrada consumida.
   if(_aviCloseTopOverlay()){ _navRepush(); return; }
+  // 1b) v846 · El coach mirando «Tu entreno ya está en la app nueva» → a su panel.
+  if(AUTH_ROLE==='coach'&&document.getElementById('s-app2').classList.contains('on')){ app2VolverAlPanel(); _navRepush(); return; }
   // 2) Stack de navegación (pestañas del cliente) → retroceder un paso. Su entrada se empujó al
   // navegar hacia adelante y el atrás acaba de consumirla: aquí NO se empuja nada.
   if(AVINAV.stack.length){ const s=AVINAV.stack.pop(); try{ s.undo&&s.undo(); }catch(e){} return; }
@@ -2052,7 +2136,7 @@ function renderHome(){
   //    Medido el 6-sep sobre sus datos reales: 3 al día, **7 en gracia ≈$715.000 pendientes**.
   // 🔒 El monto va con «≈» porque es una ESTIMACIÓN declarada (lo que cada quien pagó la última
   //    vez): no hay forma de saber cuánto pagará, y jamás se suma a la caja real.
-  const _pend=(typeof coachPendingRenewals==='function')?coachPendingRenewals(DB.clients,now.getTime()):{count:0,amount:0};
+  const _pend=(typeof coachPendingRenewals==='function')?coachPendingRenewals(enEstaApp(DB.clients),now.getTime()):{count:0,amount:0};
   const _nIngr=document.getElementById('h-ingr-nota');
   if(_nIngr){
     const hay=_pend.count>0;
@@ -2074,12 +2158,12 @@ function renderHome(){
 
   // ── Entrenaron HOY ── v756 (b): ya no es un banner del Inicio; es la nota «N hoy» de la cifra Sesiones, y al tocarla el reporte
   // dice QUIÉN entrenó hoy (tocable, a su ficha) y trae la retención semanal.
-  const _nHoy=clientsTrainedToday(DB.clients,DB.history,now).length;
+  const _nHoy=clientsTrainedToday(enEstaApp(DB.clients),DB.history,now).length;
   const _nSess=document.getElementById('h-sess-nota');
   if(_nSess){ _nSess.style.display=_nHoy?'block':'none'; _nSess.textContent=_nHoy?_nHoy+' hoy':''; }
 
   // ── Sin entrenar 4+ días (con membresía activa) ──
-  const inactivos=DB.clients.filter(c=>{
+  const inactivos=enEstaApp(DB.clients).filter(c=>{
     const st=MS.getStatus(c);
     if(st==='inactive'||st==='overdue'||st==='suspended')return false;
     return daysSinceLastSession(DB.history[c.id]||[],now)>=4;
@@ -2119,7 +2203,7 @@ function renderHome(){
   // ── Prioritarios: vencidos y por vencer primero ──
   const list=document.getElementById('h-list');
   // v756 (c) · El coach («Yo») no es un asesorado a cobrar ni a perseguir: no sale en Prioritarios (decía «Sin sesiones · Sin pago»).
-  const _hClientes=DB.clients.filter(c=>!(typeof isSelfClient==='function'&&isSelfClient(c)));
+  const _hClientes=enEstaApp(DB.clients).filter(c=>!(typeof isSelfClient==='function'&&isSelfClient(c)));
   if(!_hClientes.length){
     list.innerHTML='<div class="empty"><div class="eico" style="color:var(--t3)">'+(typeof aviIcon==='function'?aviIcon('users',34):'👥')+'</div><div class="etxt">Sin asesorados todavía</div><div class="esub">Añade el primero con el botón de arriba</div></div>';
   }else{
@@ -2183,20 +2267,20 @@ function _pendDolorPropio(){
   }catch(_e){ return []; }
 }
 function _pendDatos(){
-  const now=new Date();
+  const now=new Date(), aqui=enEstaApp(DB.clients);   // v846 · a quien ya está en la app nueva se le atiende allá
   const muted={};
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
     if(k&&k.indexOf('coachpulse_')===0){const v=parseInt(localStorage.getItem(k));if(v)muted[k.slice(11)]=v;}}
   const vistos=(typeof _newSeen==='function')?_newSeen():{};
   return {
     now:now.getTime(),
-    await:(typeof chatAwaiting==='function'&&typeof _coachClears==='function')?chatAwaiting(DB.clients,DB.msgs,_coachClears(),now):[],
+    await:(typeof chatAwaiting==='function'&&typeof _coachClears==='function')?chatAwaiting(aqui,DB.msgs,_coachClears(),now):[],
     dolor:_pendDolorPropio(),
-    vence:(typeof coachVencimientos==='function')?coachVencimientos(DB.clients,now):[],
-    prueba:(typeof proTrialCoachList==='function'&&typeof _trialSeen==='function')?proTrialCoachList(DB.clients,DB.history,_trialSeen(),now):[],
-    nuevas:(typeof newAccountsList==='function')?newAccountsList(DB.clients,DB.history,vistos,now).map(x=>({id:x.id,name:x.name,when:(typeof newAccountWhen==='function')?newAccountWhen(x.at,now):''})):[],
-    descarga:(typeof deloadOverdue==='function')?deloadOverdue(DB.clients,now.getTime()):[],
-    pulso:((typeof coachPulse==='function')?coachPulse(DB.clients,DB.history,DB.prs,now.getTime(),{muted}):[]).filter(x=>!(x&&x.type==='record'&&typeof _respConRecord==='function'&&_respConRecord(x.id))),
+    vence:(typeof coachVencimientos==='function')?coachVencimientos(aqui,now):[],
+    prueba:(typeof proTrialCoachList==='function'&&typeof _trialSeen==='function')?proTrialCoachList(aqui,DB.history,_trialSeen(),now):[],
+    nuevas:(typeof newAccountsList==='function')?newAccountsList(aqui,DB.history,vistos,now).map(x=>({id:x.id,name:x.name,when:(typeof newAccountWhen==='function')?newAccountWhen(x.at,now):''})):[],
+    descarga:(typeof deloadOverdue==='function')?deloadOverdue(aqui,now.getTime()):[],
+    pulso:((typeof coachPulse==='function')?coachPulse(aqui,DB.history,DB.prs,now.getTime(),{muted}):[]).filter(x=>!(x&&x.type==='record'&&typeof _respConRecord==='function'&&_respConRecord(x.id))),
   };
 }
 function renderPendientes(){
@@ -2401,7 +2485,7 @@ const RESP_VISIBLES=3, RESP_ABIERTOS=2;
 function _respCalcular(){
   if(typeof entrenosPorResponder!=='function')return [];
   try{
-    return entrenosPorResponder(DB.clients,DB.history,DB.msgs,{now:new Date(),lib:DB.exercises,prs:DB.prs,
+    return entrenosPorResponder(enEstaApp(DB.clients),DB.history,DB.msgs,{now:new Date(),lib:DB.exercises,prs:DB.prs,
       piso:c=>(typeof repsFloorOf==='function'?repsFloorOf(c,Date.now()):0)});
   }catch(e){ warn('AVI: responder entrenos falló (no bloquea):',e&&e.message); return []; }
 }
@@ -2557,17 +2641,18 @@ function _retTexto(o){
 // v759 · La ÚNICA llamada a la fuente de la semana (`semanaEntreno`, que se construye sobre `retentionByDay`): el %, las barras, la lista de
 // cada día, «Sesiones semana» del Inicio y todo el reporte de Sesiones salen de aquí. Mismos 7 días de calendario y misma gente (DB.clients).
 function _semanaCoach(now){
-  return semanaEntreno(DB.history,now,DB.clients.map(c=>c.id));
+  return semanaEntreno(DB.history,now,enEstaApp(DB.clients).map(c=>c.id));
 }
 // La ventana dicha como es («del mié 18 a hoy»): corta para que quepa a 360 px con letra grande.
 function _semanaDesde(sem){
   return 'del '+sem.desde.label.toLowerCase()+' '+sem.desde.dia+' a hoy';
 }
 function _retencionBarras(now){
-  if(!DB.clients.length)return null;
+  const _aqui=enEstaApp(DB.clients).length;
+  if(!_aqui)return null;
   const sem=_semanaCoach(now), ordered=sem.dias;
   const maxC=Math.max(...ordered.map(o=>o.count),1);
-  const pct=Math.round(sem.personas.length/DB.clients.length*100);
+  const pct=Math.round(sem.personas.length/_aqui*100);
   _retPintado=localDayStart(now);
   const marcada=_retDia===null?-1:ordered.findIndex(o=>o.ms===_retDia);
   if(marcada<0)_retDia=null;   // el día marcado ya salió de la ventana: no se marca ninguno (ni el que ahora ocupa su lugar)
@@ -2713,7 +2798,7 @@ function openCoachStat(kind){
 
   else if(kind==='sinentrenar'){
     title='Sin entrenar (4+ días)';
-    const dorm=DB.clients.filter(c=>{const st=MS.getStatus(c);if(st==='inactive'||st==='overdue'||st==='suspended')return false;return daysSinceLastSession((DB.history&&DB.history[c.id])||[],now)>=4;})
+    const dorm=enEstaApp(DB.clients).filter(c=>{const st=MS.getStatus(c);if(st==='inactive'||st==='overdue'||st==='suspended')return false;return daysSinceLastSession((DB.history&&DB.history[c.id])||[],now)>=4;})
       .map(c=>({c,dd:daysSinceLastSession((DB.history&&DB.history[c.id])||[],now)}))
       .sort((a,b)=>b.dd-a.dd);
     // 🔴 v520 · SE SEPARA A QUIEN PUEDES ESCRIBIRLE DE QUIEN NO. La lista decía quién está frío

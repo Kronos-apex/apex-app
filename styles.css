@@ -2453,6 +2453,39 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 @media (prefers-reduced-motion:no-preference){.cin-hero,.cin-cta{animation:cinUp .7s .1s both}}
 @keyframes cinUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 
+/* ══ v846 · «YA ESTÁS EN LA APP NUEVA» ══ El mismo fondo de la entrada, en los dos temas. `--k` agranda todo con la letra
+   que la persona eligió. Los botones van abajo, al alcance del pulgar; si no cabe, se desplaza. */
+#s-app2.a2{--k:1;background:radial-gradient(120% 80% at 50% 18%,#0F5A42 0%,#08301F 46%,#041711 100%);color:#fff}
+html[data-fs="lg"] #s-app2{--k:1.15}
+html[data-fs="xl"] #s-app2{--k:1.3}
+.a2-wrap{display:flex;flex-direction:column;width:100%;max-width:430px;height:100%;margin:0 auto;overflow-y:auto;
+  padding:max(44px,calc(env(safe-area-inset-top) + 20px)) 26px max(20px,env(safe-area-inset-bottom))}
+.a2-ico{flex:none;width:76px;height:76px;border-radius:19px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 30px rgba(0,0,0,.34)}
+.a2-t{margin:26px 0 0;font-family:'Anton',sans-serif;font-weight:400;font-size:calc(38px*var(--k));line-height:1.16;text-transform:uppercase;text-wrap:balance;outline:none}
+.a2-p{margin:14px 0 0;font-size:calc(17px*var(--k));line-height:1.45;color:rgba(255,255,255,.9);text-wrap:pretty}
+.a2-paso{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
+.a2-paso li{display:flex;align-items:center;gap:11px;font-size:calc(17px*var(--k));font-weight:700;line-height:1.3}
+.a2-paso .avic{flex:none;color:var(--accent3)}
+.a2-falta{margin:20px 0 0;padding:14px 16px;border-radius:14px;background:rgba(255,214,120,.13);color:#FFE3A3;font-size:calc(15px*var(--k));line-height:1.45}
+.a2-acc{margin-top:auto;padding-top:30px}
+.a2-abrir{display:flex;align-items:center;justify-content:center;min-height:56px;padding:12px 18px;border-radius:16px;background:var(--accent3);color:var(--on-accent3);
+  font-size:calc(18px*var(--k));font-weight:800;text-decoration:none;transition:transform var(--dur-fast) var(--ease-out)}
+.a2-abrir:active{transform:scale(.98)}
+.a2-abrir[hidden],.a2-paso[hidden],.a2-otras [hidden]{display:none}
+.a2-busca{margin:14px 0 0;font-size:calc(15px*var(--k));line-height:1.45;color:rgba(255,255,255,.82);text-wrap:pretty}
+.a2-solo{font-size:calc(18px*var(--k));font-weight:700;color:#fff}
+.a2-ojo{color:#FFE3A3;font-weight:700}
+.a2-otras{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:12px}
+.a2-otras button{min-height:44px;padding:8px 0;background:none;border:none;font:inherit;font-size:calc(15px*var(--k));font-weight:700;color:#fff;
+  text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:4px;cursor:pointer}
+#s-app2 :is(a,button):focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:8px}
+/* En el panel: la ficha y el chat de quien ya pasó se leen, no se escriben. */
+.d-app2{margin-top:12px;padding:12px 14px;border-radius:var(--rsm);background:var(--gl);color:var(--gt);font-size:13px;line-height:1.45}
+.d-app2 b{display:block;font-size:14px;margin-bottom:2px}
+.cchat-app2{display:none;padding:14px 18px max(14px,env(safe-area-inset-bottom));background:var(--gl);color:var(--gt);font-size:14px;font-weight:600;line-height:1.45;text-align:center}
+.cchat.en-app2 .cchat-app2{display:block}
+.cchat.en-app2 :is(.cchat-composer,.cchat-qr,.cchat-qr-ed,.cchat-invite){display:none!important}
+
 /* ══ BIENVENIDA PERSONALIZADA DEL ASESORADO ══ */
 .cwelcome{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
   padding:0 30px max(46px,calc(env(safe-area-inset-bottom) + 30px));

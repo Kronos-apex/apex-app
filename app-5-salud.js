@@ -1897,7 +1897,7 @@ function openNotifModal(){
   // Llenar destinatarios
   const sel=document.getElementById('notif-target');
   sel.innerHTML='<option value="all">Todos los asesorados</option>';
-  DB.clients.forEach(c=>{
+  enEstaApp(DB.clients).forEach(c=>{   // v846 · a los de la app nueva les avisa la app nueva
     const opt=document.createElement('option');
     opt.value=c.id;opt.textContent=c.name;
     sel.appendChild(opt);
@@ -1975,7 +1975,7 @@ function fireNotifAt(notif){
     // hacía que Camilo recibiera en su teléfono las N que eran para ellos (bug 2026-07-11 —
     // "me llegaron las 21 que debían llegarle a los asesorados").
     if(notif.target==='all'){
-      DB.clients.forEach(cl=>{
+      enEstaApp(DB.clients).forEach(cl=>{
         const body=notif.msg.replace(/\{nombre\}/g,cl.name);
         pushToClient(cl.id,'AVI — Recordatorio',body);
       });

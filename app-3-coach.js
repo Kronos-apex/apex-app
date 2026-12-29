@@ -133,6 +133,9 @@ function renderClients(){
     } else {
       st={ring:'var(--rd)',bg:'var(--rdl)',col:'var(--rdt)',ico:_coIco('flag',12,'🚩'),txt:'Sin rutinas asignadas'};
     }
+    // v846 · Lo de hoy ya no se sabe aquí: decir «pendiente» o «sin rutinas» sería falso.
+    const _allaya=enAppNueva(c);
+    if(_allaya)st={ring:'var(--br2)',bg:'var(--gl)',col:'var(--gt)',ico:_coIco('check',12,'✓'),txt:'En la app nueva'};
     const lvlCls=c.level==='Principiante'?'tg':c.level==='Intermedio'?'tb':'to';
     const spark=miniSparkline(c.id);
     // selfBadge: cuando el asesorado es un lead que YA aparece con el chip "🙋 Pidió coach" de
@@ -903,6 +906,11 @@ async function _enterAuthSession(authUser,opts){
   // Rol coach: carga SOLO sus clientes (filas con coach_id = su uid) y abre el panel.
   if(row&&row.role==='coach'){ AUTH_ROLE='coach'; return await _enterCoachAuth(authUser,row,{sinRed:sinRed}); }
   AUTH_ROLE='client';
+  // v846 · ¿Ya pasó a la app nueva? Aquí no entra: ve dónde quedó lo suyo. Sin red lo dice la seña que guardó el celular.
+  // La copia del celular NO se toca: si algo se quedó sin subir, está ahí.
+  const _sena=online?((row.profile&&row.profile.enAvi2)||''):app2Guardada(_authUid);
+  if(online)app2Anotar(_authUid,_sena);
+  if(_sena){ app2Mostrar({row:online?row:null,sena:_sena}); return; }
   let client;
   // P0-2 (auditoría 2026-07-01): si el arranque anterior dejó cambios SIN confirmar
   // (flag dirty persistido — p.ej. entrenó offline y Android mató la app antes de
@@ -1242,7 +1250,10 @@ async function _flushCoachWrites(){
         if(esMio) await UD.upsertOwn(patch); else await UD.updateClientRow(e.id,patch);
       }
       _cwqDrop(e.col,e.id); ok++;
-    }catch(err){ fail++; warn('AVI: reintento de escritura del coach falló ('+e.col+'):',err&&err.message); }
+    }catch(err){
+      // v846 · lo suyo, con su entrenamiento ya en la app nueva: la base no lo va a recibir nunca, reintentarlo dejaría el aviso clavado.
+      if(esMio&&esEnAvi2(err)){ _cwqDrop(e.col,e.id); continue; }
+      fail++; warn('AVI: reintento de escritura del coach falló ('+e.col+'):',err&&err.message); }
   }
   _renderCoachSync();
   return {ok,held,fail,orphan};
@@ -1355,7 +1366,7 @@ function _hydrateCoachFromRows(rows){
 function _curarNivelDeLosPlanes(){
   if(typeof healRoutineLevel!=='function')return 0;
   let n=0;
-  (DB.clients||[]).forEach(c=>{
+  enEstaApp(DB.clients).forEach(c=>{
     try{
       const res=healRoutineLevel(c, DB.exercises||[]);
       if(!res||!res.tocado)return;
@@ -1370,7 +1381,7 @@ function _curarNivelDeLosPlanes(){
 function _arrancarDescargasProgramadas(){
   if(typeof applyDueDeload!=='function')return 0;
   let n=0;
-  (DB.clients||[]).forEach(c=>{
+  enEstaApp(DB.clients).forEach(c=>{
     try{
       const res=applyDueDeload(c,Date.now());
       if(!res)return;
@@ -1551,6 +1562,7 @@ async function openMyTraining(){
   if(!row){ toast('No se pudo cargar tu entrenamiento'); return; }
   COACH_OWN_ROW=row;
   COACH_SELF=true;
+  if(enAppNueva(row)){ app2Mostrar({coach:true,row}); return; }   // v846
   const me=rowToClient(row);
   me.tier='premium'; // el coach tiene acceso completo en su propio entrenamiento (sin candados)
   _applyAuthClientDB(me,{history:row.history,prs:row.prs,bodyweight:row.bodyweight,medidas:row.medidas,nutrition:row.nutrition,photos:row.photos,msgs:row.msgs});
@@ -2264,7 +2276,7 @@ function planControlHTML(c){
 // ¿Este lead sigue pendiente? Lee el registro del COACH (ax_leadsdone), no el flag del asesorado.
 // El motor está en avi-core (`leadPending`, puro y testeado); esto solo le pasa el mapa local.
 function _leadsDone(){ try{ return JSON.parse(localStorage.getItem('ax_leadsdone')||'{}')||{}; }catch(e){ return {}; } }
-function _leadPending(c){ return (typeof leadPending==='function') ? leadPending(c,_leadsDone()) : !!(c&&c.wantsCoach); }
+function _leadPending(c){ if(enAppNueva(c))return false; return (typeof leadPending==='function') ? leadPending(c,_leadsDone()) : !!(c&&c.wantsCoach); }
 // Marca un lead como ATENDIDO. Vía sancionada: sv() sobre una clave que está en SB_KEYS +
 // _COACH_SETTINGS_KEYS + _coachSettingsObj (las tres, lección v321) → viaja a la nube y a sus
 // otros dispositivos. Si el asesorado vuelve a pedir coach MÁS TARDE, reaparece solo.
@@ -2359,6 +2371,7 @@ function renderDetailSummary(c){
   const _pesados=!(typeof AUTH_MODE!=='undefined'&&AUTH_MODE)||!!_heavyLoaded[c.id];
   const s=detailSummary(c,DB.history[c.id]||[],Date.now(),{choque:_detailVisible('d-shock'),comida:(_pesados&&_detailVisible('d-nutreview'))?((_nr&&_nr.dataset.rev)||'revisar'):null,
     lead:clientPlan(c)!=='coach'&&_leadPending(c)});
+  const _alla=enAppNueva(c); if(_alla){ s.revisar=[]; s.marcas={}; }   // v846 · su semana y lo pendiente se ven en la app nueva
   // v759 · La tile cuenta desde el LUNES (el avance contra el plan de la semana: `weekStreak`), no los últimos 7 días del reporte de Sesiones, que se abre desde aquí;
   // por eso dice «Desde el lunes» y no «Esta semana»: dos cifras con el mismo nombre y distinta ventana se leían como una contradicción.
   const semana=`<div class="dt-tile"><span class="dt-k">Desde el lunes</span><span class="dt-v">${esc(s.semana.titulo)}</span><span class="dt-s">Último: ${esc(s.semana.ultimo)}</span></div>`;
@@ -2369,7 +2382,7 @@ function renderDetailSummary(c){
   // v735 · A quien no tiene chat se le escribe en su app (al que tiene coach, el chat de siempre).
   const _nota=(typeof clientHasCoach==='function'&&!clientHasCoach(c)&&!(typeof isSelfClient==='function'&&isSelfClient(c))&&typeof coachNoteMsg==='function')
     ?`<button class="btn bg" style="width:100%;min-height:40px;margin-top:10px" onclick="openCoachNote('${escJs(c.id)}')">✉️ Escribirle en su app</button>`:'';
-  el.innerHTML=`<div class="dt-tiles${s.plan?'':' solo'}">${semana}${plan}</div><div class="dt-rev"><span class="dt-k">Para revisar</span>${rev}</div>${_nota}`;
+  el.innerHTML=_alla?'':`<div class="dt-tiles${s.plan?'':' solo'}">${semana}${plan}</div><div class="dt-rev"><span class="dt-k">Para revisar</span>${rev}</div>${_nota}`;
   // Un punto en la pestaña donde hay algo por revisar (y el lector de pantalla lo dice).
   document.querySelectorAll('#d-tabs .dt-tab').forEach(b=>{
     const t=b.getAttribute('data-t'); let d=b.querySelector('.dt-dot');
@@ -2394,6 +2407,14 @@ async function openDetail(id,_silent){
   if(typeof clientHasAvatar==='function'&&clientHasAvatar(c)&&typeof avatarUrlFor==='function')
     avatarUrlFor(c).then(u=>{ if(u&&CUR.clientId===id&&!/["\\]/.test(u)){av.textContent='';av.style.background=`#ccc center/cover url("${u}")`;} });
   document.getElementById('d-name').textContent=c.name;
+  // v846 · Su ficha se puede mirar, pero lo que se cambie aquí ya no le llega: se dice arriba, en todas las pestañas.
+  const _alla=enAppNueva(c), _avA2=document.getElementById('d-app2'), _desdeA2=_alla?enAppNuevaDesde(c):'';
+  _avA2.hidden=!_alla; document.getElementById('d-acc').style.display=_alla?'none':'flex';
+  if(_alla){
+    const yo=isSelfClient(c), pila=String(c.name||'').split(' ')[0];
+    document.getElementById('d-app2-t').textContent=(yo?'Tu entreno está en ':pila+' está en ')+APP2_NOMBRE+(_desdeA2?' desde el '+_desdeA2:'');
+    document.getElementById('d-app2-p').textContent=yo?'Aquí queda tu historia hasta ese día. Lo nuevo se anota allá.':'Aquí queda su historia hasta ese día. La rutina, los pagos y los mensajes van allá: lo que cambies aquí no le llega.';
+  }
   // Identidad y datos organizados en grupos (skill: agrupar por whitespace, jerarquía):
   // (1) CORREO en su propia línea con ícono de sobre — contacto, separado de las medidas.
   const _emailEl=document.getElementById('d-email');
@@ -2411,7 +2432,7 @@ async function openDetail(id,_silent){
   // había un error— y sin el cual no se puede responder «¿le llegó el arreglo?».
   // Se compara contra la versión que corre el COACH ahora mismo, que es la referencia honesta.
   try{
-    if(typeof deviceInfo==='function' && typeof appBuildFrom==='function'){
+    if(!enAppNueva(c) && typeof deviceInfo==='function' && typeof appBuildFrom==='function'){
       const _u=[].slice.call(document.querySelectorAll('script[src],link[href]'))
         .map(function(n){return n.getAttribute('src')||n.getAttribute('href');});
       const _dv=deviceInfo(c.dev, appBuildFrom(_u));
@@ -4742,7 +4763,7 @@ function renderMsgs(){
   const con=document.getElementById('msgs-list');
   const list=DB.clients.map(c=>{const ms=_coachMsgs(c.id);return ms.length?{c,last:ms[ms.length-1],count:ms.length}:null}).filter(Boolean).sort((a,b)=>new Date(b.last.date)-new Date(a.last.date));
   // Badge on sidebar msgs item: count clients with last msg from client (unread by coach)
-  const unreadClients=DB.clients.filter(c=>{
+  const unreadClients=enEstaApp(DB.clients).filter(c=>{
     const ms=_coachMsgs(c.id);
     const lastClientMsg=ms.filter(m=>m.from==='client').slice(-1)[0];
     if(!lastClientMsg)return false;
@@ -4753,13 +4774,13 @@ function renderMsgs(){
   if(sbBdg){sbBdg.textContent=unreadClients;sbBdg.style.display=unreadClients>0?'inline-flex':'none';}
   con.innerHTML='';
   // v647 · quién lleva más de 24 h esperando: se marca en la fila y sube arriba de la lista.
-  const _espera={}; if(typeof chatAwaiting==='function')chatAwaiting(DB.clients,DB.msgs,_coachClears(),new Date()).forEach(x=>{_espera[x.id]=x;});
-  list.sort((a,b)=>((_espera[b.c.id]?_espera[b.c.id].horas:-1)-(_espera[a.c.id]?_espera[a.c.id].horas:-1)));
+  const _espera={}; if(typeof chatAwaiting==='function')chatAwaiting(enEstaApp(DB.clients),DB.msgs,_coachClears(),new Date()).forEach(x=>{_espera[x.id]=x;});
+  list.sort((a,b)=>(enAppNueva(a.c)-enAppNueva(b.c))||((_espera[b.c.id]?_espera[b.c.id].horas:-1)-(_espera[a.c.id]?_espera[a.c.id].horas:-1)));
   if(!list.length)con.innerHTML='<div class="empty" style="padding:28px 20px"><div class="eico" style="color:var(--g2)">'+_coIco('chat',34,'💬')+'</div><div class="etxt">Todavía no hay conversaciones</div><div class="esub">Toca a cualquiera de abajo y escríbele el primer mensaje</div></div>';
   list.forEach(({c,last,count})=>{
     const lastClientMsg=_coachMsgs(c.id).filter(m=>m.from==='client').slice(-1)[0];
     const lastRead=_coachReadOf(c.id);
-    const hasUnread=lastClientMsg&&(!lastRead||new Date(lastClientMsg.date)>new Date(lastRead));
+    const hasUnread=!enAppNueva(c)&&lastClientMsg&&(!lastRead||new Date(lastClientMsg.date)>new Date(lastRead));
     const div=document.createElement('div');div.className='cli';
     const _esp=_espera[c.id];
     div.innerHTML=`<div class="cav" style="width:38px;height:38px;font-size:14px;${avcStyle(c.name)}">${esc(ini(c.name))}</div><div style="flex:1;min-width:0">${_esp?`<div class="msg-wait">Espera tu respuesta · ${esc(chatWaitText(_esp.horas))}</div>`:''}<div class="cn">${esc(c.name)}${hasUnread?'<span style="display:inline-block;width:8px;height:8px;background:var(--rd);border-radius:50%;margin-left:6px;vertical-align:middle"></span>':''}</div><div class="cm">${last.from==='coach'?'<span style="color:var(--g2);font-weight:600">Tú</span>':'<span style="color:var(--blt);font-weight:600">'+esc(String(c.name||'').trim().split(/\s+/)[0]||'Asesorado')+'</span>'}: «${esc(last.text.slice(0,45))}${last.text.length>45?'…':''}»</div></div><div style="font-size:11px;color:var(--t3);text-align:right">${fmtD(last.date)}<br>${count} mensaje${count===1?'':'s'}</div>`;
@@ -4778,7 +4799,7 @@ function renderMsgs(){
 // 🔒 Mira el hilo ENTERO, no lo visible (v645): quien eliminó la conversación sí ha hablado con
 //    esa persona, y decirle «nunca han cruzado un mensaje» sería falso.
 function _sinConversar(){
-  return (DB.clients||[]).filter(c=>c&&!c.suspended&&!((DB.msgs[c.id]||[]).length));
+  return enEstaApp(DB.clients).filter(c=>!c.suspended&&!((DB.msgs[c.id]||[]).length));
 }
 function renderMsgsSinConversar(con){
   const pend=_sinConversar();
@@ -5003,6 +5024,7 @@ function _cchatGrow(ta){ ta.style.height='auto'; ta.style.height=Math.min(ta.scr
 function openCoachChat(clientId){
   const c=DB.clients.find(x=>x.id===clientId); if(!c)return;
   _cchatId=clientId; _cchatAct=null;
+  document.getElementById('coach-chat').classList.toggle('en-app2',enAppNueva(c));   // v846 · se lee, no se escribe
   const av=document.getElementById('cchat-av'); if(av){ av.style.background=avc(c.name); av.style.color=inkOn(avc(c.name)); av.textContent=ini(c.name); }
   const nm=document.getElementById('cchat-name'); if(nm)nm.textContent=c.name; // textContent → sin XSS
   renderCoachChatThread(clientId,true); // al abrir SIEMPRE al final
@@ -5073,6 +5095,7 @@ async function sendCoachChatMsg(){
   const ta=document.getElementById('cchat-in'); const text=(ta&&ta.value||'').trim(); const id=_cchatId;
   const act=_cchatAct; _cchatAct=null;   // v706 · se consume aunque no salga nada
   if(!text||!id)return;
+  if(enAppNueva((DB.clients||[]).find(x=>x.id===id))){ toast('Ya está en '+APP2_NOMBRE+': escríbele allá'); return; }   // v846 · lo pasaron con el chat abierto
   if(!DB.msgs[id])DB.msgs[id]=[];
   const _msg={from:'coach',text,date:new Date().toISOString()};
   if(act)_msg.act=act;

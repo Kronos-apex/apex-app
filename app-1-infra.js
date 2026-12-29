@@ -632,6 +632,7 @@ const AUTH={
 // filas de SUS clientes (coach_id = su uid). Todo pasa por el cliente con sesión
 // (AUTH.client) → RLS aplica con el JWT real. Reusa clientToRow/rowToClient (avi-core).
 // Aún INERTE: lo conectan los pasos 2.2b-2.2e (registro, login, guardado, coach).
+function esEnAvi2(e){ return /en_avi2/.test(String((e&&e.message)||'')); }   // v846 · el «no» de la base a quien ya está en la app nueva
 const UD={
   // Fila cruda del usuario actual (o null si no existe / sin sesión / SIN RED).
   // NUNCA lanza: offline (getUser o el select fallan) → null, para que el arranque
@@ -652,6 +653,8 @@ const UD={
     const c=AUTH.client();const u=await AUTH.getUser();if(!c||!u)throw new Error('Sin sesión');
     const row=Object.assign({user_id:u.id,updated_at:new Date().toISOString()},patch||{});
     const {data,error}=await c.from('user_data').upsert(row).select().maybeSingle();
+    // v846 · La base ya no le recibe nada a quien pasó a la app nueva. Se avisa, y se lanza igual: lo que no subió se queda aquí.
+    if(error&&esEnAvi2(error)&&typeof app2Llego==='function')app2Llego();
     if(error)throw error;
     return data;
   },
@@ -1177,6 +1180,8 @@ async function _pollAuthClient(){
   // v836 · Bajaba la ficha ENTERA (historial, comidas, medidas) cada 15 s para leer solo estas tres: medido el 24-dic,
   // 90 KB por vuelta en promedio y hasta 459, cuando con 23 alcanza. Son datos del celular de cada persona.
   const row=await UD.loadOwn('user_id,profile,routines,msgs'); if(!row)return;
+  // v846 · La pasaron a la app nueva con esta abierta.
+  if(enAppNueva(row)&&typeof app2Llego==='function'){ app2Llego(row.profile.enAvi2); return; }
   let touched=false;
   // 1) Mensajes nuevos del coach — UNIÓN, no reemplazo por longitud (P1-3 auditoría
   //    2026-07-01): antes, si el cliente tenía un mensaje local sin subir y el remoto
@@ -1268,6 +1273,15 @@ async function _pollAuthCoach(){
       DB.history[local.id]=nh.lista;
       if(!sinSubir)_coachSnap[skH]=JSON.stringify(nh.lista);
       if(nh.pinta)changed=true;
+    }
+    // v846 · Lo pasaron a la app nueva (o volvió) con el panel abierto. Entra también a la base de lo confirmado: si no, el
+    // próximo guardado creería que el coach cambió su ficha y la volvería a subir.
+    const sena=(r.profile&&r.profile.enAvi2)||undefined;
+    if(sena!==local.enAvi2){
+      const skP='ax_c:'+local.id, alDia=_coachSnap[skP]===_coachClientJSON(local);
+      if(sena)local.enAvi2=sena; else delete local.enAvi2;
+      if(alDia)_coachSnap[skP]=_coachClientJSON(local);
+      changed=true;
     }
     const rWants=r.profile&&r.profile.wantsCoach;
     if(rWants&&!local.wantsCoach){ local.wantsCoach=true; local.wantsCoachAt=r.profile&&r.profile.wantsCoachAt; changed=true; leads.push(local); }
@@ -1704,7 +1718,7 @@ function _primeCoachSnap(){
 async function _persistCoachWrite(k,v){
   if(k==='ax_c'){
     const _sp=splitSelfFromClients(DB.clients||[]);
-    if(_sp.self){
+    if(_sp.self&&!enAppNueva(_sp.self)){   // v846 · su entrenamiento ya está en la app nueva: aquí no se escribe
       const val=_coachClientJSON(_sp.self), sk='ax_c:'+SELF_CLIENT_ID;
       if(_coachSnap[sk]!==val){
         const row=clientToRow(_sp.self,{});
@@ -1727,7 +1741,7 @@ async function _persistCoachWrite(k,v){
           if(COACH_OWN_ROW)COACH_OWN_ROW.profile=_perfil;
           _cwqDrop('ax_c',SELF_CLIENT_ID);
         }
-        catch(e){ _cwqAdd('ax_c',SELF_CLIENT_ID,{profile:_perfil,routines:row.routines}); warn('AVI: persistir mi propio perfil falló, en cola para reintentar:',e&&e.message); }
+        catch(e){ if(!esEnAvi2(e))_cwqAdd('ax_c',SELF_CLIENT_ID,{profile:_perfil,routines:row.routines}); warn('AVI: persistir mi propio perfil falló, en cola para reintentar:',e&&e.message); }
       }
     }
     for(const c of _sp.clients){
@@ -1763,7 +1777,7 @@ async function _persistCoachWrite(k,v){
   }
   const col=_COACH_COL[k]; if(!col)return; // ax_e/ax_tpl/ax_cn/…: nivel coach, fuera de alcance 2.2e-2
   const _sp2=splitSelfFromClients(DB.clients||[]);
-  if(_sp2.self){
+  if(_sp2.self&&!enAppNueva(_sp2.self)){
     // historial, récords, peso, medidas, fotos y nutrición PROPIOS → su fila, misma columna
     const slice0=v&&v[SELF_CLIENT_ID];
     if(slice0!==undefined){
@@ -1776,7 +1790,7 @@ async function _persistCoachWrite(k,v){
       if(DB[col])DB[col][SELF_CLIENT_ID]=slice;
       if(_coachSnap[sk]!==val0){
         try{ await UD.upsertOwn({[col]:slice}); _coachSnap[sk]=val; _cwqDrop(col,SELF_CLIENT_ID); }
-        catch(e){ _cwqAdd(col,SELF_CLIENT_ID,slice,undefined,_coachSnap[sk]); warn('AVI: persistir mis propios datos falló ('+k+'), en cola para reintentar:',e&&e.message); }
+        catch(e){ if(!esEnAvi2(e))_cwqAdd(col,SELF_CLIENT_ID,slice,undefined,_coachSnap[sk]); warn('AVI: persistir mis propios datos falló ('+k+'), en cola para reintentar:',e&&e.message); }
       }
     }
   }
