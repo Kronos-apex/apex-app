@@ -38,6 +38,11 @@
 // `apex_data_backups` conserva instantáneas completas ~90 días (medido: 25 filas, ventana
 // de 83 días). Editar un respaldo para sacarle una persona lo rompe como respaldo; lo
 // correcto es declarar la ventana de retención, que es lo que exige la Ley 1581/2012.
+//
+// ══════ AVI 2 · LA CUENTA ES UNA SOLA, Y SE BORRA EN LAS DOS APPS (31-dic-2026) ══════
+// Las dos apps llaman a ESTA función. Lo anotado en AVI 2 se va solo al borrar la cuenta (gatillo `avi2_se_fue`), pero sus
+// fotos y videos viven en `avi2-fotos` y `avi2-videos`: sin pedirlos aquí quedaban en el servidor sin dueño.
+// Qué hay que llevarse lo contesta la base (`avi2_se_va`, en `avi-2/servidor/10-borrar.sql`), que solo le responde a esta llave.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -67,13 +72,27 @@ const conCors = (h: (req: Request) => Promise<Response>) => async (req: Request)
 // es la cuenta operativa del negocio y arrastraría las filas de sus asesorados.
 const COACH_UID = "0a6484ed-42af-449d-9903-e440ac683ecf";
 
+// Lo de esta cuenta en AVI 2. `null`: no está allá. `coach`: es la que sostiene a su gente, y no se borra.
+// 🔒 Si la base no contesta, no se sigue: borrar la cuenta sin saber qué archivos eran los deja sin dueño para siempre.
+//    La única excepción es que AVI 2 no esté instalado (PGRST202, esa pregunta no existe): ahí no hay nada que llevarse.
+// deno-lint-ignore no-explicit-any
+async function loDeAvi2(admin: any, uid: string): Promise<{ coach?: boolean; l?: [string, string][] } | null> {
+  const { data, error } = await admin.rpc("avi2_se_va", { quien: uid });
+  if (error && error.code !== "PGRST202") throw new Error("avi2_se_va: " + error.message);
+  return data ?? null;
+}
+
 // ══════ v680 · EL BORRADO COMPLETO, EN UN SOLO SITIO ══════
 // Lo usan DOS caminos: la persona que borra su propia cuenta y el coach que elimina a un
 // asesorado suyo (v680). Una sola lista de lo que se borra, para que no se separen.
 // 🔒 ORDEN: todo lo que NO cascadea va PRIMERO; `auth.users` de último. Ver cabecera.
 // deno-lint-ignore no-explicit-any
 async function borrarTodo(admin: any, uid: string): Promise<{ tarjetasQuitadas: number; tarjetasDudosas: number }> {
-  // 0. Leer lo que hace falta para atar sus rastros ANTES de que desaparezca la fila.
+  // 0. Lo de AVI 2, antes de tocar nada: si es un coach o la base no contesta, aquí se para sin haber borrado ni una cosa.
+  const en2 = await loDeAvi2(admin, uid);
+  if (en2?.coach) throw new Error("avi2: la cuenta de un coach no se borra");
+
+  // 0b. Leer lo que hace falta para atar sus rastros ANTES de que desaparezca la fila.
   const { data: mio } = await admin
     .from("user_data").select("coach_id, profile").eq("user_id", uid).maybeSingle();
   // MISMA derivación que `showcaseFirstName` en avi-core.js: si se separan, la atadura
@@ -134,6 +153,16 @@ async function borrarTodo(admin: any, uid: string): Promise<{ tarjetasQuitadas: 
   //    v836 · la app los manda sin sesión y el uid va dentro de `ctx`: por la columna sola no se borraba ninguno.
   const { error: e5 } = await admin.from("app_errors").delete().eq("ctx->>uid", uid);
   if (e5) throw new Error("app_errors ctx: " + e5.message);
+
+  // 3b. Sus fotos y videos de AVI 2. NO es «best-effort» como lo de abajo: si no se dejan borrar, la cuenta sigue viva y se
+  //     vuelve a intentar. Con la cuenta borrada ya no se sabría de quién eran.
+  for (const cubo of ["avi2-fotos", "avi2-videos"]) {
+    const rutas = (en2?.l ?? []).filter(([c]) => c === cubo).map(([, ruta]) => ruta);
+    for (let i = 0; i < rutas.length; i += 100) {
+      const { error: e6 } = await admin.storage.from(cubo).remove(rutas.slice(i, i + 100));
+      if (e6) throw new Error(cubo + ": " + e6.message);
+    }
+  }
 
   // 4. Archivos en Storage — los CUATRO buckets. `avatars` va por uuid; `apex-photos` se
   //    creó antes de auth y sus carpetas usan el id LEGACY (gotcha 2026-07-12), así que
@@ -203,6 +232,22 @@ Deno.serve(conCors(async (req) => {
   // 🔒 EL PERMISO: quien llama tiene que ser el `coach_id` de la FICHA de esa persona. Esa ficha solo
   //    la escriben su dueño o su coach (RLS de user_data), así que nadie más puede fabricar el permiso.
   //    Sin ficha no hay permiso que comprobar → no se borra (no se adivina de quién es una cuenta).
+  //
+  // ── Lo mismo desde el panel de AVI 2 ── Allá cada persona tiene un código que no siempre es su cuenta: llega `persona`, y la base
+  // contesta de quién es la cuenta SOLO si está en la lista de quien llama. Ese es el permiso. Sin cuenta no hay nada que borrar aquí,
+  // y se dice (`sinCuenta`) para que la app quite su ficha.
+  // 🔒 Si llega `persona` nunca se sigue de largo: más abajo está el borrado de la cuenta de quien llama.
+  let deSuLista = false;
+  if (body && body.persona !== undefined) {
+    if (typeof body.persona !== "string" || !body.persona.trim() || body.persona.length > 64) return json({ ok: false, error: "bad_target" }, 400);
+    const { data: cuenta, error: ec } = await admin.rpc("avi2_cuenta_de", { jefe: uid, p: body.persona });
+    if (ec) {
+      console.error("delete-account (avi2):", ec.message);
+      return json({ ok: false, error: "internal" }, 500);
+    }
+    if (!cuenta) return json({ ok: true, sinCuenta: true });
+    body.cliente = String(cuenta); deSuLista = true;
+  }
   if (body && typeof body.cliente === "string" && body.cliente.trim()) {
     const objetivo = body.cliente.trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(objetivo)) {
@@ -210,11 +255,13 @@ Deno.serve(conCors(async (req) => {
     }
     if (objetivo === uid || objetivo === COACH_UID) return json({ ok: false, error: "not_allowed" }, 403);
     try {
-      const { data: fila, error: ef } = await admin
-        .from("user_data").select("coach_id").eq("user_id", objetivo).maybeSingle();
-      if (ef) throw new Error("user_data check: " + ef.message);
-      if (!fila) return json({ ok: false, error: "not_found" }, 404);
-      if (fila.coach_id !== uid) return json({ ok: false, error: "not_your_client" }, 403);
+      if (!deSuLista) {
+        const { data: fila, error: ef } = await admin
+          .from("user_data").select("coach_id").eq("user_id", objetivo).maybeSingle();
+        if (ef) throw new Error("user_data check: " + ef.message);
+        if (!fila) return json({ ok: false, error: "not_found" }, 404);
+        if (fila.coach_id !== uid) return json({ ok: false, error: "not_your_client" }, 403);
+      }
       const { tarjetasQuitadas, tarjetasDudosas } = await borrarTodo(admin, objetivo);
       return json({ ok: true, deleted: objetivo, porCoach: true, tarjetasQuitadas, tarjetasDudosas });
     } catch (err) {
@@ -241,12 +288,15 @@ Deno.serve(conCors(async (req) => {
         .from("user_data").select("user_id").eq("user_id", uid).limit(1);
       if (eg) throw new Error("user_data check: " + eg.message);
       if (rows && rows.length) return json({ ok: false, error: "not_a_ghost" }, 403);
+      // Quien solo está en AVI 2 tampoco tiene ficha aquí, y no es un fantasma: allá está todo lo suyo.
+      if (await loDeAvi2(admin, uid)) return json({ ok: false, error: "not_a_ghost" }, 403);
       const { error: eDel } = await admin.auth.admin.deleteUser(uid);
       if (eDel) throw new Error("auth.deleteUser: " + eDel.message);
       return json({ ok: true, deleted: uid, ghost: true });
     }
 
     // ── Borrado COMPLETO self-service (flujo original de Play Store) ──
+    if ((await loDeAvi2(admin, uid))?.coach) return json({ ok: false, error: "coach_account_protected" }, 403);
     const { tarjetasQuitadas, tarjetasDudosas } = await borrarTodo(admin, uid);
     return json({ ok: true, deleted: uid, tarjetasQuitadas, tarjetasDudosas });
   } catch (err) {

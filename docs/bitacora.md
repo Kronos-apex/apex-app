@@ -4,6 +4,14 @@
 > vivo). Dos partes: el roadmap histórico por versión y los hitos crudos por sesión (más
 > reciente primero). Las lecciones que no expiran están destiladas en CLAUDE.md → GOTCHAS VIGENTES.
 
+## 🧾 2026-12-31 — Borrar la cuenta la borra en las dos apps (Edge Function, sin versión nueva)
+- El PO: «sube la 6.20 y arranca con esas dos». La cuenta es una sola para AVI 1 y AVI 2, y la borra esta función.
+- **Qué faltaba.** Los archivos de `avi2-fotos` y `avi2-videos` se quedaban en el servidor. El coach no podía borrar desde AVI 2 la cuenta de alguien, solo su ficha. Y «Continuar con Google» podía borrar como cuenta fantasma a quien solo estuviera en AVI 2.
+- **Qué cambia.** Antes de borrar nada le pregunta a la base qué hay en AVI 2 (`avi2_se_va`). Si no contesta, o si es la cuenta de un coach, para ahí. Acepta `{persona}` desde el panel de AVI 2, solo si esa persona está en la lista de quien llama. Lo que hacía para AVI 1 sigue igual.
+- Si la base todavía no tiene esa pregunta (`PGRST202`), borra como siempre.
+- QA: suite 1931/1931. La función real se corre completa contra una base de mentira en `avi-2/pruebas/borrar-cuenta.test.ts` (13 pruebas, con fallas a propósito).
+- 🔒 **Sin poner en producción.** Orden, cada paso con su sí: la base (`avi-2/servidor/10-borrar.sql`), esta función y la app 6.21.
+
 ## 🧾 2026-12-29 — v847: la coma del iPhone
 - El PO: una usuaria de iPhone no encuentra el punto en el teclado y no puede apuntar pesos como 12.5. Le pasó igual en dos iPhone distintos.
 - **Qué pasaba.** El teclado de números del iPhone trae coma o punto según la región del celular. La casilla era `type="number"`, y ahí el navegador puede entregarla vacía si no entiende el que salió. Con la casilla vacía se guarda el número gris de sugerencia, o sea un peso que la persona no hizo.
